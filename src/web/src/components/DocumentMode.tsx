@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from "react";
+import { Input, Button, message, Layout } from "antd";
+import { SendOutlined, CompressOutlined } from "@ant-design/icons";
+import api from "../api/client";
+import ContextBar from "./ContextBar";
+import FileTree from "./FileTree";
+
+const { Sider, Content } = Layout;
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
+}
+
+export default function DocumentMode() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [threshold, setThreshold] = useState(30);
+  const [fileRefresh, setFileRefresh] = useState(0);
+  const chatEnd = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api.get("/users/me/agent-config").then(({ data }) => {
+      setThreshold(data.data.compress_threshold || 30);
+    });
+  }, []);
+
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  async function handleSend() {
+    if (!input.trim()) return;
+    const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
+    setMessages((m) => [...m, msg]);
+    setInput("");
+    setSending(true);
+    try {
+      // In production, this would call Claude Code in the user's container
+      // For now, mock response
+      await new Promise((r) => setTimeout(r, 500));
+      const reply: ChatMessage = {
+        role: "assistant",
+        content: `Response to: "${msg.content}"`,
+        timestamp: Date.now(),
+      };
+      setMessages((m) => [...m, reply]);
+    } catch {
+      message.error("Failed to send message");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleCompress() {
+    message.info("Compressing context...");
+    // In production: send /compress to Claude Code CLI
+    setFileRefresh((k) => k + 1);
+  }
+
+  return (
+    <Layout style={{ background: "#fff", height: "calc(100vh - 280px)" }}>
+      <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
+        <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0" }}>
+          Workspace Files
+        </div>
+        <FileTree refreshKey={fileRefresh} />
+      </Sider>
+      <Content style={{ display: "flex", flexDirection: "column" }}>
+        <ContextBar threshold={threshold} onCompress={handleCompress} />
+        <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+          {messages.length === 0 && (
+            <div style={{ textAlign: "center", color: "#999", marginTop: 80 }}>
+              <p style={{ fontSize: 16 }}>Start a conversation with Claude</p>
+            </div>
+          )}
+          {messages.map((m, i) => (
+            <div key={i} style={{ marginBottom: 16, textAlign: m.role === "user" ? "right" : "left" }}>
+              <div
+                style={{
+                  display: "inline-block",
+                  maxWidth: "80%",
+                  padding: "8px 16px",
+                  borderRadius: 8,
+                  background: m.role === "user" ? "#1677ff" : "#f0f0f0",
+                  color: m.role === "user" ? "#fff" : "#000",
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                }}
+              >
+                {m.content}
+              </div>
+            </div>
+          ))}
+          <div ref={chatEnd} />
+        </div>
+        <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
+          <Button icon={<CompressOutlined />} onClick={handleCompress} title="Compress context">
+            Compress
+          </Button>
+          <Input.TextArea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+            placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+            autoSize={{ minRows: 1, maxRows: 6 }}
+          />
+          <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>
+            Send
+          </Button>
+        </div>
+      </Content>
+    </Layout>
+  );
+}

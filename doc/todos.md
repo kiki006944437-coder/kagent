@@ -26,7 +26,7 @@
 | P3 | ✅ | 容器管理：docker-py 创建/启动/停止，每用户独立容器 |
 | P4 | ✅ | Agent 配置 CRUD + Driver 接口（claude 默认，qwen/kimi 预留） |
 | P5 | ✅ | 前端：Login、Dashboard、Workspace（双模式 Tab） |
-| P6 | ⬜ | 文档模式：上下文百分比、文件树、超阈值自动 /compress |
+| P6 | ✅ | 文档模式：上下文百分比、文件树、超阈值自动 /compress |
 | P7 | ⬜ | Shell 模式：xterm.js + tmux |
 | P8 | ⬜ | Admin 面板：用户管理 + 全局监控折线图 |
 | P9 | ⬜ | Token 统计：记录 + Recharts 折线图（hourly/daily） |
