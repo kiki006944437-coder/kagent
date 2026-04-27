@@ -1,6 +1,12 @@
 from fastapi import FastAPI
 
+from .api.auth import router as auth_router
+from .api.users import router as users_router
+
 app = FastAPI(title="Stock Agent", version="0.0.1")
+
+app.include_router(auth_router)
+app.include_router(users_router)
 
 
 @app.get("/api/health")

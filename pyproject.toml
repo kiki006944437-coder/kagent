@@ -33,12 +33,12 @@ dev = [
 distribution = false
 
 [tool.pdm.scripts]
-serve = "uvicorn src.serv.app.main:app --host 0.0.0.0 --port 8000 --reload"
-test = "pytest -v"
-test-cov = "pytest --cov=src/serv/app --cov-report=term-missing"
+serve = { cmd = "uvicorn serv.app.main:app --host 0.0.0.0 --port 8000 --reload", env = { PYTHONPATH = "src" } }
+test = { cmd = "pytest -v", env = { PYTHONPATH = "src" } }
+test-cov = { cmd = "pytest --cov=serv/app --cov-report=term-missing", env = { PYTHONPATH = "src" } }
 lint = "ruff check src/serv/"
 fmt = "ruff format src/serv/"
-typecheck = "mypy src/serv/"
+typecheck = { cmd = "mypy src/serv/", env = { MYPYPATH = "src" } }
 
 [[tool.pdm.source]]
 name = "pypi"
@@ -60,3 +60,4 @@ warn_unused_configs = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["src/serv/tests"]
+pythonpath = ["src"]
