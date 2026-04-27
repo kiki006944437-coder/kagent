@@ -1,0 +1,62 @@
+[project]
+name = "stock-agent"
+version = "0.0.1"
+description = "Multi-tenant web platform for isolated Claude Code container environments"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "alembic>=1.13.0",
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+    "bcrypt==4.2.1",
+    "pydantic-settings>=2.3.0",
+    "docker>=7.0.0",
+    "cryptography>=42.0.0",
+    "python-multipart>=0.0.9",
+    "aiosqlite>=0.22.1",
+    "websockets>=13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.15.12",
+    "mypy>=1.20.2",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.3.0",
+    "httpx>=0.28.1",
+    "pytest-cov>=6.0.0",
+]
+
+[tool.pdm]
+distribution = false
+
+[tool.pdm.scripts]
+serve = "uvicorn src.serv.app.main:app --host 0.0.0.0 --port 8000 --reload"
+test = "pytest -v"
+test-cov = "pytest --cov=src/serv/app --cov-report=term-missing"
+lint = "ruff check src/serv/"
+fmt = "ruff format src/serv/"
+typecheck = "mypy src/serv/"
+
+[[tool.pdm.source]]
+name = "pypi"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+verify_ssl = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["src/serv/tests"]

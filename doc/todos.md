@@ -1,0 +1,56 @@
+# doc/todos.md
+
+当前上下文消耗接近 50% 时，执行 `/compress`。
+
+---
+
+## 流程
+
+1. 阅读 `doc/v0.0.1/` 下的设计文档
+2. 按 Phase 顺序实现功能（见 `architecture.md` → Implementation Phases）
+3. 每个 Phase 完成后：`git add -A && git commit -m "feat(phase-N): ..." && git push`
+4. 每个新增功能必须附带：
+   - 功能设计文档（`doc/v0.0.1/<feature>.md`）
+   - E2E 测试（`src/serv/tests/e2e/`）
+5. 遇到无法自行解决的阻塞问题 → 记录到 `doc/block.md`
+6. 返回步骤 1 继续
+
+---
+
+## 实现状态
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P1 | ✅ | 项目骨架、Dockerfile（多阶段）、docker-compose、`src/serv` + `src/web` |
+| P2 | ⬜ | Auth：登录/登出、JWT、seed admin/admin123 |
+| P3 | ⬜ | 容器管理：docker-py 创建/启动/停止，每用户独立容器 |
+| P4 | ⬜ | Agent 配置 CRUD + Driver 接口（claude 默认，qwen/kimi 预留） |
+| P5 | ⬜ | 前端：Login、Dashboard、Workspace（双模式 Tab） |
+| P6 | ⬜ | 文档模式：上下文百分比、文件树、超阈值自动 /compress |
+| P7 | ⬜ | Shell 模式：xterm.js + tmux |
+| P8 | ⬜ | Admin 面板：用户管理 + 全局监控折线图 |
+| P9 | ⬜ | Token 统计：记录 + Recharts 折线图（hourly/daily） |
+| P10 | ⬜ | E2E：多轮对话记忆测试（1+1=?） |
+
+---
+
+## 约束
+
+- 数据库：SQLite
+- 代码目录：`src/serv/`（后端）、`src/web/`（前端）
+- Dockerfile：多阶段构建，tini 防僵尸进程，安装 Claude Code CLI
+- Dev 容器：所有测试/lint/typecheck 在容器内执行
+- 镜像归档：构建后 push 到 `ccr.ccs.tencentyun.com/kkkk-tcr/agent`
+- UI 框架统一：Ant Design 5
+- 测试环境：`source ~/.store/claude_env.sh` 加载真实凭证
+
+---
+
+## 用户故事
+
+1. 用户打开浏览器 → 看到登录页 → 输入 admin/admin123 → 进入 Dashboard
+2. Dashboard 显示容器状态 → 点击"启动" → 等待容器就绪 → 进入 Workspace
+3. Workspace 默认"文档模式" → 看到上下文百分比 + 文件树 → 输入消息与 Claude 对话
+4. 切换到"Shell 模式" → xterm.js 终端 → 可执行任意命令、挂起 tmux 会话
+5. Admin 用户 → 管理面板 → 查看所有用户、全局 Token 消耗折线图
+6. E2E 验证：发送 "1+1=?" → Claude 回答 "2" → 再问 "我刚才问了什么？" → Claude 回答 "1+1=?"

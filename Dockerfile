@@ -1,0 +1,44 @@
+# Stage 1: Build frontend
+FROM node:22-bookworm AS frontend-builder
+
+WORKDIR /app/src/web
+COPY src/web/package.json src/web/package-lock.json* ./
+RUN npm ci
+COPY src/web/ ./
+RUN npm run build
+
+# Stage 2: Production runtime
+FROM python:3.13-bookworm
+
+# tini — zombie reaper
+RUN apt-get update && apt-get install -y tini curl git docker.io-cli \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node.js 22.x (required by Claude Code CLI)
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs tmux \
+    && rm -rf /var/lib/apt/lists/*
+
+# Claude Code CLI
+RUN npm install -g @anthropic-ai/claude-code
+
+# PDM
+RUN pip install pdm
+
+WORKDIR /app
+
+# Python dependencies (cached)
+COPY pyproject.toml pdm.lock ./
+RUN pdm install --prod --no-editable
+
+# Application code
+COPY src/serv/ ./src/serv/
+COPY alembic.ini alembic/
+COPY --from=frontend-builder /app/src/web/dist ./src/web/dist
+
+COPY deploy/image/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 80
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]

@@ -1,0 +1,32 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ~/.store:/host-store:ro
+      - ./data:/data
+      - pdm_cache:/app/.venv
+      - node_modules:/app/src/web/node_modules
+    ports:
+      - "8000:8000"
+      - "5173:5173"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/app.db
+      - ENCRYPTION_KEY_PATH=/host-store/fernet.key
+      - PYTHONUNBUFFERED=1
+    command: sleep infinity
+
+  dind:
+    image: docker:dind
+    privileged: true
+    volumes:
+      - ./data/dind:/var/lib/docker
+    profiles:
+      - e2e
+
+volumes:
+  pdm_cache:
+  node_modules:
