@@ -11,7 +11,7 @@ RUN npm run build
 FROM python:3.13-bookworm
 
 # tini — zombie reaper
-RUN apt-get update && apt-get install -y tini curl git docker.io-cli \
+RUN apt-get update && apt-get install -y tini curl git docker.io \
     && rm -rf /var/lib/apt/lists/*
 
 # Node.js 22.x (required by Claude Code CLI)
