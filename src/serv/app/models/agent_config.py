@@ -1,7 +1,7 @@
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .base import UUIDMixin, TimestampMixin, Base
+from .base import Base, TimestampMixin, UUIDMixin
 
 
 class AgentConfig(Base, UUIDMixin, TimestampMixin):
@@ -15,9 +15,7 @@ class AgentConfig(Base, UUIDMixin, TimestampMixin):
         String(256), default="https://api.deepseek.com/anthropic", nullable=False
     )
     auth_token_encrypted: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    model: Mapped[str] = mapped_column(
-        String(128), default="deepseek-v4-pro[1m]", nullable=False
-    )
+    model: Mapped[str] = mapped_column(String(128), default="deepseek-v4-pro[1m]", nullable=False)
     opus_model: Mapped[str] = mapped_column(
         String(128), default="deepseek-v4-pro[1m]", nullable=False
     )
@@ -30,7 +28,5 @@ class AgentConfig(Base, UUIDMixin, TimestampMixin):
     subagent_model: Mapped[str] = mapped_column(
         String(128), default="deepseek-v4-flash", nullable=False
     )
-    effort_level: Mapped[str] = mapped_column(
-        String(16), default="max", nullable=False
-    )
+    effort_level: Mapped[str] = mapped_column(String(16), default="max", nullable=False)
     compress_threshold: Mapped[int] = mapped_column(Integer, default=30, nullable=False)

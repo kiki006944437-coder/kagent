@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,8 +14,8 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 @router.get("/tokens")
 async def token_stats(
     period: str = Query("daily", pattern="^(hourly|daily)$"),
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):

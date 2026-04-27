@@ -1,6 +1,6 @@
 import os
 import tempfile
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 import pytest
 
@@ -9,17 +9,16 @@ os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 os.environ["ENCRYPTION_KEY_PATH"] = os.path.join(tempfile.gettempdir(), "test-fernet.key")
 
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from serv.app.config import settings
 from serv.app.database import get_db
-from serv.app.models.base import Base
 from serv.app.main import app
+from serv.app.models.base import Base
 from serv.app.services.auth_service import seed_admin
 
 
 @pytest.fixture
-async def client() -> AsyncGenerator[AsyncClient, None]:
+async def client() -> AsyncGenerator[AsyncClient]:
     # Set up in-memory DB
     test_engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
     async with test_engine.begin() as conn:

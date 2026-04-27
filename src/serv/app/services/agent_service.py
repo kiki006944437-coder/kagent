@@ -1,15 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..drivers.registry import get_driver, list_drivers
+from ..drivers.registry import get_driver
 from ..models.agent_config import AgentConfig
 from ..services.encryption import decrypt, encrypt
 
 
 async def get_config(db: AsyncSession, user_id: str) -> AgentConfig | None:
-    result = await db.execute(
-        select(AgentConfig).where(AgentConfig.user_id == user_id)
-    )
+    result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user_id))
     return result.scalar_one_or_none()
 
 
@@ -35,9 +33,7 @@ async def get_or_create_config(db: AsyncSession, user_id: str) -> AgentConfig:
     return config
 
 
-async def update_config(
-    db: AsyncSession, user_id: str, data: dict
-) -> AgentConfig:
+async def update_config(db: AsyncSession, user_id: str, data: dict) -> AgentConfig:
     config = await get_or_create_config(db, user_id)
 
     field_map = {
@@ -65,7 +61,6 @@ async def update_config(
 
 
 def config_to_response(config: AgentConfig) -> dict:
-    driver = get_driver(config.driver)
     return {
         "driver": config.driver,
         "base_url": config.base_url,

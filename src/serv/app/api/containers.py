@@ -1,10 +1,8 @@
-import os
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..config import settings
 from ..database import get_db
 from ..models.user import User
 from ..services.auth_service import get_current_user
@@ -68,7 +66,6 @@ async def list_files(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    data_dir = Path(settings.database_url.split("///")[-1].rsplit("/", 1)[0]) / ".." / "data" / user.id
     # Use ./data/{user_id} as base
     base = Path(f"./data/{user.id}")
     base.mkdir(parents=True, exist_ok=True)
@@ -80,12 +77,14 @@ async def list_files(
         for entry in sorted(target.iterdir()):
             try:
                 stat = entry.stat()
-                entries.append({
-                    "name": entry.name,
-                    "type": "directory" if entry.is_dir() else "file",
-                    "size": stat.st_size if entry.is_file() else 0,
-                    "modified": stat.st_mtime,
-                })
+                entries.append(
+                    {
+                        "name": entry.name,
+                        "type": "directory" if entry.is_dir() else "file",
+                        "size": stat.st_size if entry.is_file() else 0,
+                        "modified": stat.st_mtime,
+                    }
+                )
             except OSError:
                 pass
         return {"code": 0, "data": {"path": path, "entries": entries}}

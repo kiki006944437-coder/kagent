@@ -19,7 +19,9 @@ async def test_token_stats_empty(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_token_stats_hourly(client: AsyncClient):
     token = await _login(client)
-    resp = await client.get("/api/stats/tokens?period=hourly", headers={"Authorization": f"Bearer {token}"})
+    resp = await client.get(
+        "/api/stats/tokens?period=hourly", headers={"Authorization": f"Bearer {token}"}
+    )
     assert resp.status_code == 200
     assert resp.json()["data"]["period"] == "hourly"
 
@@ -27,7 +29,9 @@ async def test_token_stats_hourly(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_token_summary_empty(client: AsyncClient):
     token = await _login(client)
-    resp = await client.get("/api/stats/tokens/summary", headers={"Authorization": f"Bearer {token}"})
+    resp = await client.get(
+        "/api/stats/tokens/summary", headers={"Authorization": f"Bearer {token}"}
+    )
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["today"]["total"] == 0

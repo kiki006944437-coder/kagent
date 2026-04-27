@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
-from ..models.user import User
 from ..models.container import Container
+from ..models.user import User
 from ..services.auth_service import get_current_user, hash_password
 from ..services.container_service import remove_container
 
@@ -38,18 +38,18 @@ async def list_users(
     users = result.scalars().all()
     data = []
     for u in users:
-        c_result = await db.execute(
-            select(Container).where(Container.user_id == u.id)
-        )
+        c_result = await db.execute(select(Container).where(Container.user_id == u.id))
         container = c_result.scalar_one_or_none()
-        data.append({
-            "id": u.id,
-            "username": u.username,
-            "is_admin": u.is_admin,
-            "is_active": u.is_active,
-            "container_status": container.status if container else "none",
-            "created_at": u.created_at.isoformat() if u.created_at else None,
-        })
+        data.append(
+            {
+                "id": u.id,
+                "username": u.username,
+                "is_admin": u.is_admin,
+                "is_active": u.is_active,
+                "container_status": container.status if container else "none",
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+            }
+        )
     return {"code": 0, "data": {"users": data}}
 
 

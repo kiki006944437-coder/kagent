@@ -1,4 +1,3 @@
-import asyncio
 import os
 from pathlib import Path
 
@@ -7,7 +6,6 @@ from docker.errors import DockerException, NotFound
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import _get_sessionmaker
 from ..models.container import Container
 
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock-agent-dev:latest")
@@ -62,9 +60,7 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
 
 
 async def start_container(db: AsyncSession, user_id: str) -> Container:
-    result = await db.execute(
-        select(Container).where(Container.user_id == user_id)
-    )
+    result = await db.execute(select(Container).where(Container.user_id == user_id))
     container = result.scalar_one_or_none()
 
     if container is None:
@@ -79,7 +75,12 @@ async def start_container(db: AsyncSession, user_id: str) -> Container:
         dk_container.start()
         dk_container.reload()
         container.status = "running"
-        container.port = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {}).get("8000/tcp", [{}])[0].get("HostPort")
+        container.port = (
+            dk_container.attrs.get("NetworkSettings", {})
+            .get("Ports", {})
+            .get("8000/tcp", [{}])[0]
+            .get("HostPort")
+        )
         await db.commit()
         await db.refresh(container)
         return container
@@ -90,9 +91,7 @@ async def start_container(db: AsyncSession, user_id: str) -> Container:
 
 
 async def stop_container(db: AsyncSession, user_id: str) -> Container:
-    result = await db.execute(
-        select(Container).where(Container.user_id == user_id)
-    )
+    result = await db.execute(select(Container).where(Container.user_id == user_id))
     container = result.scalar_one_or_none()
     if container is None or container.status != "running":
         return container or Container(user_id=user_id, status="stopped")
@@ -121,16 +120,12 @@ async def restart_container(db: AsyncSession, user_id: str) -> Container:
 
 
 async def get_container_status(db: AsyncSession, user_id: str) -> Container | None:
-    result = await db.execute(
-        select(Container).where(Container.user_id == user_id)
-    )
+    result = await db.execute(select(Container).where(Container.user_id == user_id))
     return result.scalar_one_or_none()
 
 
 async def remove_container(db: AsyncSession, user_id: str) -> None:
-    result = await db.execute(
-        select(Container).where(Container.user_id == user_id)
-    )
+    result = await db.execute(select(Container).where(Container.user_id == user_id))
     container = result.scalar_one_or_none()
     if container is None:
         return

@@ -32,12 +32,14 @@ class UpdateAgentConfigRequest(BaseModel):
 async def list_agent_drivers():
     drivers = []
     for d in list_drivers():
-        drivers.append({
-            "name": d.name,
-            "label": d.label,
-            "available": d.available,
-            "env_vars": [e.key for e in d.env_template()],
-        })
+        drivers.append(
+            {
+                "name": d.name,
+                "label": d.label,
+                "available": d.available,
+                "env_vars": [e.key for e in d.env_template()],
+            }
+        )
     return {"code": 0, "data": {"drivers": drivers}}
 
 

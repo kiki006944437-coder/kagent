@@ -1,7 +1,7 @@
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .base import UUIDMixin, TimestampMixin, Base
+from .base import Base, TimestampMixin, UUIDMixin
 
 
 class Container(Base, UUIDMixin, TimestampMixin):
@@ -11,8 +11,6 @@ class Container(Base, UUIDMixin, TimestampMixin):
         String, ForeignKey("users.id"), unique=True, nullable=False, index=True
     )
     container_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    status: Mapped[str] = mapped_column(
-        String(16), default="stopped", nullable=False
-    )
+    status: Mapped[str] = mapped_column(String(16), default="stopped", nullable=False)
     port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     image_tag: Mapped[str | None] = mapped_column(String(128), nullable=True)

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 @dataclass
 class EnvTemplate:
     """Describes an environment variable for the driver UI."""
+
     key: str
     label: str
     default: str = ""

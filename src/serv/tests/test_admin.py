@@ -20,7 +20,8 @@ async def test_list_users(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_create_user(client: AsyncClient):
     token = await _login(client)
-    resp = await client.post("/api/admin/users",
+    resp = await client.post(
+        "/api/admin/users",
         headers={"Authorization": f"Bearer {token}"},
         json={"username": "testuser", "password": "test123"},
     )
@@ -31,11 +32,13 @@ async def test_create_user(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_create_duplicate_user(client: AsyncClient):
     token = await _login(client)
-    await client.post("/api/admin/users",
+    await client.post(
+        "/api/admin/users",
         headers={"Authorization": f"Bearer {token}"},
         json={"username": "dup", "password": "test123"},
     )
-    resp = await client.post("/api/admin/users",
+    resp = await client.post(
+        "/api/admin/users",
         headers={"Authorization": f"Bearer {token}"},
         json={"username": "dup", "password": "test123"},
     )
@@ -46,7 +49,8 @@ async def test_create_duplicate_user(client: AsyncClient):
 async def test_disable_user(client: AsyncClient):
     token = await _login(client)
     # Create user first
-    await client.post("/api/admin/users",
+    await client.post(
+        "/api/admin/users",
         headers={"Authorization": f"Bearer {token}"},
         json={"username": "tobedisabled", "password": "test123"},
     )
@@ -54,7 +58,8 @@ async def test_disable_user(client: AsyncClient):
     resp = await client.get("/api/admin/users", headers={"Authorization": f"Bearer {token}"})
     user = [u for u in resp.json()["data"]["users"] if u["username"] == "tobedisabled"][0]
     # Disable
-    resp = await client.put(f"/api/admin/users/{user['id']}",
+    resp = await client.put(
+        f"/api/admin/users/{user['id']}",
         headers={"Authorization": f"Bearer {token}"},
         json={"is_active": False},
     )
@@ -75,7 +80,8 @@ async def test_monitoring(client: AsyncClient):
 async def test_non_admin_cannot_access(client: AsyncClient):
     token = await _login(client)
     # Create non-admin user
-    await client.post("/api/admin/users",
+    await client.post(
+        "/api/admin/users",
         headers={"Authorization": f"Bearer {token}"},
         json={"username": "normal", "password": "test123", "is_admin": False},
     )

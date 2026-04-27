@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,8 +73,8 @@ async def get_time_series(
 
 
 async def get_summary(db: AsyncSession, user_id: str) -> dict:
-    from datetime import timezone
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    now = datetime.now(UTC).replace(tzinfo=None)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_start = today_start - timedelta(days=now.weekday())
 
@@ -115,6 +115,10 @@ async def get_admin_time_series(db: AsyncSession, period: str = "daily") -> list
         .order_by("timestamp")
     )
     return [
-        {"timestamp": row.timestamp, "total_tokens": row.total_tokens or 0, "user_count": row.user_count}
+        {
+            "timestamp": row.timestamp,
+            "total_tokens": row.total_tokens or 0,
+            "user_count": row.user_count,
+        }
         for row in result.all()
     ]

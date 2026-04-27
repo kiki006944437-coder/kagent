@@ -8,6 +8,7 @@ def _get_engine():
     global _engine
     if _engine is None:
         from .config import settings
+
         url = settings.database_url
         if "aiosqlite" not in url:
             url = url.replace("sqlite:///", "sqlite+aiosqlite:///")

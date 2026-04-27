@@ -43,7 +43,10 @@ async def terminal_ws(ws: WebSocket):
     client = docker.from_env()
     cmd = "tmux new-session -A -s main 2>/dev/null || bash"
     exec_result = client.api.exec_create(
-        container.container_id, cmd, stdin=True, tty=True,
+        container.container_id,
+        cmd,
+        stdin=True,
+        tty=True,
     )
 
     sock = client.api.exec_start(exec_result["Id"], detach=False, tty=True)
@@ -74,7 +77,8 @@ async def terminal_ws(ws: WebSocket):
         read_task = asyncio.create_task(read_from_container())
         write_task = asyncio.create_task(write_to_container())
         done, _ = await asyncio.wait(
-            [read_task, write_task], return_when=asyncio.FIRST_COMPLETED,
+            [read_task, write_task],
+            return_when=asyncio.FIRST_COMPLETED,
         )
         for task in [read_task, write_task]:
             if not task.done():
