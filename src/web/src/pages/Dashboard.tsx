@@ -44,6 +44,12 @@ export default function DashboardPage() {
               </Descriptions.Item>
               <Descriptions.Item label="Port">{status.port || "-"}</Descriptions.Item>
               <Descriptions.Item label="Container ID" span={2}>{status.container_id || "-"}</Descriptions.Item>
+              {(status as any).cpu_limit && (
+                <>
+                  <Descriptions.Item label="CPU Limit">{(status as any).cpu_limit} cores</Descriptions.Item>
+                  <Descriptions.Item label="Memory Limit">{(status as any).mem_limit}</Descriptions.Item>
+                </>
+              )}
             </Descriptions>
             <Space style={{ marginTop: 16 }}>
               {status.status !== "running" ? (

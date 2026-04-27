@@ -11,6 +11,9 @@ from ..models.container import Container
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
+DEFAULT_CPU_LIMIT = os.environ.get("CONTAINER_CPU_LIMIT", "1.0")
+DEFAULT_MEM_LIMIT = os.environ.get("CONTAINER_MEM_LIMIT", "2g")
+IDLE_TIMEOUT = int(os.environ.get("CONTAINER_IDLE_TIMEOUT", "3600"))
 
 
 def _get_docker() -> docker.DockerClient:
@@ -23,15 +26,21 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     try:
+        import time
         dk_container = client.containers.run(
             image=USER_IMAGE,
             command="sleep infinity",
             detach=True,
+            mem_limit=DEFAULT_MEM_LIMIT,
+            nano_cpus=int(float(DEFAULT_CPU_LIMIT) * 1e9),
             volumes={
                 str(data_dir.resolve()): {"bind": "/data", "mode": "rw"},
                 DOCKER_SOCK: {"bind": "/var/run/docker.sock", "mode": "rw"},
             },
-            labels={"stock-agent-user": user_id},
+            labels={
+                "stock-agent-user": user_id,
+                "stock-agent-last-active": str(int(time.time())),
+            },
             remove=True,
             ports={"8000/tcp": None},
         )
@@ -122,6 +131,49 @@ async def restart_container(db: AsyncSession, user_id: str) -> Container:
 async def get_container_status(db: AsyncSession, user_id: str) -> Container | None:
     result = await db.execute(select(Container).where(Container.user_id == user_id))
     return result.scalar_one_or_none()
+
+
+async def touch_container(user_id: str) -> None:
+    """Update last-active timestamp on the container."""
+    import time
+    client = _get_docker()
+    try:
+        containers = client.containers.list(
+            filters={"label": f"stock-agent-user={user_id}"}
+        )
+        for c in containers:
+            c.labels["stock-agent-last-active"] = str(int(time.time()))
+    except DockerException:
+        pass
+
+
+async def stop_idle_containers(db: AsyncSession) -> int:
+    """Stop containers idle longer than IDLE_TIMEOUT. Returns count stopped."""
+    import time
+    client = _get_docker()
+    now = int(time.time())
+    stopped = 0
+    try:
+        all_containers = client.containers.list(
+            filters={"label": "stock-agent-user"}
+        )
+        for c in all_containers:
+            last_active = int(c.labels.get("stock-agent-last-active", "0"))
+            if now - last_active > IDLE_TIMEOUT:
+                c.stop(timeout=10)
+                stopped += 1
+                user_id = c.labels.get("stock-agent-user", "")
+                result = await db.execute(
+                    select(Container).where(Container.user_id == user_id)
+                )
+                container = result.scalar_one_or_none()
+                if container:
+                    container.status = "stopped"
+                    container.port = None
+        await db.commit()
+    except DockerException:
+        pass
+    return stopped
 
 
 async def remove_container(db: AsyncSession, user_id: str) -> None:

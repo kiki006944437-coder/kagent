@@ -7,7 +7,7 @@ from ..database import get_db
 from ..models.container import Container
 from ..models.user import User
 from ..services.auth_service import get_current_user, hash_password
-from ..services.container_service import remove_container
+from ..services.container_service import remove_container, stop_idle_containers
 from ..services.stats_service import get_admin_time_series
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -141,3 +141,13 @@ async def monitoring(
             "token_history": token_history,
         },
     }
+
+
+@router.post("/cleanup-idle")
+async def cleanup_idle(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    count = await stop_idle_containers(db)
+    return {"code": 0, "data": {"stopped": count}}

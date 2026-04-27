@@ -1,3 +1,4 @@
+import os
 import shutil
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from ..services.container_service import (
     restart_container,
     start_container,
     stop_container,
+    touch_container,
 )
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
@@ -26,12 +28,17 @@ def _container_to_dict(c) -> dict | None:
         "container_id": c.container_id,
         "port": c.port,
         "created_at": c.created_at.isoformat() if c.created_at else None,
+        "cpu_limit": os.environ.get("CONTAINER_CPU_LIMIT", "1.0"),
+        "mem_limit": os.environ.get("CONTAINER_MEM_LIMIT", "2g"),
+        "idle_timeout": int(os.environ.get("CONTAINER_IDLE_TIMEOUT", "3600")),
     }
 
 
 @router.get("/status")
 async def status(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     c = await get_container_status(db, user.id)
+    if c and c.status == "running":
+        await touch_container(user.id)
     return {"code": 0, "data": _container_to_dict(c)}
 
 
