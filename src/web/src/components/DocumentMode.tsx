@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Layout } from "antd";
+import { Input, Button, message, Layout, Modal, Spin } from "antd";
 import { SendOutlined, CompressOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
@@ -19,6 +19,10 @@ export default function DocumentMode() {
   const [sending, setSending] = useState(false);
   const [threshold, setThreshold] = useState(30);
   const [fileRefresh, setFileRefresh] = useState(0);
+  const [filePath, setFilePath] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [fileContent, setFileContent] = useState("");
+  const [fileLoading, setFileLoading] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +42,6 @@ export default function DocumentMode() {
     setInput("");
     setSending(true);
     try {
-      // Send with recent history for multi-turn context
       const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
       const { data } = await api.post("/conversation/send", { prompt: msg.content, history: recent });
       const reply: ChatMessage = {
@@ -48,7 +51,7 @@ export default function DocumentMode() {
       };
       setMessages((m) => [...m, reply]);
     } catch {
-      message.error("Failed to send message");
+      message.error("Failed to send message — is the container running?");
     } finally {
       setSending(false);
     }
@@ -65,13 +68,28 @@ export default function DocumentMode() {
     setFileRefresh((k) => k + 1);
   }
 
+  async function handleFileSelect(path: string, name: string) {
+    setFilePath(path);
+    setFileName(name);
+    setFileContent("");
+    setFileLoading(true);
+    try {
+      const { data } = await api.get("/containers/files/read", { params: { path } });
+      setFileContent(data.data?.content || "(empty)");
+    } catch {
+      setFileContent("Failed to read file");
+    } finally {
+      setFileLoading(false);
+    }
+  }
+
   return (
     <Layout style={{ background: "#fff", height: "calc(100vh - 280px)" }}>
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
         <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0" }}>
           Workspace Files
         </div>
-        <FileTree refreshKey={fileRefresh} />
+        <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} />
       </Sider>
       <Content style={{ display: "flex", flexDirection: "column" }}>
         <ContextBar threshold={threshold} onCompress={handleCompress} />
@@ -102,9 +120,7 @@ export default function DocumentMode() {
           <div ref={chatEnd} />
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
-          <Button icon={<CompressOutlined />} onClick={handleCompress} title="Compress context">
-            Compress
-          </Button>
+          <Button icon={<CompressOutlined />} onClick={handleCompress}>Compress</Button>
           <Input.TextArea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -112,11 +128,26 @@ export default function DocumentMode() {
             placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
             autoSize={{ minRows: 1, maxRows: 6 }}
           />
-          <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>
-            Send
-          </Button>
+          <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
         </div>
       </Content>
+
+      <Modal
+        title={fileName}
+        open={!!filePath}
+        onCancel={() => setFilePath("")}
+        footer={null}
+        width={700}
+        styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}
+      >
+        {fileLoading ? (
+          <Spin />
+        ) : (
+          <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: 13, margin: 0 }}>
+            {fileContent}
+          </pre>
+        )}
+      </Modal>
     </Layout>
   );
 }

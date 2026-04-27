@@ -6,9 +6,10 @@ import api from "../api/client";
 
 interface Props {
   refreshKey: number;
+  onFileSelect?: (path: string, name: string) => void;
 }
 
-export default function FileTree({ refreshKey }: Props) {
+export default function FileTree({ refreshKey, onFileSelect }: Props) {
   const [tree, setTree] = useState<DataNode[]>([]);
 
   useEffect(() => {
@@ -51,6 +52,11 @@ export default function FileTree({ refreshKey }: Props) {
       loadData={onLoadData}
       treeData={tree}
       style={{ fontSize: 13 }}
+      onSelect={(keys, info) => {
+        if (info.node.isLeaf && onFileSelect && keys[0]) {
+          onFileSelect(keys[0] as string, info.node.title as string);
+        }
+      }}
     />
   );
 }

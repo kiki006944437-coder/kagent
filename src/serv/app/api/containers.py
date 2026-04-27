@@ -90,3 +90,25 @@ async def list_files(
         return {"code": 0, "data": {"path": path, "entries": entries}}
     except OSError:
         return {"code": 0, "data": {"path": path, "entries": []}}
+
+
+@router.get("/files/read")
+async def read_file(
+    path: str,
+    user: User = Depends(get_current_user),
+):
+    base = Path(f"./data/{user.id}")
+    base.mkdir(parents=True, exist_ok=True)
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        return {"code": 1003, "message": "Path traversal blocked"}
+    if not target.is_file():
+        return {"code": 1003, "message": "Not a file"}
+    try:
+        content = target.read_text(encoding="utf-8", errors="replace")
+        if len(content) > 50000:
+            content = content[:50000] + "\n... (truncated)"
+        sz = target.stat().st_size
+        return {"code": 0, "data": {"path": path, "content": content, "size": sz}}
+    except OSError as e:
+        return {"code": 5000, "message": str(e)}
