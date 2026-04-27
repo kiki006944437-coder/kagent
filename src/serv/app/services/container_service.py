@@ -1,0 +1,148 @@
+import asyncio
+import os
+from pathlib import Path
+
+import docker
+from docker.errors import DockerException, NotFound
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..database import _get_sessionmaker
+from ..models.container import Container
+
+USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock-agent-dev:latest")
+DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
+DOCKER_SOCK = "/var/run/docker.sock"
+
+
+def _get_docker() -> docker.DockerClient:
+    return docker.from_env()
+
+
+async def create_container(db: AsyncSession, user_id: str) -> Container:
+    client = _get_docker()
+    data_dir = DATA_BASE / user_id
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        dk_container = client.containers.run(
+            image=USER_IMAGE,
+            command="sleep infinity",
+            detach=True,
+            volumes={
+                str(data_dir.resolve()): {"bind": "/data", "mode": "rw"},
+                DOCKER_SOCK: {"bind": "/var/run/docker.sock", "mode": "rw"},
+            },
+            labels={"stock-agent-user": user_id},
+            remove=True,
+            ports={"8000/tcp": None},
+        )
+        dk_container.reload()
+        port = None
+        ports = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {})
+        if "8000/tcp" in ports and ports["8000/tcp"]:
+            port = int(ports["8000/tcp"][0]["HostPort"])
+
+        container = Container(
+            user_id=user_id,
+            container_id=dk_container.id,
+            status="running",
+            port=port,
+            image_tag=USER_IMAGE,
+        )
+        db.add(container)
+        await db.commit()
+        await db.refresh(container)
+        return container
+    except DockerException as e:
+        container = Container(user_id=user_id, status="error")
+        db.add(container)
+        await db.commit()
+        raise RuntimeError(f"Docker error: {e}")
+
+
+async def start_container(db: AsyncSession, user_id: str) -> Container:
+    result = await db.execute(
+        select(Container).where(Container.user_id == user_id)
+    )
+    container = result.scalar_one_or_none()
+
+    if container is None:
+        return await create_container(db, user_id)
+
+    if container.status == "running":
+        return container
+
+    client = _get_docker()
+    try:
+        dk_container = client.containers.get(container.container_id)
+        dk_container.start()
+        dk_container.reload()
+        container.status = "running"
+        container.port = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {}).get("8000/tcp", [{}])[0].get("HostPort")
+        await db.commit()
+        await db.refresh(container)
+        return container
+    except NotFound:
+        return await create_container(db, user_id)
+    except DockerException as e:
+        raise RuntimeError(f"Docker error: {e}")
+
+
+async def stop_container(db: AsyncSession, user_id: str) -> Container:
+    result = await db.execute(
+        select(Container).where(Container.user_id == user_id)
+    )
+    container = result.scalar_one_or_none()
+    if container is None or container.status != "running":
+        return container or Container(user_id=user_id, status="stopped")
+
+    client = _get_docker()
+    try:
+        dk_container = client.containers.get(container.container_id)
+        dk_container.stop(timeout=10)
+        container.status = "stopped"
+        container.port = None
+        await db.commit()
+        await db.refresh(container)
+        return container
+    except NotFound:
+        container.status = "stopped"
+        container.container_id = None
+        await db.commit()
+        return container
+    except DockerException as e:
+        raise RuntimeError(f"Docker error: {e}")
+
+
+async def restart_container(db: AsyncSession, user_id: str) -> Container:
+    await stop_container(db, user_id)
+    return await start_container(db, user_id)
+
+
+async def get_container_status(db: AsyncSession, user_id: str) -> Container | None:
+    result = await db.execute(
+        select(Container).where(Container.user_id == user_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def remove_container(db: AsyncSession, user_id: str) -> None:
+    result = await db.execute(
+        select(Container).where(Container.user_id == user_id)
+    )
+    container = result.scalar_one_or_none()
+    if container is None:
+        return
+
+    if container.container_id:
+        client = _get_docker()
+        try:
+            dk_container = client.containers.get(container.container_id)
+            dk_container.stop(timeout=5)
+            dk_container.remove(force=True)
+        except (NotFound, DockerException):
+            pass
+
+    await db.delete(container)
+    await db.commit()

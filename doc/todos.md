@@ -23,7 +23,7 @@
 |-------|------|------|
 | P1 | ✅ | 项目骨架、Dockerfile（多阶段）、docker-compose、`src/serv` + `src/web` |
 | P2 | ✅ | Auth：登录/登出、JWT、seed admin/admin123 |
-| P3 | ⬜ | 容器管理：docker-py 创建/启动/停止，每用户独立容器 |
+| P3 | ✅ | 容器管理：docker-py 创建/启动/停止，每用户独立容器 |
 | P4 | ⬜ | Agent 配置 CRUD + Driver 接口（claude 默认，qwen/kimi 预留） |
 | P5 | ⬜ | 前端：Login、Dashboard、Workspace（双模式 Tab） |
 | P6 | ⬜ | 文档模式：上下文百分比、文件树、超阈值自动 /compress |
