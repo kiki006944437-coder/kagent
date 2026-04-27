@@ -61,3 +61,6 @@ warn_unused_configs = true
 asyncio_mode = "auto"
 testpaths = ["src/serv/tests"]
 pythonpath = ["src"]
+markers = [
+    "e2e: end-to-end tests requiring Docker + real API credentials",
+]

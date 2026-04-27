@@ -30,7 +30,7 @@
 | P7 | ✅ | Shell 模式：xterm.js + tmux |
 | P8 | ✅ | Admin 面板：用户管理 + 全局监控折线图 |
 | P9 | ✅ | Token 统计：记录 + Recharts 折线图（hourly/daily） |
-| P10 | ⬜ | E2E：多轮对话记忆测试（1+1=?） |
+| P10 | ✅ | E2E：多轮对话记忆测试（1+1=?） |
 
 ---
 

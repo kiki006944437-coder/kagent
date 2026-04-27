@@ -38,12 +38,10 @@ export default function DocumentMode() {
     setInput("");
     setSending(true);
     try {
-      // In production, this would call Claude Code in the user's container
-      // For now, mock response
-      await new Promise((r) => setTimeout(r, 500));
+      const { data } = await api.post("/conversation/send", { prompt: msg.content });
       const reply: ChatMessage = {
         role: "assistant",
-        content: `Response to: "${msg.content}"`,
+        content: data.data.response,
         timestamp: Date.now(),
       };
       setMessages((m) => [...m, reply]);
@@ -56,7 +54,12 @@ export default function DocumentMode() {
 
   async function handleCompress() {
     message.info("Compressing context...");
-    // In production: send /compress to Claude Code CLI
+    try {
+      await api.post("/conversation/send", { prompt: "/compress" });
+      message.success("Context compressed");
+    } catch {
+      message.error("Compress failed");
+    }
     setFileRefresh((k) => k + 1);
   }
 
