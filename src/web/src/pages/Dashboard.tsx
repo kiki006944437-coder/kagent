@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Descriptions, Tag, Space, Spin } from "antd";
+import { Card, Button, Descriptions, Tag, Space, Spin, notification } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useContainerStore } from "../stores/containerStore";
 
@@ -8,7 +8,21 @@ export default function DashboardPage() {
   const { status, loading, fetchStatus, start, stop, restart } = useContainerStore();
   const navigate = useNavigate();
 
-  useEffect(() => { fetchStatus(); }, []);
+  useEffect(() => {
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 10000);
+    return () => clearInterval(interval);
+  }, [fetchStatus]);
+
+  const handleStart = useCallback(async () => {
+    await start();
+    notification.success({ message: "Container started", placement: "bottomRight" });
+  }, [start]);
+
+  const handleStop = useCallback(async () => {
+    await stop();
+    notification.info({ message: "Container stopped", placement: "bottomRight" });
+  }, [stop]);
 
   const statusColor: Record<string, string> = {
     running: "green",
@@ -33,12 +47,12 @@ export default function DashboardPage() {
             </Descriptions>
             <Space style={{ marginTop: 16 }}>
               {status.status !== "running" ? (
-                <Button type="primary" icon={<PlayCircleOutlined />} onClick={start} loading={loading}>
+                <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>
                   Start
                 </Button>
               ) : (
                 <>
-                  <Button icon={<PauseCircleOutlined />} onClick={stop} loading={loading}>Stop</Button>
+                  <Button icon={<PauseCircleOutlined />} onClick={handleStop} loading={loading}>Stop</Button>
                   <Button icon={<ReloadOutlined />} onClick={restart} loading={loading}>Restart</Button>
                   <Button type="primary" onClick={() => navigate("/workspace")}>Open Workspace</Button>
                 </>
@@ -48,7 +62,7 @@ export default function DashboardPage() {
         ) : (
           <>
             <p>No container yet. Start one to begin.</p>
-            <Button type="primary" icon={<PlayCircleOutlined />} onClick={start} loading={loading}>
+            <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>
               Start Container
             </Button>
           </>
