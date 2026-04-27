@@ -11,19 +11,23 @@ async def send_message(
     db: AsyncSession,
     container: Container,
     prompt: str,
-    system_prompt: str | None = None,
+    history: list[dict] | None = None,
 ) -> str:
     client = docker.from_env()
     dk_container = client.containers.get(container.container_id)
 
-    # Build Claude CLI command
-    cmd_parts = ["claude", "-p", prompt]
-    if system_prompt:
-        cmd_parts = ["claude", "-p", prompt, "--system-prompt", system_prompt]
-    cmd_parts.append("--output-format")
-    cmd_parts.append("text")
+    # Build prompt with history context for multi-turn
+    full_prompt = prompt
+    if history:
+        context_parts = []
+        for msg in history[-10:]:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            context_parts.append(f"{'User' if role == 'user' else 'Assistant'}: {content}")
+        context_parts.append(f"User: {prompt}")
+        full_prompt = "\n".join(context_parts)
 
-    cmd = shlex.join(cmd_parts)
+    cmd = shlex.join(["claude", "-p", full_prompt, "--output-format", "text"])
 
     loop = asyncio.get_event_loop()
     try:
@@ -37,18 +41,3 @@ async def send_message(
         return result
     except Exception as e:
         raise RuntimeError(f"Failed to invoke Claude CLI: {e}")
-
-
-async def multi_turn_conversation(
-    db: AsyncSession,
-    container: Container,
-    messages: list[str],
-) -> list[str]:
-    responses = []
-    context = ""
-    for msg in messages:
-        full_prompt = f"{context}\nUser: {msg}" if context else msg
-        response = await send_message(db, container, full_prompt)
-        responses.append(response)
-        context = response[-2000:] if len(response) > 2000 else response
-    return responses

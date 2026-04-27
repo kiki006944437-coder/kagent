@@ -38,7 +38,9 @@ export default function DocumentMode() {
     setInput("");
     setSending(true);
     try {
-      const { data } = await api.post("/conversation/send", { prompt: msg.content });
+      // Send with recent history for multi-turn context
+      const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
+      const { data } = await api.post("/conversation/send", { prompt: msg.content, history: recent });
       const reply: ChatMessage = {
         role: "assistant",
         content: data.data.response,

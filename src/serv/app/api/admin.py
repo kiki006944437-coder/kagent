@@ -8,6 +8,7 @@ from ..models.container import Container
 from ..models.user import User
 from ..services.auth_service import get_current_user, hash_password
 from ..services.container_service import remove_container
+from ..services.stats_service import get_admin_time_series
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -129,6 +130,7 @@ async def monitoring(
     containers_running = c_running.scalar() or 0
     u_result = await db.execute(select(func.count()).select_from(User))
     users_total = u_result.scalar() or 0
+    token_history = await get_admin_time_series(db, "daily")
 
     return {
         "code": 0,
@@ -136,5 +138,6 @@ async def monitoring(
             "containers_running": containers_running,
             "containers_total": containers_total,
             "users_total": users_total,
+            "token_history": token_history,
         },
     }

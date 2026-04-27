@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/conversation", tags=["conversation"])
 
 class SendMessageRequest(BaseModel):
     prompt: str
+    history: list[dict] | None = None
 
 
 @router.post("/send")
@@ -25,7 +26,7 @@ async def send(
     if container is None or container.status != "running":
         raise HTTPException(status_code=400, detail="Container not running")
     try:
-        response = await send_message(db, container, req.prompt)
+        response = await send_message(db, container, req.prompt, history=req.history)
         return {"code": 0, "data": {"response": response}}
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
