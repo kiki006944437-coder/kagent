@@ -140,5 +140,7 @@ cython_debug/
 # Project runtime data
 /data/
 
-# Frontend build output
+# Frontend
 /src/web/dist/
+/src/web/node_modules/
+node_modules/
