@@ -10,6 +10,7 @@ from ..services.auth_service import (
     create_refresh_token,
     decode_token,
     get_current_user,
+    hash_password,
     verify_password,
 )
 
@@ -62,6 +63,32 @@ async def refresh(req: RefreshRequest):
         "data": {
             "access_token": create_access_token(user_id),
             "refresh_token": create_refresh_token(user_id),
+            "token_type": "bearer",
+            "expires_in": 15 * 60,
+        },
+    }
+
+
+@router.post("/register")
+async def register(req: LoginRequest, db: AsyncSession = Depends(get_db)):
+    if len(req.username) < 3:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters")
+    if len(req.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    existing = await db.execute(select(User).where(User.username == req.username))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Username already exists")
+    user = User(username=req.username, password_hash=hash_password(req.password))
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return {
+        "code": 0,
+        "data": {
+            "id": user.id,
+            "username": user.username,
+            "access_token": create_access_token(user.id),
+            "refresh_token": create_refresh_token(user.id),
             "token_type": "bearer",
             "expires_in": 15 * 60,
         },

@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, Input, Button, Card, message } from "antd";
+import { Form, Input, Button, Card, Tabs, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
-import { login } from "../api/auth";
+import { login, register } from "../api/auth";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const onFinish = async (values: { username: string; password: string }) => {
+  async function handleLogin(values: { username: string; password: string }) {
     setLoading(true);
     try {
       await login(values.username, values.password);
@@ -19,24 +19,69 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  async function handleRegister(values: { username: string; password: string }) {
+    setLoading(true);
+    try {
+      await register(values.username, values.password);
+      message.success("Account created");
+      navigate("/");
+    } catch (e: any) {
+      message.error(e.response?.data?.detail || "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#f0f2f5" }}>
-      <Card title="Stock Agent" style={{ width: 400 }}>
-        <Form onFinish={onFinish} size="large">
-          <Form.Item name="username" rules={[{ required: true, message: "Please input username" }]}>
-            <Input prefix={<UserOutlined />} placeholder="Username" />
-          </Form.Item>
-          <Form.Item name="password" rules={[{ required: true, message: "Please input password" }]}>
-            <Input.Password prefix={<LockOutlined />} placeholder="Password" />
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading} block>
-              Log In
-            </Button>
-          </Form.Item>
-        </Form>
+      <Card style={{ width: 400 }}>
+        <Tabs
+          centered
+          items={[
+            {
+              key: "login",
+              label: "Log In",
+              children: (
+                <Form onFinish={handleLogin} size="large">
+                  <Form.Item name="username" rules={[{ required: true, message: "Please input username" }]}>
+                    <Input prefix={<UserOutlined />} placeholder="Username" />
+                  </Form.Item>
+                  <Form.Item name="password" rules={[{ required: true, message: "Please input password" }]}>
+                    <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                  </Form.Item>
+                  <Form.Item>
+                    <Button type="primary" htmlType="submit" loading={loading} block>Log In</Button>
+                  </Form.Item>
+                </Form>
+              ),
+            },
+            {
+              key: "register",
+              label: "Register",
+              children: (
+                <Form onFinish={handleRegister} size="large">
+                  <Form.Item name="username" rules={[
+                    { required: true, message: "Please input username" },
+                    { min: 3, message: "At least 3 characters" },
+                  ]}>
+                    <Input prefix={<UserOutlined />} placeholder="Username" />
+                  </Form.Item>
+                  <Form.Item name="password" rules={[
+                    { required: true, message: "Please input password" },
+                    { min: 6, message: "At least 6 characters" },
+                  ]}>
+                    <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                  </Form.Item>
+                  <Form.Item>
+                    <Button type="primary" htmlType="submit" loading={loading} block>Register</Button>
+                  </Form.Item>
+                </Form>
+              ),
+            },
+          ]}
+        />
       </Card>
     </div>
   );

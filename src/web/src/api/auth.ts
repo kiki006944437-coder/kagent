@@ -18,6 +18,14 @@ export function getToken() {
   return localStorage.getItem("access_token");
 }
 
+export async function register(username: string, password: string) {
+  const { data } = await api.post("/auth/register", { username, password });
+  const tokens = data.data;
+  localStorage.setItem("access_token", tokens.access_token);
+  localStorage.setItem("refresh_token", tokens.refresh_token);
+  return tokens;
+}
+
 export function isAuthenticated() {
   return !!getToken();
 }
