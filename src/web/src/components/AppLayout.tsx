@@ -6,6 +6,8 @@ import {
   SettingOutlined,
   LogoutOutlined,
   ApiOutlined,
+  UserOutlined,
+  MonitorOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { logout } from "../api/auth";
@@ -26,6 +28,12 @@ export default function AppLayout() {
     { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
     { key: "/workspace", icon: <ApiOutlined />, label: "Workspace" },
     { key: "/agent-config", icon: <SettingOutlined />, label: "Agent Config" },
+    ...(user.is_admin
+      ? [
+          { key: "/admin/users", icon: <UserOutlined />, label: "Users" },
+          { key: "/admin/monitoring", icon: <MonitorOutlined />, label: "Monitoring" },
+        ]
+      : []),
   ];
 
   return (

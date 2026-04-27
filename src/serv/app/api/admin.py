@@ -1,0 +1,140 @@
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..database import get_db
+from ..models.user import User
+from ..models.container import Container
+from ..services.auth_service import get_current_user, hash_password
+from ..services.container_service import remove_container
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+def _require_admin(user: User):
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin only")
+
+
+class CreateUserRequest(BaseModel):
+    username: str
+    password: str
+    is_admin: bool = False
+
+
+class UpdateUserRequest(BaseModel):
+    is_active: bool | None = None
+    is_admin: bool | None = None
+
+
+@router.get("/users")
+async def list_users(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    users = result.scalars().all()
+    data = []
+    for u in users:
+        c_result = await db.execute(
+            select(Container).where(Container.user_id == u.id)
+        )
+        container = c_result.scalar_one_or_none()
+        data.append({
+            "id": u.id,
+            "username": u.username,
+            "is_admin": u.is_admin,
+            "is_active": u.is_active,
+            "container_status": container.status if container else "none",
+            "created_at": u.created_at.isoformat() if u.created_at else None,
+        })
+    return {"code": 0, "data": {"users": data}}
+
+
+@router.post("/users")
+async def create_user(
+    req: CreateUserRequest,
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    existing = await db.execute(select(User).where(User.username == req.username))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Username already exists")
+    user = User(
+        username=req.username,
+        password_hash=hash_password(req.password),
+        is_admin=req.is_admin,
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return {"code": 0, "data": {"id": user.id, "username": user.username}}
+
+
+@router.put("/users/{user_id}")
+async def update_user(
+    user_id: str,
+    req: UpdateUserRequest,
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    if req.is_active is not None:
+        user.is_active = req.is_active
+        if not req.is_active:
+            await remove_container(db, user.id)
+    if req.is_admin is not None:
+        user.is_admin = req.is_admin
+    await db.commit()
+    return {"code": 0, "message": "User updated"}
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(
+    user_id: str,
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    await remove_container(db, user.id)
+    await db.delete(user)
+    await db.commit()
+    return {"code": 0, "message": "User deleted"}
+
+
+@router.get("/monitoring")
+async def monitoring(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    c_result = await db.execute(select(func.count()).select_from(Container))
+    containers_total = c_result.scalar() or 0
+    c_running = await db.execute(
+        select(func.count()).select_from(Container).where(Container.status == "running")
+    )
+    containers_running = c_running.scalar() or 0
+    u_result = await db.execute(select(func.count()).select_from(User))
+    users_total = u_result.scalar() or 0
+
+    return {
+        "code": 0,
+        "data": {
+            "containers_running": containers_running,
+            "containers_total": containers_total,
+            "users_total": users_total,
+        },
+    }

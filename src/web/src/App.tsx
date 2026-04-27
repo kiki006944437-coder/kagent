@@ -4,6 +4,8 @@ import LoginPage from "./pages/Login";
 import DashboardPage from "./pages/Dashboard";
 import WorkspacePage from "./pages/Workspace";
 import AgentConfigPage from "./pages/AgentConfig";
+import UserManager from "./pages/admin/UserManager";
+import GlobalMonitor from "./pages/admin/GlobalMonitor";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("access_token");
@@ -26,6 +28,8 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/workspace" element={<WorkspacePage />} />
           <Route path="/agent-config" element={<AgentConfigPage />} />
+          <Route path="/admin/users" element={<UserManager />} />
+          <Route path="/admin/monitoring" element={<GlobalMonitor />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
