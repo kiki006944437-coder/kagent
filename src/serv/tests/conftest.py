@@ -1,10 +1,12 @@
 import os
+import tempfile
 from typing import AsyncGenerator
 
 import pytest
 
 # Override before any app imports
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+os.environ["ENCRYPTION_KEY_PATH"] = os.path.join(tempfile.gettempdir(), "test-fernet.key")
 
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
