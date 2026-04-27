@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Layout, Modal, Spin } from "antd";
+import { Input, Button, message, Layout, Modal, Space, Spin } from "antd";
 import { SendOutlined, CompressOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
@@ -83,13 +83,23 @@ export default function DocumentMode() {
     }
   }
 
+  async function handleFileSave() {
+    try {
+      await api.post("/containers/files/write", { path: filePath, content: fileContent });
+      message.success("File saved");
+      setFilePath("");
+    } catch {
+      message.error("Failed to save file");
+    }
+  }
+
   return (
     <Layout style={{ background: "#fff", height: "calc(100vh - 280px)" }}>
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
         <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0" }}>
           Workspace Files
         </div>
-        <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} />
+        <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />
       </Sider>
       <Content style={{ display: "flex", flexDirection: "column" }}>
         <ContextBar threshold={threshold} onCompress={handleCompress} />
@@ -136,16 +146,23 @@ export default function DocumentMode() {
         title={fileName}
         open={!!filePath}
         onCancel={() => setFilePath("")}
-        footer={null}
+        footer={
+          <Space>
+            <Button onClick={() => setFilePath("")}>Close</Button>
+            <Button type="primary" onClick={handleFileSave}>Save</Button>
+          </Space>
+        }
         width={700}
         styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}
       >
         {fileLoading ? (
           <Spin />
         ) : (
-          <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: 13, margin: 0 }}>
-            {fileContent}
-          </pre>
+          <Input.TextArea
+            value={fileContent}
+            onChange={(e) => setFileContent(e.target.value)}
+            style={{ fontFamily: "monospace", fontSize: 13, minHeight: 300 }}
+          />
         )}
       </Modal>
     </Layout>

@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
-import { Tree } from "antd";
-import { FolderOutlined, FileOutlined } from "@ant-design/icons";
+import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
 interface Props {
   refreshKey: number;
   onFileSelect?: (path: string, name: string) => void;
+  onRefresh?: () => void;
 }
 
-export default function FileTree({ refreshKey, onFileSelect }: Props) {
+export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props) {
   const [tree, setTree] = useState<DataNode[]>([]);
+  const [newFileDir, setNewFileDir] = useState("/");
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
 
   useEffect(() => {
     setTree([]);
@@ -46,17 +51,65 @@ export default function FileTree({ refreshKey, onFileSelect }: Props) {
     });
   }
 
+  async function handleNewFile() {
+    if (!newName.trim()) return;
+    const filePath = newFileDir === "/" ? `/${newName}` : `${newFileDir}/${newName}`;
+    try {
+      await api.post("/containers/files/write", { path: filePath, content: "" });
+      message.success("File created");
+      setAdding(false);
+      setNewName("");
+      onRefresh?.();
+    } catch {
+      message.error("Failed to create file");
+    }
+  }
+
+  async function handleDelete(path: string) {
+    try {
+      await api.delete("/containers/files/delete", { params: { path } });
+      message.success("Deleted");
+      onRefresh?.();
+    } catch {
+      message.error("Failed to delete");
+    }
+  }
+
   return (
-    <Tree
-      showIcon
-      loadData={onLoadData}
-      treeData={tree}
-      style={{ fontSize: 13 }}
-      onSelect={(keys, info) => {
-        if (info.node.isLeaf && onFileSelect && keys[0]) {
-          onFileSelect(keys[0] as string, info.node.title as string);
-        }
-      }}
-    />
+    <div>
+      <div style={{ padding: "4px 8px", borderBottom: "1px solid #f0f0f0" }}>
+        <Space size={4}>
+          {!adding ? (
+            <Button size="small" type="text" icon={<FileAddOutlined />}
+              onClick={() => { setAdding(true); setNewFileDir(selectedPath || "/"); }}>
+              New File
+            </Button>
+          ) : (
+            <Input size="small" placeholder="filename" value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleNewFile(); if (e.key === "Escape") setAdding(false); }}
+              onBlur={() => { if (!newName) setAdding(false); }}
+              autoFocus style={{ width: 140 }} />
+          )}
+          {selectedPath && (
+            <Popconfirm title="Delete?" onConfirm={() => handleDelete(selectedPath)}>
+              <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+            </Popconfirm>
+          )}
+        </Space>
+      </div>
+      <Tree
+        showIcon
+        loadData={onLoadData}
+        treeData={tree}
+        style={{ fontSize: 13 }}
+        onSelect={(keys, info) => {
+          setSelectedPath(keys[0] as string);
+          if (info.node.isLeaf && onFileSelect && keys[0]) {
+            onFileSelect(keys[0] as string, info.node.title as string);
+          }
+        }}
+      />
+    </div>
   );
 }

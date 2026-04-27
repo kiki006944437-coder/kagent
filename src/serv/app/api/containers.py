@@ -1,6 +1,8 @@
+import shutil
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
@@ -110,5 +112,49 @@ async def read_file(
             content = content[:50000] + "\n... (truncated)"
         sz = target.stat().st_size
         return {"code": 0, "data": {"path": path, "content": content, "size": sz}}
+    except OSError as e:
+        return {"code": 5000, "message": str(e)}
+
+
+class WriteFileRequest(BaseModel):
+    path: str
+    content: str
+
+
+@router.post("/files/write")
+async def write_file(
+    req: WriteFileRequest,
+    user: User = Depends(get_current_user),
+):
+    path = req.path
+    content = req.content
+    base = Path(f"./data/{user.id}")
+    base.mkdir(parents=True, exist_ok=True)
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        return {"code": 1003, "message": "Path traversal blocked"}
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        return {"code": 0, "data": {"path": path, "size": target.stat().st_size}}
+    except OSError as e:
+        return {"code": 5000, "message": str(e)}
+
+
+@router.delete("/files/delete")
+async def delete_file(
+    path: str,
+    user: User = Depends(get_current_user),
+):
+    base = Path(f"./data/{user.id}")
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        return {"code": 1003, "message": "Path traversal blocked"}
+    try:
+        if target.is_dir():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+        return {"code": 0, "message": "Deleted"}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
