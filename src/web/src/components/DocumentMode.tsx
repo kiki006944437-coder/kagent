@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Layout, Modal, Space, Spin } from "antd";
-import { SendOutlined, CompressOutlined } from "@ant-design/icons";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
 
 const { Sider, Content } = Layout;
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-  timestamp: number;
-}
+interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
+interface Session { id: string; title: string; created_at: string | null }
 
 export default function DocumentMode() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -23,17 +20,47 @@ export default function DocumentMode() {
   const [fileName, setFileName] = useState("");
   const [fileContent, setFileContent] = useState("");
   const [fileLoading, setFileLoading] = useState(false);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.get("/users/me/agent-config").then(({ data }) => {
-      setThreshold(data.data.compress_threshold || 30);
-    });
+    api.get("/users/me/agent-config").then(({ data }) => setThreshold(data.data.compress_threshold || 30));
+    loadSessions();
   }, []);
 
-  useEffect(() => {
-    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  async function loadSessions() {
+    try {
+      const { data } = await api.get("/conversation/sessions");
+      const list = data.data.sessions;
+      setSessions(list);
+      if (list.length > 0 && !sessionId) {
+        setSessionId(list[0].id);
+        loadMessages(list[0].id);
+      }
+    } catch { /* ignore */ }
+  }
+
+  async function loadMessages(id: string) {
+    try {
+      const { data } = await api.get(`/conversation/sessions/${id}/messages`);
+      setMessages(data.data.messages.map((m: { role: string; content: string }) => ({
+        role: m.role, content: m.content, timestamp: Date.now(),
+      })));
+    } catch { setMessages([]); }
+  }
+
+  const handleNewSession = useCallback(() => {
+    setSessionId(null);
+    setMessages([]);
+  }, []);
+
+  const handleSelectSession = useCallback((id: string) => {
+    setSessionId(id);
+    loadMessages(id);
+  }, []);
 
   async function handleSend() {
     if (!input.trim()) return;
@@ -43,13 +70,15 @@ export default function DocumentMode() {
     setSending(true);
     try {
       const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
-      const { data } = await api.post("/conversation/send", { prompt: msg.content, history: recent });
-      const reply: ChatMessage = {
-        role: "assistant",
-        content: data.data.response,
-        timestamp: Date.now(),
-      };
+      const { data } = await api.post("/conversation/send", {
+        prompt: msg.content, history: recent, conversation_id: sessionId,
+      });
+      const reply: ChatMessage = { role: "assistant", content: data.data.response, timestamp: Date.now() };
       setMessages((m) => [...m, reply]);
+      if (!sessionId) {
+        setSessionId(data.data.conversation_id);
+        loadSessions();
+      }
     } catch {
       message.error("Failed to send message — is the container running?");
     } finally {
@@ -62,41 +91,52 @@ export default function DocumentMode() {
     try {
       await api.post("/conversation/send", { prompt: "/compress" });
       message.success("Context compressed");
-    } catch {
-      message.error("Compress failed");
-    }
+    } catch { message.error("Compress failed"); }
     setFileRefresh((k) => k + 1);
   }
 
   async function handleFileSelect(path: string, name: string) {
-    setFilePath(path);
-    setFileName(name);
-    setFileContent("");
-    setFileLoading(true);
+    setFilePath(path); setFileName(name); setFileContent(""); setFileLoading(true);
     try {
       const { data } = await api.get("/containers/files/read", { params: { path } });
       setFileContent(data.data?.content || "(empty)");
-    } catch {
-      setFileContent("Failed to read file");
-    } finally {
-      setFileLoading(false);
-    }
+    } catch { setFileContent("Failed to read file"); }
+    finally { setFileLoading(false); }
   }
 
   async function handleFileSave() {
     try {
       await api.post("/containers/files/write", { path: filePath, content: fileContent });
-      message.success("File saved");
-      setFilePath("");
-    } catch {
-      message.error("Failed to save file");
-    }
+      message.success("File saved"); setFilePath("");
+    } catch { message.error("Failed to save file"); }
   }
 
   return (
     <Layout style={{ background: "#fff", height: "calc(100vh - 280px)" }}>
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
-        <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0" }}>
+        <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
+          <Space style={{ width: "100%", justifyContent: "space-between" }}>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions</span>
+            <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
+          </Space>
+        </div>
+        <List
+          size="small"
+          dataSource={sessions}
+          locale={{ emptyText: "No sessions yet" }}
+          renderItem={(s) => (
+            <List.Item
+              onClick={() => handleSelectSession(s.id)}
+              style={{ cursor: "pointer", padding: "4px 12px", background: s.id === sessionId ? "#e6f4ff" : undefined }}
+            >
+              <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
+              <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {s.title || "Chat"}
+              </span>
+            </List.Item>
+          )}
+        />
+        <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0", borderTop: "1px solid #f0f0f0", marginTop: 8 }}>
           Workspace Files
         </div>
         <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />
@@ -111,18 +151,12 @@ export default function DocumentMode() {
           )}
           {messages.map((m, i) => (
             <div key={i} style={{ marginBottom: 16, textAlign: m.role === "user" ? "right" : "left" }}>
-              <div
-                style={{
-                  display: "inline-block",
-                  maxWidth: "80%",
-                  padding: "8px 16px",
-                  borderRadius: 8,
-                  background: m.role === "user" ? "#1677ff" : "#f0f0f0",
-                  color: m.role === "user" ? "#fff" : "#000",
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-word",
-                }}
-              >
+              <div style={{
+                display: "inline-block", maxWidth: "80%", padding: "8px 16px", borderRadius: 8,
+                background: m.role === "user" ? "#1677ff" : "#f0f0f0",
+                color: m.role === "user" ? "#fff" : "#000",
+                whiteSpace: "pre-wrap", wordBreak: "break-word",
+              }}>
                 {m.content}
               </div>
             </div>
@@ -131,38 +165,18 @@ export default function DocumentMode() {
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress}>Compress</Button>
-          <Input.TextArea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
+          <Input.TextArea value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
-            autoSize={{ minRows: 1, maxRows: 6 }}
-          />
+            placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} />
           <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
         </div>
       </Content>
-
-      <Modal
-        title={fileName}
-        open={!!filePath}
-        onCancel={() => setFilePath("")}
-        footer={
-          <Space>
-            <Button onClick={() => setFilePath("")}>Close</Button>
-            <Button type="primary" onClick={handleFileSave}>Save</Button>
-          </Space>
-        }
-        width={700}
-        styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}
-      >
-        {fileLoading ? (
-          <Spin />
-        ) : (
-          <Input.TextArea
-            value={fileContent}
-            onChange={(e) => setFileContent(e.target.value)}
-            style={{ fontFamily: "monospace", fontSize: 13, minHeight: 300 }}
-          />
+      <Modal title={fileName} open={!!filePath} onCancel={() => setFilePath("")}
+        footer={<Space><Button onClick={() => setFilePath("")}>Close</Button><Button type="primary" onClick={handleFileSave}>Save</Button></Space>}
+        width={700} styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}>
+        {fileLoading ? <Spin /> : (
+          <Input.TextArea value={fileContent} onChange={(e) => setFileContent(e.target.value)}
+            style={{ fontFamily: "monospace", fontSize: 13, minHeight: 300 }} />
         )}
       </Modal>
     </Layout>
