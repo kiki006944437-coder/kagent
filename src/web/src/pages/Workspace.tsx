@@ -1,15 +1,7 @@
 import { Tabs } from "antd";
 import { FileTextOutlined, CodeOutlined } from "@ant-design/icons";
 import DocumentMode from "../components/DocumentMode";
-
-function ShellPlaceholder() {
-  return (
-    <div style={{ padding: 24, textAlign: "center", color: "#999" }}>
-      <CodeOutlined style={{ fontSize: 48 }} />
-      <p style={{ marginTop: 16 }}>Shell mode coming in P7</p>
-    </div>
-  );
-}
+import ShellTerminal from "../components/ShellTerminal";
 
 export default function WorkspacePage() {
   return (
@@ -17,7 +9,7 @@ export default function WorkspacePage() {
       defaultActiveKey="document"
       items={[
         { key: "document", label: <span><FileTextOutlined /> Document Mode</span>, children: <DocumentMode /> },
-        { key: "shell", label: <span><CodeOutlined /> Shell Mode</span>, children: <ShellPlaceholder /> },
+        { key: "shell", label: <span><CodeOutlined /> Shell Mode</span>, children: <ShellTerminal /> },
       ]}
     />
   );
