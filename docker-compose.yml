@@ -15,7 +15,7 @@ services:
       - "5173:5173"
     environment:
       - DATABASE_URL=sqlite:////app/data/app.db
-      - ENCRYPTION_KEY_PATH=/host-store/fernet.key
+      - ENCRYPTION_KEY_PATH=/app/data/fernet.key
       - PYTHONUNBUFFERED=1
     command: sleep infinity
 
