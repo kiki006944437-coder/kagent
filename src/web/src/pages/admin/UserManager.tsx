@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Table, Button, Modal, Form, Input, Switch, message, Space, Tag, Popconfirm } from "antd";
-import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import api from "../../api/client";
 
 interface UserData {
@@ -16,6 +16,7 @@ export default function UserManager() {
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [form] = Form.useForm();
 
   async function fetchUsers() {
@@ -62,9 +63,11 @@ export default function UserManager() {
       <Space style={{ marginBottom: 16 }}>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>Create User</Button>
         <Button icon={<ReloadOutlined />} onClick={fetchUsers}>Refresh</Button>
+        <Input placeholder="Search username" prefix={<SearchOutlined />} value={search}
+          onChange={(e) => setSearch(e.target.value)} style={{ width: 200 }} allowClear />
       </Space>
       <Table
-        dataSource={users}
+        dataSource={users.filter((u) => u.username.includes(search))}
         rowKey="id"
         loading={loading}
         columns={[

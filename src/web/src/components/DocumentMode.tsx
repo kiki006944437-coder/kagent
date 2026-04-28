@@ -229,8 +229,14 @@ export default function DocumentMode() {
         footer={<Space><Button onClick={() => setFilePath("")}>Close</Button><Button type="primary" onClick={handleFileSave}>Save</Button></Space>}
         width={700} styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}>
         {fileLoading ? <Spin /> : (
-          <Input.TextArea value={fileContent} onChange={(e) => setFileContent(e.target.value)}
-            style={{ fontFamily: "monospace", fontSize: 13, minHeight: 300 }} />
+          <>
+            {/\.(png|jpg|jpeg|gif|svg|webp|bmp|ico)$/i.test(fileName) && (
+              <img src={`/api/containers/files/download?path=${encodeURIComponent(filePath)}`}
+                alt={fileName} style={{ maxWidth: "100%", maxHeight: 300, marginBottom: 12, display: "block" }} />
+            )}
+            <Input.TextArea value={fileContent} onChange={(e) => setFileContent(e.target.value)}
+              style={{ fontFamily: "monospace", fontSize: 13, minHeight: 300 }} />
+          </>
         )}
       </Modal>
     </Layout>
