@@ -1,11 +1,15 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Descriptions, Tag, Space, Spin, notification } from "antd";
+import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useContainerStore } from "../stores/containerStore";
+import api from "../api/client";
+
+interface ResourceStats { cpu_percent: number; mem_percent: number; mem_usage_mb: number; mem_limit_mb: number }
 
 export default function DashboardPage() {
   const { status, loading, fetchStatus, start, stop, restart } = useContainerStore();
+  const [resources, setResources] = useState<ResourceStats | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -13,6 +17,19 @@ export default function DashboardPage() {
     const interval = setInterval(fetchStatus, 10000);
     return () => clearInterval(interval);
   }, [fetchStatus]);
+
+  useEffect(() => {
+    if (status?.status !== "running") { setResources(null); return; }
+    const fetchStats = async () => {
+      try {
+        const { data } = await api.get("/containers/stats");
+        if (data.data) setResources(data.data);
+      } catch { /* ignore */ }
+    };
+    fetchStats();
+    const interval = setInterval(fetchStats, 5000);
+    return () => clearInterval(interval);
+  }, [status?.status]);
 
   const handleStart = useCallback(async () => {
     await start();
@@ -25,10 +42,7 @@ export default function DashboardPage() {
   }, [stop]);
 
   const statusColor: Record<string, string> = {
-    running: "green",
-    stopped: "red",
-    error: "orange",
-    creating: "blue",
+    running: "green", stopped: "red", error: "orange", creating: "blue",
   };
 
   return (
@@ -43,19 +57,27 @@ export default function DashboardPage() {
                 <Tag color={statusColor[status.status] || "default"}>{status.status}</Tag>
               </Descriptions.Item>
               <Descriptions.Item label="Port">{status.port || "-"}</Descriptions.Item>
+              <Descriptions.Item label="CPU Limit">{(status as any).cpu_limit || "1.0"} cores</Descriptions.Item>
+              <Descriptions.Item label="Memory Limit">{(status as any).mem_limit || "2g"}</Descriptions.Item>
               <Descriptions.Item label="Container ID" span={2}>{status.container_id || "-"}</Descriptions.Item>
-              {(status as any).cpu_limit && (
-                <>
-                  <Descriptions.Item label="CPU Limit">{(status as any).cpu_limit} cores</Descriptions.Item>
-                  <Descriptions.Item label="Memory Limit">{(status as any).mem_limit}</Descriptions.Item>
-                </>
-              )}
             </Descriptions>
+
+            {resources && (
+              <div style={{ marginTop: 16, display: "flex", gap: 24 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ marginBottom: 4 }}>CPU: {resources.cpu_percent}%</div>
+                  <Progress percent={resources.cpu_percent} size="small" strokeColor="#1677ff" showInfo={false} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ marginBottom: 4 }}>Memory: {resources.mem_usage_mb} / {resources.mem_limit_mb} MB</div>
+                  <Progress percent={resources.mem_percent} size="small" strokeColor="#52c41a" showInfo={false} />
+                </div>
+              </div>
+            )}
+
             <Space style={{ marginTop: 16 }}>
               {status.status !== "running" ? (
-                <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>
-                  Start
-                </Button>
+                <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start</Button>
               ) : (
                 <>
                   <Button icon={<PauseCircleOutlined />} onClick={handleStop} loading={loading}>Stop</Button>
@@ -68,9 +90,7 @@ export default function DashboardPage() {
         ) : (
           <>
             <p>No container yet. Start one to begin.</p>
-            <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>
-              Start Container
-            </Button>
+            <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start Container</Button>
           </>
         )}
       </Card>

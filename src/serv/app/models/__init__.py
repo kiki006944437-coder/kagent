@@ -4,5 +4,6 @@ from .base import Base as Base  # noqa: F401
 from .container import Container as Container  # noqa: F401
 from .conversation import Conversation as Conversation  # noqa: F401
 from .conversation import Message as Message  # noqa: F401
+from .settings import SystemSetting as SystemSetting  # noqa: F401
 from .token_usage import TokenUsage as TokenUsage  # noqa: F401
 from .user import User as User  # noqa: F401

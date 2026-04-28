@@ -44,9 +44,11 @@
 - 数据库：SQLite
 - 代码目录：`src/serv/`（后端）、`src/web/`（前端）
 - Dockerfile：
+   - from 依赖的镜像也要进行归档
    - 多段构建，tini 防僵尸进程，安装 Claude Code CLI
+   - apt 镜像源头设置为 腾讯云镜像源
    - 安装 git 2.54.0， npm claude ， 并且设置为腾讯云镜像源
-   - 安装所有 claude cli 喜欢调用的工具，例如
+   - 安装所有 claude cli 喜欢调用的工具，例如 ripgrep 等常用tools
 - Dev 容器：所有测试/lint/typecheck 在容器内执行
 - 镜像归档：构建后 push 到 `ccr.ccs.tencentyun.com/kkkk-tcr/agent`
    - from 依赖的镜像也要进行归档
@@ -107,3 +109,14 @@
 | P23 | ✅ | 容器健康检查 + 异常自动重启 |
 | P24 | ✅ | Admin 审计日志（用户操作记录） |
 | P25 | ✅ | API 访问频率限制（120 req/min per IP） |
+
+---
+
+## v0.0.6
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P26 | ✅ | Dockerfile 增强：Claude CLI 常用工具 + 腾讯云镜像源 |
+| P27 | ✅ | Dashboard 容器实时资源使用（docker stats） |
+| P28 | ✅ | 对话 @文件 引用功能 |
+| P29 | ✅ | Admin 全局设置面板（SystemSetting CRUD） |

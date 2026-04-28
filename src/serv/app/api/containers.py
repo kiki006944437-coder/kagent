@@ -23,6 +23,40 @@ from ..services.container_service import (
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
 
+@router.get("/stats")
+async def container_stats(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await get_container_status(db, user.id)
+    if c is None or c.status != "running" or not c.container_id:
+        return {"code": 0, "data": None}
+    try:
+        import docker
+        client = docker.from_env()
+        dk = client.containers.get(c.container_id)
+        stats = dk.stats(stream=False)
+        cs = stats["cpu_stats"]
+        ps = stats["precpu_stats"]
+        cpu_delta = cs["cpu_usage"]["total_usage"] - ps["cpu_usage"]["total_usage"]
+        system_delta = cs["system_cpu_usage"] - ps["system_cpu_usage"]
+        cpu_percent = (cpu_delta / system_delta) * 100 if system_delta > 0 else 0
+        mem_usage = stats["memory_stats"].get("usage", 0)
+        mem_limit = stats["memory_stats"].get("limit", 1)
+        mem_percent = (mem_usage / mem_limit) * 100 if mem_limit > 0 else 0
+        return {
+            "code": 0,
+            "data": {
+                "cpu_percent": round(cpu_percent, 1),
+                "mem_usage_mb": round(mem_usage / 1024 / 1024, 1),
+                "mem_limit_mb": round(mem_limit / 1024 / 1024, 1),
+                "mem_percent": round(mem_percent, 1),
+            },
+        }
+    except Exception:
+        return {"code": 0, "data": None}
+
+
 def _container_to_dict(c) -> dict | None:
     if c is None:
         return None

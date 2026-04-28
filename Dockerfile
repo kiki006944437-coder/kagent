@@ -3,15 +3,20 @@ FROM node:22-bookworm AS frontend-builder
 
 WORKDIR /app/src/web
 COPY src/web/package.json src/web/package-lock.json* ./
-RUN npm ci
+RUN npm config set registry https://mirrors.tencent.com/npm/ && npm ci
 COPY src/web/ ./
 RUN npm run build
 
 # Stage 2: Production runtime
 FROM python:3.13-bookworm
 
-# tini — zombie reaper
-RUN apt-get update && apt-get install -y tini curl git docker.io \
+# tini + tools Claude CLI commonly invokes
+RUN apt-get update && apt-get install -y \
+    tini curl wget git docker.io \
+    ripgrep fd-find bat jq tree htop vim less \
+    unzip zip wget openssh-client \
+    build-essential python3-dev \
+    && ln -sf /usr/bin/fdfind /usr/local/bin/fd || true \
     && rm -rf /var/lib/apt/lists/*
 
 # Node.js 22.x (required by Claude Code CLI)
@@ -19,11 +24,15 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y nodejs tmux \
     && rm -rf /var/lib/apt/lists/*
 
+# npm mirror
+RUN npm config set registry https://mirrors.tencent.com/npm/
+
 # Claude Code CLI
 RUN npm install -g @anthropic-ai/claude-code
 
 # PDM
 RUN pip install pdm
+RUN pip config set global.index-url https://mirrors.tencent.com/pypi/simple/
 
 WORKDIR /app
 

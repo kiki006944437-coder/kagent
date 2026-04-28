@@ -64,7 +64,19 @@ export default function DocumentMode() {
 
   async function handleSend() {
     if (!input.trim()) return;
-    const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
+    // Resolve @file references
+    let finalInput = input;
+    const fileRefs = input.match(/@([^\s]+)/g);
+    if (fileRefs) {
+      for (const ref of fileRefs) {
+        const filePath = ref.slice(1);
+        try {
+          const { data } = await api.get("/containers/files/read", { params: { path: "/" + filePath } });
+          finalInput = finalInput.replace(ref, `\n--- File: ${filePath} ---\n${data.data?.content || "(empty)"}\n---\n`);
+        } catch { /* file not found, keep @ref as-is */ }
+      }
+    }
+    const msg: ChatMessage = { role: "user", content: finalInput, timestamp: Date.now() };
     setMessages((m) => [...m, msg]);
     setInput("");
     setSending(true);

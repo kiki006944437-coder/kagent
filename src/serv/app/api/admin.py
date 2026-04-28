@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..models.container import Container
+from ..models.settings import SystemSetting
 from ..models.user import User
 from ..services.audit_service import get_logs
 from ..services.auth_service import get_current_user, hash_password
@@ -191,3 +192,32 @@ async def check_health(
     _require_admin(admin)
     count = await health_check_containers(db)
     return {"code": 0, "data": {"restarted": count}}
+
+
+@router.get("/settings")
+async def get_settings(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    result = await db.execute(select(SystemSetting).order_by(SystemSetting.key))
+    settings = {s.key: s.value for s in result.scalars().all()}
+    return {"code": 0, "data": {"settings": settings}}
+
+
+@router.post("/settings")
+async def save_settings(
+    data: dict[str, str],
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    for key, value in data.items():
+        result = await db.execute(select(SystemSetting).where(SystemSetting.key == key))
+        existing = result.scalar_one_or_none()
+        if existing:
+            existing.value = value
+        else:
+            db.add(SystemSetting(key=key, value=value))
+    await db.commit()
+    return {"code": 0, "message": "Saved"}

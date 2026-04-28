@@ -1,18 +1,26 @@
 FROM python:3.13-bookworm
 
-# tini — zombie reaper
-RUN apt-get update && apt-get install -y tini curl git docker.io \
+# tini + tools Claude CLI commonly invokes
+RUN apt-get update && apt-get install -y \
+    tini curl wget git docker.io \
+    ripgrep fd-find bat jq tree htop vim less \
+    unzip zip openssh-client \
+    build-essential python3-dev \
+    && ln -sf /usr/bin/fdfind /usr/local/bin/fd || true \
     && rm -rf /var/lib/apt/lists/*
 
 # Node.js 22.x (required by Claude Code CLI)
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs \
+    && apt-get install -y nodejs tmux \
     && rm -rf /var/lib/apt/lists/*
 
-# Claude Code CLI
+# npm mirror + Claude Code CLI
+RUN npm config set registry https://mirrors.tencent.com/npm/
 RUN npm install -g @anthropic-ai/claude-code
 
+# PDM + PyPI mirror
 RUN pip install pdm
+RUN pip config set global.index-url https://mirrors.tencent.com/pypi/simple/
 
 WORKDIR /app
 
