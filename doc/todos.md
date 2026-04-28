@@ -357,3 +357,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P101 | ✅ | Admin 容器列表页面（/admin/containers） |
 | P102 | ✅ | 配额不足通知显示具体错误详情 |
 | P103 | ✅ | Dashboard 显示 Working Dir + Max Containers |
+
+---
+
+## v1.2
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P104 | ✅ | Admin 容器列表 Stop 按钮 + API |
+| P105 | ✅ | Admin 用户管理已有 is_admin 开关 |
+| P106 | ✅ | Admin monitoring 显示 max_containers 配额 |

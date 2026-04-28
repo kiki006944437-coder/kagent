@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Table, Tag, Space, Button, message } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { Table, Tag, Space, Button, message, Popconfirm } from "antd";
+import { ReloadOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import api from "../../api/client";
 
 interface ContainerInfo {
@@ -37,6 +37,16 @@ export default function ContainerList() {
         { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150 },
         { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },
         { title: "Created", dataIndex: "created_at", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
+        { title: "Actions", render: (_: unknown, r: ContainerInfo) => (
+          r.status === "running" ? (
+            <Popconfirm title="Stop?" onConfirm={async () => {
+              await api.post(`/admin/containers/${r.user_id}/stop`);
+              message.success("Stopped"); fetch();
+            }}>
+              <Button size="small" icon={<PauseCircleOutlined />}>Stop</Button>
+            </Popconfirm>
+          ) : null
+        )},
       ]} />
     </>
   );

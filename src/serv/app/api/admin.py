@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -143,6 +145,7 @@ async def monitoring(
         "data": {
             "containers_running": containers_running,
             "containers_total": containers_total,
+            "max_containers": int(os.environ.get("MAX_USER_CONTAINERS", "2")),
             "users_total": users_total,
             "token_history": token_history,
         },
@@ -182,6 +185,18 @@ async def list_all_containers(
     _require_admin(admin)
     containers = await get_all_containers(db)
     return {"code": 0, "data": {"containers": containers}}
+
+
+@router.post("/containers/{user_id}/stop")
+async def admin_stop_container(
+    user_id: str,
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    from ..services.container_service import stop_container
+    await stop_container(db, user_id)
+    return {"code": 0, "message": "Stopped"}
 
 
 @router.post("/health-check")
