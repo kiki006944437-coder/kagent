@@ -39,3 +39,5 @@ Auth(JWT+注册+限流) | Container(docker-py+配额+持久化) | QA(streaming+t
 | P260 | ✅ | 260 phases 里程碑 |
 
 P261 ✅ AbortController Stop | P262 ✅ 消息 fadeIn 动画 | P263 ✅ 文件重命名全覆盖
+
+P264 ✅ 会话列表相对时间 | P265 ✅ 终端字体持久化 | P266 ✅ 暗色模式全局适配

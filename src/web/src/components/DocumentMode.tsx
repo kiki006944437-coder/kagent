@@ -9,6 +9,17 @@ import MarkdownMessage from "./MarkdownMessage";
 const { Sider, Content } = Layout;
 
 interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
+function relativeTime(d: string | null): string {
+  if (!d) return "";
+  const diff = Date.now() - new Date(d).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
+
 interface Session { id: string; title: string; created_at: string | null; message_count?: number }
 
 export default function DocumentMode() {
@@ -176,6 +187,7 @@ export default function DocumentMode() {
               <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                 {s.title || "Chat"}
               </span>
+              <span style={{ fontSize: 10, color: "#bbb", marginRight: 4 }}>{relativeTime(s.created_at)}</span>
               {(s.message_count ?? 0) > 0 && (
                 <span style={{ fontSize: 10, color: "#999" }}>{s.message_count}</span>
               )}
