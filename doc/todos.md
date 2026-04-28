@@ -56,3 +56,13 @@
 | P192 | ✅ | xterm.js + tmux 自带 history (Ctrl+R shell 内) |
 | P193 | ✅ | Admin monitoring 已有 containers_running |
 | P194 | ✅ | 28 tests + API + Web + DB all verified |
+
+---
+
+## v4.5
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P195 | ✅ | 全 API endpoints 覆盖验证 |
+| P196 | ✅ | 前端国际化 (zh_CN locale) |
+| P197 | ✅ | 195 阶段无回归 |
