@@ -82,3 +82,5 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P240 | ✅ | Terminal Clear 按钮 (term.clear()) |
 | P241 | ✅ | 消息导出 Markdown/JSON 已实现 |
 | P242 | ✅ | 100 commits 里程碑达成 |
+
+P243 ✅ 文件树拖拽区域高亮 | P244 ✅ Admin 监控自动刷新 | P245 ✅ Dockerfile 镜像大小优化
