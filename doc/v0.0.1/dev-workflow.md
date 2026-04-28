@@ -42,6 +42,7 @@ cd src/web && npm run dev -- --host 0.0.0.0
 ```
 
 访问：
+- 前端：http://192.168.31.101:5173
 - 前端：http://localhost:5173
 - 后端 API 文档：http://localhost:8000/docs
 - 默认登录：`admin` / `admin123`

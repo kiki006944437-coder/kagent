@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Input, Button, message, Card, Space, Empty } from "antd";
 import { SendOutlined, DownloadOutlined } from "@ant-design/icons";
+import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
 
 interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
@@ -60,9 +61,9 @@ export default function QAMode() {
                 }}
                 title={m.role === "user" ? "You" : "Claude"}
               >
-                <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: 14, fontFamily: "inherit" }}>
-                  {m.content}
-                </pre>
+                <div style={{ fontSize: 14 }}>
+                  {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
+                </div>
               </Card>
             ))
           )}

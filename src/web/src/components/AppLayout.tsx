@@ -10,8 +10,10 @@ import {
   MonitorOutlined,
   BarChartOutlined,
   ProfileOutlined,
+  BulbOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
+import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
 
 const { Header, Content } = Layout;
@@ -52,6 +54,7 @@ export default function AppLayout() {
           style={{ flex: 1 }}
         />
         <span style={{ color: "#fff", marginRight: 16 }}>{user.username}</span>
+        <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} style={{ color: "#fff" }} />
         <Button type="text" icon={<LogoutOutlined />} onClick={logout} style={{ color: "#fff" }}>
           Logout
         </Button>

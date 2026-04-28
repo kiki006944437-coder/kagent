@@ -4,6 +4,7 @@ import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, Download
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
+import MarkdownMessage from "./MarkdownMessage";
 
 const { Sider, Content } = Layout;
 
@@ -171,11 +172,11 @@ export default function DocumentMode() {
             <div key={i} style={{ marginBottom: 16, textAlign: m.role === "user" ? "right" : "left" }}>
               <div style={{
                 display: "inline-block", maxWidth: "80%", padding: "8px 16px", borderRadius: 8,
-                background: m.role === "user" ? "#1677ff" : "#f0f0f0",
+                background: m.role === "user" ? "#1677ff" : "#fff",
                 color: m.role === "user" ? "#fff" : "#000",
-                whiteSpace: "pre-wrap", wordBreak: "break-word",
+                border: m.role === "assistant" ? "1px solid #d9d9d9" : "none",
               }}>
-                {m.content}
+                {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
               </div>
             </div>
           ))}
