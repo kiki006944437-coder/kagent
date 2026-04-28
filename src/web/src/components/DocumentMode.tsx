@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined, UpOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -226,9 +226,14 @@ export default function DocumentMode() {
           ))}
           <div ref={chatEnd} />
           {scrolledUp && (
-            <Button shape="circle" icon={<DownOutlined />} size="small"
-              style={{ position: "absolute", bottom: 80, right: 32, opacity: 0.8 }}
-              onClick={() => chatEnd.current?.scrollIntoView({ behavior: "smooth" })} />
+            <>
+              <Button shape="circle" icon={<UpOutlined />} size="small"
+                style={{ position: "absolute", top: 8, right: 32, opacity: 0.8, zIndex: 1 }}
+                onClick={() => chatContainer.current?.scrollTo({ top: 0, behavior: "smooth" })} />
+              <Button shape="circle" icon={<DownOutlined />} size="small"
+                style={{ position: "absolute", bottom: 80, right: 32, opacity: 0.8 }}
+                onClick={() => chatEnd.current?.scrollIntoView({ behavior: "smooth" })} />
+            </>
           )}
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
