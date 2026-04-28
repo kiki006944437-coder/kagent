@@ -49,10 +49,11 @@ export default function DashboardPage() {
     try {
       await start();
       notification.success({ message: "Container started", placement: "bottomRight" });
+      setTimeout(() => navigate("/workspace/qa"), 1000);
     } catch (e: any) {
       notification.error({ message: "Start failed", description: e.response?.data?.detail || String(e), placement: "bottomRight" });
     }
-  }, [start]);
+  }, [start, navigate]);
 
   const handleStop = useCallback(async () => {
     await stop();

@@ -458,3 +458,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P132 | ✅ | Terminal 显示 connecting/disconnected 状态 |
 | P133 | ✅ | 侧边栏 selectedKeys 已高亮当前路由 |
 | P134 | ✅ | Tab 切换保留状态（条件渲染） |
+
+---
+
+## v2.2
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P135 | ✅ | SSE streaming endpoint + stream-json 支持 |
+| P136 | ✅ | 登录页 "Forgot password?" 提示 |
+| P137 | ✅ | Dashboard 启动后 1s 自动跳转 workspace |

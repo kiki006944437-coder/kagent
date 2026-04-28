@@ -59,6 +59,9 @@ export default function LoginPage() {
                   <Form.Item>
                     <Button type="primary" htmlType="submit" loading={loading} block>Log In</Button>
                   </Form.Item>
+                  <div style={{ textAlign: "center", fontSize: 12, color: "#999" }}>
+                    Forgot password? Contact admin to reset.
+                  </div>
                 </Form>
               ),
             },
