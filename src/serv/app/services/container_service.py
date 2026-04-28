@@ -75,6 +75,12 @@ async def start_container(db: AsyncSession, user_id: str) -> Container:
     if container is None:
         return await create_container(db, user_id)
 
+    # Remove failed/error entries, retry fresh
+    if container.status == "error" or not container.container_id:
+        await db.delete(container)
+        await db.commit()
+        return await create_container(db, user_id)
+
     if container.status == "running":
         return container
 

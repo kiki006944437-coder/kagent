@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, Input, Button, Card, Tabs, message } from "antd";
+import { Form, Input, Button, Card, Tabs, Checkbox, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { login, register } from "../api/auth";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
+  const savedUser = localStorage.getItem("remembered_username") || "";
   const navigate = useNavigate();
 
-  async function handleLogin(values: { username: string; password: string }) {
+  async function handleLogin(values: { username: string; password: string; remember?: boolean }) {
     setLoading(true);
     try {
       await login(values.username, values.password);
+      if (values.remember) localStorage.setItem("remembered_username", values.username);
       message.success("Login successful");
       navigate("/");
     } catch {
@@ -44,12 +46,15 @@ export default function LoginPage() {
               key: "login",
               label: "Log In",
               children: (
-                <Form onFinish={handleLogin} size="large">
+                <Form onFinish={handleLogin} size="large" initialValues={{ username: savedUser }}>
                   <Form.Item name="username" rules={[{ required: true, message: "Please input username" }]}>
                     <Input prefix={<UserOutlined />} placeholder="Username" />
                   </Form.Item>
                   <Form.Item name="password" rules={[{ required: true, message: "Please input password" }]}>
                     <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                  </Form.Item>
+                  <Form.Item name="remember" valuePropName="checked">
+                    <Checkbox>Remember me</Checkbox>
                   </Form.Item>
                   <Form.Item>
                     <Button type="primary" htmlType="submit" loading={loading} block>Log In</Button>
