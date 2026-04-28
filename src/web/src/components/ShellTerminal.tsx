@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { Tag, Button } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { Tag, Button, Space } from "antd";
+import { ReloadOutlined, PlusOutlined, MinusOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
 export default function ShellTerminal() {
@@ -12,6 +12,7 @@ export default function ShellTerminal() {
   const term = useRef<Terminal | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [key, setKey] = useState(0);
+  const [fontSize, setFontSize] = useState(14);
 
   const doReconnect = useCallback(() => setKey((k) => k + 1), []);
 
@@ -20,7 +21,7 @@ export default function ShellTerminal() {
 
     const t = new Terminal({
       cursorBlink: true,
-      fontSize: 14,
+      fontSize,
       fontFamily: "Menlo, Monaco, 'Courier New', monospace",
       theme: { background: "#1e1e1e", foreground: "#d4d4d4" },
     });
@@ -70,7 +71,7 @@ export default function ShellTerminal() {
       ws.close();
       t.dispose();
     };
-  }, [key]);
+  }, [key, fontSize]);
 
   const statusTag = {
     connecting: <Tag color="orange" style={{ margin: "4px 8px" }}>Connecting...</Tag>,
@@ -80,10 +81,19 @@ export default function ShellTerminal() {
 
   return (
     <div>
-      <span>{statusTag[status]}</span>
-      {status === "disconnected" && (
-        <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect} style={{ margin: "4px 8px" }}>Reconnect</Button>
-      )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Space size={4} style={{ margin: "4px 8px" }}>
+          {statusTag[status]}
+          {status === "disconnected" && (
+            <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect}>Reconnect</Button>
+          )}
+        </Space>
+        <Space size={4} style={{ margin: "4px 8px" }}>
+          <Button size="small" icon={<MinusOutlined />} onClick={() => setFontSize((s) => Math.max(10, s - 1))} />
+          <span style={{ fontSize: 12 }}>{fontSize}px</span>
+          <Button size="small" icon={<PlusOutlined />} onClick={() => setFontSize((s) => Math.min(24, s + 1))} />
+        </Space>
+      </div>
       <div
         ref={termRef}
         style={{ width: "100%", height: "calc(100vh - 320px)", background: "#1e1e1e" }}

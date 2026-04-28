@@ -538,3 +538,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P156 | ✅ | Copy 已只复制文本内容 |
 | P157 | ✅ | deploy/image/build.sh + build-dev.sh |
 | P158 | ✅ | 28 tests + lint + deploy build OK |
+
+---
+
+## v3.3
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P159 | ✅ | thinking 已默认折叠（details/summary） |
+| P160 | ✅ | Terminal +/- 字体大小调整按钮 |
+| P161 | ✅ | 快捷键已有 Ctrl+Enter 发送 |
