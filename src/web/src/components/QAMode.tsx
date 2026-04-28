@@ -77,14 +77,17 @@ export default function QAMode() {
                   borderColor: m.role === "user" ? "#91caff" : "#d9d9d9",
                 }}
                 title={m.role === "user" ? "You" : "Claude"}
-                extra={m.role === "assistant" ? (
+                extra={
                   <Space size={4}>
-                    <Tooltip title="Copy"><Button size="small" type="text" icon={<CopyOutlined />}
-                      onClick={() => { navigator.clipboard.writeText(m.content); message.success("Copied"); }} /></Tooltip>
-                    <Tooltip title="Retry"><Button size="small" type="text" icon={<ReloadOutlined />}
-                      onClick={handleRetry} /></Tooltip>
+                    <span style={{ fontSize: 11, color: "#999" }}>{new Date(m.timestamp).toLocaleTimeString()}</span>
+                    {m.role === "assistant" && (<>
+                      <Tooltip title="Copy"><Button size="small" type="text" icon={<CopyOutlined />}
+                        onClick={() => { navigator.clipboard.writeText(m.content); message.success("Copied"); }} /></Tooltip>
+                      <Tooltip title="Retry"><Button size="small" type="text" icon={<ReloadOutlined />}
+                        onClick={handleRetry} /></Tooltip>
+                    </>)}
                   </Space>
-                ) : undefined}
+                }
               >
                 <div style={{ fontSize: 14 }}>
                   {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
