@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import { Tag } from "antd";
+import { Tag, Button } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
 export default function ShellTerminal() {
@@ -10,6 +11,9 @@ export default function ShellTerminal() {
   const wsRef = useRef<WebSocket | null>(null);
   const term = useRef<Terminal | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
+  const [key, setKey] = useState(0);
+
+  const doReconnect = useCallback(() => setKey((k) => k + 1), []);
 
   useEffect(() => {
     if (!termRef.current) return;
@@ -66,7 +70,7 @@ export default function ShellTerminal() {
       ws.close();
       t.dispose();
     };
-  }, []);
+  }, [key]);
 
   const statusTag = {
     connecting: <Tag color="orange" style={{ margin: "4px 8px" }}>Connecting...</Tag>,
@@ -76,7 +80,10 @@ export default function ShellTerminal() {
 
   return (
     <div>
-      {statusTag[status]}
+      <span>{statusTag[status]}</span>
+      {status === "disconnected" && (
+        <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect} style={{ margin: "4px 8px" }}>Reconnect</Button>
+      )}
       <div
         ref={termRef}
         style={{ width: "100%", height: "calc(100vh - 320px)", background: "#1e1e1e" }}

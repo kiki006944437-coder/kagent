@@ -11,7 +11,14 @@ export default function QAMode() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [todayTokens, setTodayTokens] = useState(0);
+  const [modelName, setModelName] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api.get("/users/me/agent-config").then(({ data }) => {
+      setModelName(data.data?.model || "Claude");
+    });
+  }, []);
 
   useEffect(() => {
     api.get("/stats/tokens/summary").then(({ data }) => {
@@ -86,11 +93,10 @@ export default function QAMode() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 280px)", background: "#fafafa" }}>
-      {todayTokens > 0 && (
-        <div style={{ textAlign: "center", padding: "4px 0", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0" }}>
-          Tokens used today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}
-        </div>
-      )}
+      <div style={{ textAlign: "center", padding: "4px 12px", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between" }}>
+        <span>{modelName && `Model: ${modelName}`}</span>
+        {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
+      </div>
       <div style={{ flex: 1, display: "flex" }}>
       {/* Main chat area */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto", padding: 16 }}>

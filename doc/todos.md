@@ -468,3 +468,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P135 | ✅ | SSE streaming endpoint + stream-json 支持 |
 | P136 | ✅ | 登录页 "Forgot password?" 提示 |
 | P137 | ✅ | Dashboard 启动后 1s 自动跳转 workspace |
+
+---
+
+## v2.3
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P138 | ✅ | Terminal 断开显示 Reconnect 按钮 |
+| P139 | ✅ | Q&A header 显示模型名 + Token 用量 |
+| P140 | ✅ | Admin 容器列表已有 Stop 按钮 |
