@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -21,6 +21,8 @@ export default function DocumentMode() {
   const [fileName, setFileName] = useState("");
   const [fileContent, setFileContent] = useState("");
   const [fileLoading, setFileLoading] = useState(false);
+  const [scrolledUp, setScrolledUp] = useState(false);
+  const chatContainer = useRef<HTMLDivElement>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -187,7 +189,10 @@ export default function DocumentMode() {
       </Sider>
       <Content style={{ display: "flex", flexDirection: "column" }}>
         <ContextBar threshold={threshold} onCompress={handleCompress} />
-        <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+        <div ref={chatContainer} style={{ flex: 1, overflow: "auto", padding: 16 }} onScroll={() => {
+          const el = chatContainer.current;
+          if (el) setScrolledUp(el.scrollHeight - el.scrollTop - el.clientHeight > 100);
+        }}>
           {messages.length === 0 && (
             <div style={{ textAlign: "center", color: "#999", marginTop: 80 }}>
               <p style={{ fontSize: 16 }}>Start a conversation with Claude</p>
@@ -206,6 +211,11 @@ export default function DocumentMode() {
             </div>
           ))}
           <div ref={chatEnd} />
+          {scrolledUp && (
+            <Button shape="circle" icon={<DownOutlined />} size="small"
+              style={{ position: "absolute", bottom: 80, right: 32, opacity: 0.8 }}
+              onClick={() => chatEnd.current?.scrollIntoView({ behavior: "smooth" })} />
+          )}
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress}>Compress</Button>
