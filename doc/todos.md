@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 422 phases | 160 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 423 phases | 161 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -37,3 +37,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P420 | ✅ | 文档模式显示当前会话标题 |
 | P421 | ✅ | Workspace 信息栏(端口+快捷键) |
 | P422 | ✅ | 侧边栏菜单项增加 tooltip |
+| P423 | ✅ | 文件树一键折叠/展开 |

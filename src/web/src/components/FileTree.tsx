@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space, Spin } from "antd";
 import React from "react";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined, CompressOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -38,6 +38,7 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [treeKey, setTreeKey] = useState(0);
 
   useEffect(() => {
     setLoading(true);
@@ -154,6 +155,8 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           <input type="file" id="file-upload" hidden onChange={handleUpload} />
           <Button size="small" type="text" icon={<UploadOutlined />}
             onClick={() => document.getElementById("file-upload")?.click()}>Upload</Button>
+          <Button size="small" type="text" icon={<CompressOutlined />}
+            onClick={() => setTreeKey((k) => k + 1)} title="Collapse all" />
           <Button size="small" type="text" icon={<FolderAddOutlined />}
             onClick={handleNewFolder}>Folder</Button>
           {!adding ? (
@@ -190,6 +193,7 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
         <Spin size="small" style={{ display: "block", margin: "16px auto" }} />
       ) : (
         <Tree
+          key={treeKey}
           showIcon
           loadData={onLoadData}
           treeData={tree}
