@@ -4,7 +4,7 @@ import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined } from "@ant-
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
 
-interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
+interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number; thinking?: string }
 
 export default function QAMode() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -58,6 +58,7 @@ export default function QAMode() {
       if (!reader) throw new Error("No reader");
       const decoder = new TextDecoder();
       let fullContent = "";
+      let thinking = "";
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -68,10 +69,11 @@ export default function QAMode() {
               const evt = JSON.parse(line.slice(6));
               if (evt.type === "assistant" && evt.message?.content) {
                 for (const block of evt.message.content) {
+                  if (block.type === "thinking") thinking += (block.thinking || "");
                   if (block.type === "text") fullContent += block.text;
                 }
                 setMessages((m) => m.map((msg, i) =>
-                  i === m.length - 1 ? { ...msg, content: fullContent } : msg
+                  i === m.length - 1 ? { ...msg, content: fullContent, thinking: thinking || undefined } : msg
                 ));
               }
             } catch { /* partial */ }
@@ -149,6 +151,12 @@ export default function QAMode() {
                 }
               >
                 <div style={{ fontSize: 14 }}>
+                  {m.role === "assistant" && (m as any).thinking && (
+                    <details style={{ marginBottom: 8 }}>
+                      <summary style={{ color: "#999", cursor: "pointer", fontSize: 12 }}>Thinking...</summary>
+                      <div style={{ color: "#666", fontSize: 12, marginTop: 4, padding: 8, background: "#f5f5f5", borderRadius: 4, whiteSpace: "pre-wrap" }}>{(m as any).thinking}</div>
+                    </details>
+                  )}
                   {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
                 </div>
               </Card>

@@ -518,3 +518,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P150 | ✅ | FastAPI global exception_handler |
 | P151 | ✅ | CORSMiddleware allow_origins=["*"] |
 | P152 | ✅ | 152 phases | 28 tests | lint+mypy+TSC clean | 69 commits |
+
+---
+
+## v3.1
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P153 | ✅ | thinking 块 → collapsible "Thinking..." UI |
+| P154 | ✅ | ContainerList 已有 uptime + status |
+| P155 | ✅ | SSE /api/conversation/stream 已修复 |
