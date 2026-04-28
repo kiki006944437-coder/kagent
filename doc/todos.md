@@ -34,6 +34,8 @@ Auth(JWT+注册+限流) | Container(docker-py+配额+持久化) | QA(streaming+t
 
 | Phase | 状态 | 内容 |
 |-------|------|------|
-| P258 | ⬜ | 侧边栏折叠状态 localStorage 持久化 |
-| P259 | ⬜ | Dashboard 容器日志自动刷新 |
-| P260 | ⬜ | 260 phases 里程碑 |
+| P258 | ✅ | 侧边栏折叠状态 localStorage 持久化 |
+| P259 | ✅ | Dashboard 容器日志自动刷新 |
+| P260 | ✅ | 260 phases 里程碑 |
+
+P261 ✅ AbortController Stop | P262 ✅ 消息 fadeIn 动画 | P263 ✅ 文件重命名全覆盖
