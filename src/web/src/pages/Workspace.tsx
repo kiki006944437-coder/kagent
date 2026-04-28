@@ -29,14 +29,24 @@ export default function WorkspacePage() {
       try {
         const { data } = await api.get("/containers/status");
         setContainerRunning(data.data?.status === "running");
-      } catch {
-        setContainerRunning(false);
-      }
+      } catch { setContainerRunning(false); }
     };
     checkStatus();
     const interval = setInterval(checkStatus, 15000);
     return () => clearInterval(interval);
   }, []);
+
+  // Keyboard shortcuts: Ctrl+1/2/3 for QA/Dev/Terminal
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      const map: Record<string, string> = { "1": "qa", "2": "dev", "3": "terminal" };
+      const tab = map[e.key];
+      if (tab) { e.preventDefault(); navigate(`/workspace/${tab}`, { replace: true }); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [navigate]);
 
   if (containerRunning === false) {
     return (

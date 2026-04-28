@@ -34,3 +34,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P222 | ✅ | Q&A autoSize minRows:1 maxRows:4 |
 | P223 | ✅ | 文件树拖拽上传 (drag & drop) |
 | P224 | ✅ | Admin monitoring 图表+卡片+配额 |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P225 | ✅ | Workspace Ctrl+1(QA) 2(Dev) 3(Terminal) |
+| P226 | ✅ | 文件编辑 Modal Ctrl+S 保存 |
+| P227 | ✅ | Session 搜索框已有过滤功能 |
