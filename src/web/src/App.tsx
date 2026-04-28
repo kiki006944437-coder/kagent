@@ -4,6 +4,7 @@ import LoginPage from "./pages/Login";
 import DashboardPage from "./pages/Dashboard";
 import WorkspacePage from "./pages/Workspace";
 import AgentConfigPage from "./pages/AgentConfig";
+import ProfilePage from "./pages/Profile";
 import TokenStatsPage from "./pages/TokenStats";
 import UserManager from "./pages/admin/UserManager";
 import GlobalMonitor from "./pages/admin/GlobalMonitor";
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/workspace" element={<WorkspacePage />} />
           <Route path="/agent-config" element={<AgentConfigPage />} />
           <Route path="/admin/users" element={<UserManager />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/stats" element={<TokenStatsPage />} />
           <Route path="/admin/users" element={<UserManager />} />
           <Route path="/admin/monitoring" element={<GlobalMonitor />} />

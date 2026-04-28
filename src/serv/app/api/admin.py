@@ -6,8 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..database import get_db
 from ..models.container import Container
 from ..models.user import User
+from ..services.audit_service import get_logs
 from ..services.auth_service import get_current_user, hash_password
-from ..services.container_service import remove_container, stop_idle_containers
+from ..services.container_service import (
+    health_check_containers,
+    remove_container,
+    stop_idle_containers,
+)
 from ..services.stats_service import get_admin_time_series
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -143,6 +148,31 @@ async def monitoring(
     }
 
 
+@router.get("/audit-logs")
+async def audit_logs(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    logs = await get_logs(db)
+    return {
+        "code": 0,
+        "data": {
+            "logs": [
+                {
+                    "id": log.id,
+                    "user_id": log.user_id,
+                    "action": log.action,
+                    "detail": log.detail,
+                    "ip_address": log.ip_address,
+                    "created_at": log.created_at.isoformat() if log.created_at else None,
+                }
+                for log in logs
+            ]
+        },
+    }
+
+
 @router.post("/cleanup-idle")
 async def cleanup_idle(
     admin: User = Depends(get_current_user),
@@ -151,3 +181,13 @@ async def cleanup_idle(
     _require_admin(admin)
     count = await stop_idle_containers(db)
     return {"code": 0, "data": {"stopped": count}}
+
+
+@router.post("/health-check")
+async def check_health(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    count = await health_check_containers(db)
+    return {"code": 0, "data": {"restarted": count}}

@@ -9,6 +9,7 @@ import {
   UserOutlined,
   MonitorOutlined,
   BarChartOutlined,
+  ProfileOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { logout } from "../api/auth";
@@ -29,6 +30,7 @@ export default function AppLayout() {
     { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
     { key: "/workspace", icon: <ApiOutlined />, label: "Workspace" },
     { key: "/agent-config", icon: <SettingOutlined />, label: "Agent Config" },
+    { key: "/profile", icon: <ProfileOutlined />, label: "Profile" },
     { key: "/stats", icon: <BarChartOutlined />, label: "Token Stats" },
     ...(user.is_admin
       ? [

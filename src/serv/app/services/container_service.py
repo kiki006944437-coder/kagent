@@ -147,6 +147,31 @@ async def touch_container(user_id: str) -> None:
         pass
 
 
+async def health_check_containers(db: AsyncSession) -> int:
+    """Check all containers, restart crashed ones. Returns count restarted."""
+    client = _get_docker()
+    restarted = 0
+    try:
+        all_containers = client.containers.list(
+            filters={"label": "stock-agent-user"}
+        )
+        for c in all_containers:
+            if c.status == "exited" or c.status == "dead":
+                c.start()
+                restarted += 1
+                user_id = c.labels.get("stock-agent-user", "")
+                result = await db.execute(
+                    select(Container).where(Container.user_id == user_id)
+                )
+                container = result.scalar_one_or_none()
+                if container:
+                    container.status = "running"
+        await db.commit()
+    except DockerException:
+        pass
+    return restarted
+
+
 async def stop_idle_containers(db: AsyncSession) -> int:
     """Stop containers idle longer than IDLE_TIMEOUT. Returns count stopped."""
     import time

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..models.user import User
+from ..services.audit_service import log_action
 from ..services.auth_service import (
     create_access_token,
     create_refresh_token,
@@ -41,6 +42,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     if not user.is_active:
         raise HTTPException(status_code=401, detail="User is disabled")
+    await log_action(db, user.id, "login", f"User {user.username} logged in")
     return {
         "code": 0,
         "data": {
@@ -93,6 +95,26 @@ async def register(req: LoginRequest, db: AsyncSession = Depends(get_db)):
             "expires_in": 15 * 60,
         },
     }
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
+@router.post("/change-password")
+async def change_password(
+    req: ChangePasswordRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not verify_password(req.old_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect current password")
+    if len(req.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    user.password_hash = hash_password(req.new_password)
+    await db.commit()
+    return {"code": 0, "message": "Password changed"}
 
 
 @router.post("/logout", response_model=dict)

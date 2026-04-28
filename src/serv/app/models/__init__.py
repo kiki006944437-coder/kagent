@@ -1,4 +1,5 @@
 from .agent_config import AgentConfig as AgentConfig  # noqa: F401
+from .audit_log import AuditLog as AuditLog  # noqa: F401
 from .base import Base as Base  # noqa: F401
 from .container import Container as Container  # noqa: F401
 from .conversation import Conversation as Conversation  # noqa: F401

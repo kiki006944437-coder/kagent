@@ -11,6 +11,7 @@ from .api.stats import router as stats_router
 from .api.terminal import router as terminal_router
 from .api.users import router as users_router
 from .init_db import init_db
+from .middleware.rate_limit import RateLimitMiddleware
 
 
 @asynccontextmanager
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Stock Agent", version="0.0.1", lifespan=lifespan)
+app.add_middleware(RateLimitMiddleware)
 
 app.include_router(auth_router)
 app.include_router(users_router)
