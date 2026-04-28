@@ -107,8 +107,21 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
     }
   }
 
+  async function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      await api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } });
+      message.success(`Uploaded: ${file.name}`);
+      onRefresh?.();
+    } catch { message.error("Upload failed"); }
+  }
+
   return (
-    <div>
+    <div onDrop={handleDrop} onDragOver={(e) => e.preventDefault()}>
       <div style={{ padding: "4px 8px", borderBottom: "1px solid #f0f0f0" }}>
         <Space size={4}>
           <input type="file" id="file-upload" hidden onChange={handleUpload} />
