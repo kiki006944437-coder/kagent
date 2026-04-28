@@ -15,4 +15,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | Range | Status |
 |-------|--------|
 | P1-P320 | ✅ |
-| P321-P325 | ✅ |
+| P1-P330 | ✅ |
