@@ -528,3 +528,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P153 | ✅ | thinking 块 → collapsible "Thinking..." UI |
 | P154 | ✅ | ContainerList 已有 uptime + status |
 | P155 | ✅ | SSE /api/conversation/stream 已修复 |
+
+---
+
+## v3.2
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P156 | ✅ | Copy 已只复制文本内容 |
+| P157 | ✅ | deploy/image/build.sh + build-dev.sh |
+| P158 | ✅ | 28 tests + lint + deploy build OK |
