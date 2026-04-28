@@ -84,6 +84,11 @@ async def register(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     db.add(user)
     await db.commit()
     await db.refresh(user)
+    # Auto-create AgentConfig
+    from ..models.agent_config import AgentConfig
+    cfg = AgentConfig(user_id=user.id)
+    db.add(cfg)
+    await db.commit()
     return {
         "code": 0,
         "data": {

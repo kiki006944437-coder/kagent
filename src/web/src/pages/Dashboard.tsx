@@ -46,8 +46,12 @@ export default function DashboardPage() {
   }, [status?.status]);
 
   const handleStart = useCallback(async () => {
-    await start();
-    notification.success({ message: "Container started", placement: "bottomRight" });
+    try {
+      await start();
+      notification.success({ message: "Container started", placement: "bottomRight" });
+    } catch (e: any) {
+      notification.error({ message: "Start failed", description: e.response?.data?.detail || String(e), placement: "bottomRight" });
+    }
   }, [start]);
 
   const handleStop = useCallback(async () => {
