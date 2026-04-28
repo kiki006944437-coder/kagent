@@ -19,8 +19,15 @@ RUN apt-get update && apt-get install -y \
     ripgrep fd-find bat jq tree htop vim less \
     unzip zip wget openssh-client \
     build-essential python3-dev \
+    libcurl4-openssl-dev libexpat1-dev gettext libssl-dev zlib1g-dev \
     && ln -sf /usr/bin/fdfind /usr/local/bin/fd || true \
     && rm -rf /var/lib/apt/lists/*
+
+# Build git 2.54.0 from source (overrides apt git 2.39.x)
+RUN curl -fsSL https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.54.0.tar.gz \
+    -o /tmp/git.tar.gz && cd /tmp && tar xzf git.tar.gz && cd git-2.54.0 \
+    && make prefix=/usr/local -j$(nproc) all install \
+    && cd / && rm -rf /tmp/git*
 
 # Node.js 22.x (required by Claude Code CLI)
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \

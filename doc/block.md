@@ -12,15 +12,11 @@
 
 ## 已知问题
 
-### git 2.54.0 需要手动编译
+（暂无）
 
-**描述**：Dockerfile 约束要求安装 git 2.54.0，但 Debian bookworm 仓库只有 2.39.x，腾讯云镜像源未提供 git 源码 tarball。
+### ~~git 2.54.0~~ 已解决
 
-**当前方案**：使用 `apt-get install git`（版本 2.39.x），功能上满足 Claude Code CLI 使用需求。
-
-**需要用户做什么**：如需 git 2.54.0 特定版本，提供可用的下载源或接受当前版本。
-
-**状态**：待确认
+已通过 kernel.org 源码编译安装 git 2.54.0，容器内 `git --version` → `git version 2.54.0`。
 
 ---
 
