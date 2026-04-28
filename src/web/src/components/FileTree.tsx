@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space, Spin } from "antd";
 import React from "react";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined, CompressOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined, CompressOutlined, CopyOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -173,6 +173,10 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           )}
           {selectedPath && (
             <>
+              <Button size="small" type="text" title="Copy path"
+                onClick={() => { navigator.clipboard.writeText(selectedPath); message.success("Path copied"); }}>
+                <CopyOutlined />
+              </Button>
               <Button size="small" type="text" title="Rename"
                 onClick={() => handleRename(selectedPath)}>
                 <EditOutlined />

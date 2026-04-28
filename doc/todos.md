@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 423 phases | 161 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 424 phases | 162 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -38,3 +38,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P421 | ✅ | Workspace 信息栏(端口+快捷键) |
 | P422 | ✅ | 侧边栏菜单项增加 tooltip |
 | P423 | ✅ | 文件树一键折叠/展开 |
+| P424 | ✅ | 文件树复制路径按钮 |
