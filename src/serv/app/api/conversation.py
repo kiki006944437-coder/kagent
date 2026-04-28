@@ -1,4 +1,7 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -137,6 +140,54 @@ async def get_messages(
     return {"code": 0, "data": {"messages": messages}}
 
 
+@router.post("/stream")
+async def stream_send(
+    req: SendMessageRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    container = await get_container_status(db, user.id)
+    if container is None or container.status != "running":
+        raise HTTPException(status_code=400, detail="Container not running")
+
+    async def generate():
+        import docker as _docker
+
+        from ..models.agent_config import AgentConfig
+        from ..services.encryption import decrypt
+        cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user.id))
+        cfg = cfg_result.scalar_one_or_none()
+        env_vars = {}
+        if cfg:
+            env_vars["ANTHROPIC_BASE_URL"] = cfg.base_url
+            if cfg.auth_token_encrypted:
+                env_vars["ANTHROPIC_AUTH_TOKEN"] = decrypt(cfg.auth_token_encrypted)
+            env_vars["ANTHROPIC_MODEL"] = cfg.model
+        client = _docker.from_env()
+        import shlex
+        cmd = shlex.join(["claude", "-p", req.prompt, "--output-format", "stream-json", "--verbose"])
+        exec_id = client.api.exec_create(
+            container.container_id, cmd, stdout=True, stderr=True, environment=env_vars
+        )["Id"]
+        sock = client.api.exec_start(exec_id, detach=False)
+        loop = asyncio.get_event_loop()
+        try:
+            while True:
+                data = await loop.run_in_executor(None, sock.read, 4096)
+                if not data:
+                    break
+                yield f"data: {data.decode('utf-8', errors='replace')}\n\n"
+        except Exception:
+            pass
+        finally:
+            try:
+                sock.close()
+            except Exception:
+                pass
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
+
+
 @router.get("/sessions/{session_id}/export")
 async def export_session(
     session_id: str,
@@ -156,10 +207,10 @@ async def export_session(
         .order_by(Message.created_at.asc())
     )
     messages = msg_result.scalars().all()
+
     import json as _json
 
     from fastapi.responses import PlainTextResponse
-
     if format == "json":
         data = {
             "title": conv.title,

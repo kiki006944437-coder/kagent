@@ -42,11 +42,17 @@ async def terminal_ws(ws: WebSocket):
 
     client = docker.from_env()
     cmd = "tmux new-session -A -s main 2>/dev/null || bash"
+    env = {
+        "PS1": "\\[\\e[32m\\]\\u@stock-agent\\[\\e[0m\\]:\\[\\e[34m\\]\\w\\[\\e[0m\\]\\$ ",
+        "TERM": "xterm-256color",
+        "HOME": "/work",
+    }
     exec_result = client.api.exec_create(
         container.container_id,
         cmd,
         stdin=True,
         tty=True,
+        environment=env,
     )
 
     sock = client.api.exec_start(exec_result["Id"], detach=False, tty=True)

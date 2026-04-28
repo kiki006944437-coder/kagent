@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Input, Button, message, Card, Space, Empty, Tooltip, Spin } from "antd";
-import { SendOutlined, DownloadOutlined, CopyOutlined, ReloadOutlined } from "@ant-design/icons";
+import { SendOutlined, CopyOutlined, ReloadOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
 
@@ -10,7 +10,6 @@ export default function QAMode() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [artifacts, setArtifacts] = useState<{ name: string; path: string }[]>([]);
   const [todayTokens, setTodayTokens] = useState(0);
   const chatEnd = useRef<HTMLDivElement>(null);
 
@@ -35,25 +34,51 @@ export default function QAMode() {
   async function handleSend() {
     if (!input.trim()) return;
     const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
-    setMessages((m) => [...m, msg]);
+    const assistantMsg: ChatMessage = { role: "assistant", content: "", timestamp: Date.now() };
+    setMessages((m) => [...m, msg, assistantMsg]);
     setInput("");
     setSending(true);
     try {
-      const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
-      const { data } = await api.post("/conversation/send", { prompt: msg.content, history: recent });
-      const reply: ChatMessage = { role: "assistant", content: data.data.response, timestamp: Date.now() };
-      setMessages((m) => [...m, reply]);
-      // Check for artifact references in response (file paths)
-      const filePattern = /\/data\/([^\s\n]+)/g;
-      let match;
-      while ((match = filePattern.exec(reply.content)) !== null) {
-        const filePath = "/" + match[1];
-        if (!artifacts.find((a) => a.path === filePath)) {
-          setArtifacts((a) => [...a, { name: match![1].split("/").pop() || match![1], path: filePath }]);
+      const token = localStorage.getItem("access_token");
+      const response = await fetch("/api/conversation/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ prompt: msg.content }),
+      });
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader");
+      const decoder = new TextDecoder();
+      let fullContent = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const text = decoder.decode(value, { stream: true });
+        for (const line of text.split("\n")) {
+          if (line.startsWith("data: ")) {
+            try {
+              const evt = JSON.parse(line.slice(6));
+              if (evt.type === "assistant" && evt.message?.content) {
+                for (const block of evt.message.content) {
+                  if (block.type === "text") fullContent += block.text;
+                }
+                setMessages((m) => m.map((msg, i) =>
+                  i === m.length - 1 ? { ...msg, content: fullContent } : msg
+                ));
+              }
+            } catch { /* partial */ }
+          }
         }
       }
     } catch {
-      message.error("Failed — is the container running?");
+      try {
+        const { data } = await api.post("/conversation/send", { prompt: msg.content });
+        setMessages((m) => m.map((msg, i) =>
+          i === m.length - 1 ? { ...msg, content: data.data.response } : msg
+        ));
+      } catch {
+        message.error("Failed — is the container running?");
+        setMessages((m) => m.slice(0, -1));
+      }
     } finally {
       setSending(false);
     }
@@ -131,21 +156,6 @@ export default function QAMode() {
         </div>
       </div>
 
-      {/* Artifacts sidebar */}
-      {artifacts.length > 0 && (
-        <div style={{ width: 200, borderLeft: "1px solid #d9d9d9", padding: 12, background: "#fff", overflow: "auto" }}>
-          <div style={{ fontWeight: 600, marginBottom: 8 }}>Artifacts</div>
-          <Space direction="vertical" size={4}>
-            {artifacts.map((a, i) => (
-              <Button key={i} size="small" type="link" icon={<DownloadOutlined />}
-                href={`/api/containers/files/download?path=${encodeURIComponent(a.path)}`}
-                target="_blank">
-                {a.name}
-              </Button>
-            ))}
-          </Space>
-        </div>
-      )}
       </div>
     </div>
   );
