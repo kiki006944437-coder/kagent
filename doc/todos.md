@@ -42,3 +42,8 @@ Auth(JWT/注册/限流) | Container(docker-py/配额/持久化) | QA(streaming/t
 | P313 | ✅ |
 | P314 | ✅ |
 | P315 | ✅ |
+| P316 | ✅ |
+| P317 | ✅ |
+| P318 | ✅ |
+| P319 | ✅ |
+| P320 | ✅ |
