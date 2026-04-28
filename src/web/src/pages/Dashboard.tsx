@@ -19,6 +19,10 @@ export default function DashboardPage() {
     return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    document.title = status?.status === "running" ? "● Stock Agent" : "○ Stock Agent";
+  }, [status?.status]);
+
   async function showLogs() {
     try {
       const { data } = await api.get("/containers/logs");
