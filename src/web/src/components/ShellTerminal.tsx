@@ -26,6 +26,7 @@ export default function ShellTerminal() {
   useEffect(() => {
     let retries = 0;
     const maxRetries = 3;
+
     if (!termRef.current) return;
 
     const t = new Terminal({
@@ -46,7 +47,10 @@ export default function ShellTerminal() {
     const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}`);
     wsRef.current = ws;
 
-    ws.onopen = () => setStatus("connected");
+    ws.onopen = () => {
+      setStatus("connected");
+      t.writeln(`\x1b[32m● Connected ${new Date().toLocaleTimeString()}\x1b[0m`);
+    };
 
     ws.onmessage = (ev) => {
       if (ev.data instanceof Blob) {
@@ -56,7 +60,10 @@ export default function ShellTerminal() {
       }
     };
 
-    ws.onclose = () => setStatus("disconnected");
+    ws.onclose = () => {
+      setStatus("disconnected");
+      t.writeln(`\x1b[31m○ Disconnected ${new Date().toLocaleTimeString()}\x1b[0m`);
+    };
 
     ws.onerror = () => {
       setStatus("disconnected");
@@ -102,11 +109,6 @@ export default function ShellTerminal() {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Space size={4} style={{ margin: "4px 8px" }}>
           {statusTag[status]}
-          <Button size="small" icon={<ClearOutlined />} onClick={() => term.current?.clear()} />
-          <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
-            if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
-            if (term.current) term.current.write("^C\r\n");
-          }} title="Ctrl+C" />
           {status === "disconnected" && (
             <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect}>Reconnect</Button>
           )}
@@ -115,6 +117,11 @@ export default function ShellTerminal() {
           <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
           <span style={{ fontSize: 12 }}>{fontSize}px</span>
           <Button size="small" icon={<PlusOutlined />} onClick={() => updateFontSize(Math.min(24, fontSize + 1))} />
+          <Button size="small" icon={<ClearOutlined />} onClick={() => term.current?.clear()} />
+          <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
+            if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
+            if (term.current) term.current.write("^C\r\n");
+          }} title="Ctrl+C" />
         </Space>
       </div>
       <div

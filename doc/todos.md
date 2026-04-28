@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 416 phases | 154 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 417 phases | 155 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -30,4 +30,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P413 | ✅ | Terminal Ctrl+C 中断按钮 |
 | P414 | ✅ | Q&A 发送后自动聚焦输入框 |
 | P415 | ✅ | 会话空列表友好提示 |
-| P416 | ✅ | Q&A Clear 确认对话框 |
+| P416 | ✅ | Q&A Clear 确认对话框 || P417 | ✅ | Terminal 连接时间戳显示 |
