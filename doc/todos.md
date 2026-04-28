@@ -21,3 +21,11 @@ Auth(JWT+注册+限流) | Container(docker-py+配额+持久化) | QA(streaming+t
 | P252 | ✅ | FileTree rename 支持文件+文件夹 |
 | P253 | ✅ | Clear 按钮直接清空消息 |
 | P254 | ✅ | Terminal 字体大小 localStorage 持久化 |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P255 | ✅ | Q&A 消息 fadeIn 入场动画 |
+| P256 | ✅ | FileTree fileIcon 覆盖 16+ 类型 |
+| P257 | ✅ | /docs FastAPI 自动生成 Swagger |

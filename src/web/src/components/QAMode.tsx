@@ -143,6 +143,7 @@ export default function QAMode() {
               <Card
                 key={i}
                 size="small"
+                className="msg-enter"
                 style={{
                   marginBottom: 12,
                   background: m.role === "user" ? "#e6f4ff" : "#fff",
