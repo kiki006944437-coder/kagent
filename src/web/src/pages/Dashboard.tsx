@@ -12,6 +12,7 @@ export default function DashboardPage() {
   const [resources, setResources] = useState<ResourceStats | null>(null);
   const [logs, setLogs] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(10);
+  const [lastRefresh, setLastRefresh] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -20,8 +21,9 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    setLastRefresh(new Date().toLocaleTimeString());
     document.title = status?.status === "running" ? "● Stock Agent" : "○ Stock Agent";
-  }, [status?.status]);
+  }, [status?.status, status?.port]);
 
   async function showLogs() {
     try {
@@ -71,7 +73,10 @@ export default function DashboardPage() {
   return (
     <Spin spinning={loading}>
       <Card title="Container Status" extra={
-        <Button icon={<ReloadOutlined />} onClick={fetchStatus}>Refresh ({countdown}s)</Button>
+        <span style={{ fontSize: 12, color: "#999" }}>
+          {lastRefresh && `Updated: ${lastRefresh}`}
+          <Button icon={<ReloadOutlined />} onClick={fetchStatus} size="small" type="text">({countdown}s)</Button>
+        </span>
       }>
         {status ? (
           <>
