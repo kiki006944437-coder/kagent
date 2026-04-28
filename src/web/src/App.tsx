@@ -16,6 +16,7 @@ const UserManager = lazy(() => import("./pages/admin/UserManager"));
 const GlobalMonitor = lazy(() => import("./pages/admin/GlobalMonitor"));
 const AuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
 const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("access_token");
@@ -52,7 +53,7 @@ export default function App() {
           <Route path="/admin/audit-logs" element={<Lazy><AuditLogs /></Lazy>} />
           <Route path="/admin/settings" element={<Lazy><SettingsPage /></Lazy>} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Lazy><NotFound /></Lazy>} />
       </Routes>
     </BrowserRouter>
     </ErrorBoundary>
