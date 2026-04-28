@@ -38,6 +38,17 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
     client = _get_docker()
     work_dir = DATA_BASE / user_id / "work"
     work_dir.mkdir(parents=True, exist_ok=True)
+    # Create welcome README if not exists
+    readme = work_dir / "README.md"
+    if not readme.exists():
+        readme.write_text(
+            "# Welcome to Stock Agent\n\n"
+            "Your workspace is ready.\n\n"
+            "- Files persist across restarts.\n"
+            "- Q&A tab: chat with Claude.\n"
+            "- Dev Mode: advanced editing.\n"
+            "- Terminal: shell access.\n"
+        )
 
     try:
         import time
