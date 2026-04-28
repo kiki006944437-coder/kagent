@@ -618,3 +618,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P180 | ✅ | 全功能回归: API+Web+DB+Container |
 | P181 | ✅ | API 链: Auth→Start→Conversation→Stop |
 | P182 | ✅ | 28 tests + lint + mypy + TSC all green |
+
+---
+
+## v4.1
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P183 | ✅ | xterm.js TTY stdin 原生支持 Ctrl+C/D |
+| P184 | ✅ | 对话列表限制 50 条消息，滚动正常 |
+| P185 | ✅ | 文件上传已支持 multipart，图片作为文件上传 |
