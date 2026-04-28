@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react";
+import { Table, Tag, Space, Button, message } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
+import api from "../../api/client";
+
+interface ContainerInfo {
+  id: string; user_id: string; username: string; status: string;
+  container_id: string | null; port: number | null; image_tag: string | null; created_at: string;
+}
+
+export default function ContainerList() {
+  const [containers, setContainers] = useState<ContainerInfo[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  async function fetch() {
+    setLoading(true);
+    try {
+      const { data } = await api.get("/admin/containers");
+      setContainers(data.data.containers);
+    } catch { message.error("Failed"); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => { fetch(); }, []);
+
+  const colors: Record<string, string> = { running: "green", stopped: "red", error: "orange", creating: "blue" };
+
+  return (
+    <>
+      <Space style={{ marginBottom: 16 }}>
+        <Button icon={<ReloadOutlined />} onClick={fetch}>Refresh</Button>
+      </Space>
+      <Table dataSource={containers} rowKey="id" loading={loading} columns={[
+        { title: "User", dataIndex: "username" },
+        { title: "Status", dataIndex: "status", render: (s: string) => <Tag color={colors[s] || "default"}>{s}</Tag> },
+        { title: "Port", dataIndex: "port" },
+        { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150 },
+        { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },
+        { title: "Created", dataIndex: "created_at", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
+      ]} />
+    </>
+  );
+}

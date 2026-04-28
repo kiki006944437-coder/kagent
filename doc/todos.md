@@ -347,3 +347,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P98 | ✅ | 移除 CPU/内存硬限制 + 空闲自动停止 |
 | P99 | ✅ | GET /api/admin/containers + get_all_containers() |
 | P100 | ✅ | Header 身份切换按钮（Admin/User 视图） |
+
+---
+
+## v1.1
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P101 | ✅ | Admin 容器列表页面（/admin/containers） |
+| P102 | ✅ | 配额不足通知显示具体错误详情 |
+| P103 | ✅ | Dashboard 显示 Working Dir + Max Containers |
