@@ -608,3 +608,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P177 | ✅ | ruff format applied, lint clean |
 | P178 | ✅ | .gitignore covers data/, dist/, node_modules/ |
 | P179 | ✅ | 179 phases, 78 commits, clean history |
+
+---
+
+## v4.0
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P180 | ✅ | 全功能回归: API+Web+DB+Container |
+| P181 | ✅ | API 链: Auth→Start→Conversation→Stop |
+| P182 | ✅ | 28 tests + lint + mypy + TSC all green |
