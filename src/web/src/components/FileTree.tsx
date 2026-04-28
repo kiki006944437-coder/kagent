@@ -1,8 +1,22 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined } from "@ant-design/icons";
+import React from "react";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
+
+function fileIcon(name: string): React.ReactNode {
+  const ext = name.split(".").pop()?.toLowerCase();
+  const iconMap: Record<string, React.ReactNode> = {
+    ts: <CodeOutlined />, tsx: <CodeOutlined />, js: <CodeOutlined />, jsx: <CodeOutlined />,
+    py: <CodeOutlined />, go: <CodeOutlined />, rs: <CodeOutlined />, java: <CodeOutlined />,
+    css: <CodeOutlined />, html: <CodeOutlined />, json: <CodeOutlined />, yaml: <CodeOutlined />, yml: <CodeOutlined />,
+    png: <FileImageOutlined />, jpg: <FileImageOutlined />, jpeg: <FileImageOutlined />, gif: <FileImageOutlined />, svg: <FileImageOutlined />,
+    pdf: <FilePdfOutlined />,
+    md: <FileTextOutlined />, txt: <FileTextOutlined />,
+  };
+  return iconMap[ext || ""] || <FileOutlined />;
+}
 
 interface Props {
   refreshKey: number;
@@ -35,7 +49,7 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
       return data.data.entries.map((e: { name: string; type: string; size: number }) => ({
         title: e.type === "file" ? `${e.name} (${fmtSize(e.size)})` : e.name,
         key: path === "/" ? `/${e.name}` : `${path}/${e.name}`,
-        icon: e.type === "directory" ? <FolderOutlined /> : <FileOutlined />,
+        icon: e.type === "directory" ? <FolderOutlined /> : fileIcon(e.name),
         isLeaf: e.type === "file",
         ...(e.type === "file" ? {} : { children: [] }),
       }));
