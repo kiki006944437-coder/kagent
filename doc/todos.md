@@ -561,4 +561,10 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 
 ---
 
-164 phases | 74 commits | 28 tests | Platform ready.
+## v3.5
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P165 | ✅ | 时间戳已在卡片 header 显示 |
+| P166 | ✅ | 文件树 onRefresh 自动+手动刷新 |
+| P167 | ✅ | Q&A header 显示剩余配额 slots |

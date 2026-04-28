@@ -12,13 +12,15 @@ export default function QAMode() {
   const [sending, setSending] = useState(false);
   const [todayTokens, setTodayTokens] = useState(0);
   const [modelName, setModelName] = useState("");
+  const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   const suggestions = ["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document", "Create a React component", "Optimize SQL query"];
   const [placeholder] = useState(suggestions[Math.floor(Math.random() * suggestions.length)]);
 
   useEffect(() => {
-    api.get("/users/me/agent-config").then(({ data }) => {
-      setModelName(data.data?.model || "Claude");
+    api.get("/users/me/agent-config").then(({ data }) => setModelName(data.data?.model || "Claude"));
+    api.get("/containers/status").then(({ data }) => {
+      if (data.data) setQuotaRemaining((data.data.max_containers || 2) - (data.data.status === "running" ? 1 : 0));
     });
   }, []);
 
@@ -98,7 +100,7 @@ export default function QAMode() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 280px)", background: "#fafafa" }}>
       <div style={{ textAlign: "center", padding: "4px 12px", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{modelName && `Model: ${modelName}`}</span>
+        <span>{modelName && `Model: ${modelName}`}{quotaRemaining !== null && ` | Quota: ${quotaRemaining} slots free`}</span>
         <Space size={8}>
           {messages.length > 0 && (
             <Button size="small" type="text" icon={<ClearOutlined />} onClick={() => setMessages([])}>Clear</Button>
