@@ -11,7 +11,13 @@ export default function DashboardPage() {
   const { status, loading, fetchStatus, start, stop, restart } = useContainerStore();
   const [resources, setResources] = useState<ResourceStats | null>(null);
   const [logs, setLogs] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState(10);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const t = setInterval(() => setCountdown((c) => (c <= 1 ? 10 : c - 1)), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   async function showLogs() {
     try {
@@ -56,7 +62,7 @@ export default function DashboardPage() {
   return (
     <Spin spinning={loading}>
       <Card title="Container Status" extra={
-        <Button icon={<ReloadOutlined />} onClick={fetchStatus}>Refresh</Button>
+        <Button icon={<ReloadOutlined />} onClick={fetchStatus}>Refresh ({countdown}s)</Button>
       }>
         {status ? (
           <>

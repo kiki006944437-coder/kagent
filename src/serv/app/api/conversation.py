@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
@@ -75,13 +75,16 @@ async def list_sessions(
         .where(Conversation.user_id == user.id)
         .order_by(Conversation.created_at.desc())
     )
-    sessions = [
-        {
+    sessions = []
+    for c in result.scalars().all():
+        cnt_result = await db.execute(
+            select(func.count()).select_from(Message).where(Message.conversation_id == c.id)
+        )
+        sessions.append({
             "id": c.id, "title": c.title,
             "created_at": c.created_at.isoformat() if c.created_at else None,
-        }
-        for c in result.scalars().all()
-    ]
+            "message_count": cnt_result.scalar() or 0,
+        })
     return {"code": 0, "data": {"sessions": sessions}}
 
 

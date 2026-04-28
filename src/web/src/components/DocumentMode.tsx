@@ -9,7 +9,7 @@ import MarkdownMessage from "./MarkdownMessage";
 const { Sider, Content } = Layout;
 
 interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
-interface Session { id: string; title: string; created_at: string | null }
+interface Session { id: string; title: string; created_at: string | null; message_count?: number }
 
 export default function DocumentMode() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -160,9 +160,12 @@ export default function DocumentMode() {
               style={{ cursor: "pointer", padding: "4px 12px", background: s.id === sessionId ? "#e6f4ff" : undefined }}
             >
               <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
-              <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                 {s.title || "Chat"}
               </span>
+              {(s.message_count ?? 0) > 0 && (
+                <span style={{ fontSize: 10, color: "#999" }}>{s.message_count}</span>
+              )}
             </List.Item>
           )}
         />
