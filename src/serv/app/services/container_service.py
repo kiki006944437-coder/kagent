@@ -52,6 +52,7 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
 
     try:
         import time
+
         dk_container = client.containers.run(
             image=USER_IMAGE,
             command="sleep infinity",
@@ -162,6 +163,7 @@ async def get_container_status(db: AsyncSession, user_id: str) -> Container | No
 async def get_all_containers(db: AsyncSession) -> list[dict]:
     """Admin: get all container statuses with username."""
     from ..models.user import User
+
     result = await db.execute(select(Container).order_by(Container.created_at.desc()))
     containers = result.scalars().all()
     data = []
@@ -177,33 +179,35 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
                 started = dk.attrs.get("State", {}).get("StartedAt", "")
                 if started:
                     from datetime import datetime
+
                     st = datetime.fromisoformat(started.replace("Z", "+00:00"))
                     delta = datetime.now(UTC) - st
                     uptime = str(delta).split(".")[0]  # HH:MM:SS
             except Exception:
                 pass
-        data.append({
-            "id": c.id,
-            "user_id": c.user_id,
-            "username": user.username if user else "unknown",
-            "status": c.status,
-            "container_id": c.container_id,
-            "port": c.port,
-            "image_tag": c.image_tag,
-            "uptime": uptime,
-            "created_at": c.created_at.isoformat() if c.created_at else None,
-        })
+        data.append(
+            {
+                "id": c.id,
+                "user_id": c.user_id,
+                "username": user.username if user else "unknown",
+                "status": c.status,
+                "container_id": c.container_id,
+                "port": c.port,
+                "image_tag": c.image_tag,
+                "uptime": uptime,
+                "created_at": c.created_at.isoformat() if c.created_at else None,
+            }
+        )
     return data
 
 
 async def touch_container(user_id: str) -> None:
     """Update last-active timestamp on the container."""
     import time
+
     client = _get_docker()
     try:
-        containers = client.containers.list(
-            filters={"label": f"stock-agent-user={user_id}"}
-        )
+        containers = client.containers.list(filters={"label": f"stock-agent-user={user_id}"})
         for c in containers:
             c.labels["stock-agent-last-active"] = str(int(time.time()))
     except DockerException:
@@ -215,17 +219,13 @@ async def health_check_containers(db: AsyncSession) -> int:
     client = _get_docker()
     restarted = 0
     try:
-        all_containers = client.containers.list(
-            filters={"label": "stock-agent-user"}
-        )
+        all_containers = client.containers.list(filters={"label": "stock-agent-user"})
         for c in all_containers:
             if c.status == "exited" or c.status == "dead":
                 c.start()
                 restarted += 1
                 user_id = c.labels.get("stock-agent-user", "")
-                result = await db.execute(
-                    select(Container).where(Container.user_id == user_id)
-                )
+                result = await db.execute(select(Container).where(Container.user_id == user_id))
                 container = result.scalar_one_or_none()
                 if container:
                     container.status = "running"

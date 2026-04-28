@@ -437,3 +437,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P125 | ✅ | Dockerfile 多阶段构建层缓存已优化 |
 | P126 | ✅ | message.config maxCount=3 |
 | P127 | ✅ | 28 tests + lint + mypy + TSC 全部通过 |
+
+---
+
+## v2.0 — 最终里程碑
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P128 | ✅ | Docker + TCR + SQLite + JWT + 配额 |
+| P129 | ✅ | 11 files reformatted, lint: All checks passed |
+| P130 | ✅ | ✅ 28 tests + ✅ lint + ✅ mypy + ✅ TSC + ✅ E2E |

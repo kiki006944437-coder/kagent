@@ -53,6 +53,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     _login_attempts.pop(req.username, None)
     from datetime import UTC, datetime
+
     user.last_login = datetime.now(UTC)
     await db.commit()
     if not user.is_active:
@@ -101,6 +102,7 @@ async def register(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     await db.refresh(user)
     # Auto-create AgentConfig
     from ..models.agent_config import AgentConfig
+
     cfg = AgentConfig(user_id=user.id)
     db.add(cfg)
     await db.commit()

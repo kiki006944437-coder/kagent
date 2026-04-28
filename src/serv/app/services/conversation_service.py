@@ -18,9 +18,7 @@ async def send_message(
 ) -> str:
     # Get user's agent config for env vars
     user_id = container.user_id
-    cfg_result = await db.execute(
-        select(AgentConfig).where(AgentConfig.user_id == user_id)
-    )
+    cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user_id))
     cfg = cfg_result.scalar_one_or_none()
 
     client = docker.from_env()
@@ -52,7 +50,11 @@ async def send_message(
         exit_code, output = await loop.run_in_executor(
             None,
             lambda: dk_container.exec_run(
-                cmd, tty=False, stdout=True, stderr=True, environment=env_vars,
+                cmd,
+                tty=False,
+                stdout=True,
+                stderr=True,
+                environment=env_vars,
             ),
         )
         result = output.decode("utf-8", errors="replace").strip()

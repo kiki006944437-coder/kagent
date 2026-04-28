@@ -26,6 +26,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if len(_rate_store[ip]) >= RATE_LIMIT_MAX:
             from fastapi.responses import JSONResponse
+
             return JSONResponse(
                 status_code=429,
                 content={"code": 429, "message": "Too many requests. Slow down."},

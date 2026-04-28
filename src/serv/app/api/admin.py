@@ -196,6 +196,7 @@ async def admin_stop_container(
 ):
     _require_admin(admin)
     from ..services.container_service import stop_container
+
     await stop_container(db, user_id)
     return {"code": 0, "message": "Stopped"}
 

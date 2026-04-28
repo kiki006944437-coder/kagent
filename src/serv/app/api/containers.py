@@ -34,6 +34,7 @@ async def container_stats(
         return {"code": 0, "data": None}
     try:
         import docker
+
         client = docker.from_env()
         dk = client.containers.get(c.container_id)
         stats = dk.stats(stream=False)
@@ -69,6 +70,7 @@ async def container_logs(
         return {"code": 0, "data": {"logs": "Container not running"}}
     try:
         import docker
+
         client = docker.from_env()
         dk = client.containers.get(c.container_id)
         logs = dk.logs(tail=lines, timestamps=True).decode("utf-8", errors="replace")
@@ -282,6 +284,8 @@ async def download_file(
         tar.add(str(target), arcname=target.name)
 
     return FileResponse(
-        tmp, filename=f"{target.name}.tar.gz",
-        media_type="application/gzip", background=BackgroundTask(os.unlink, tmp),
+        tmp,
+        filename=f"{target.name}.tar.gz",
+        media_type="application/gzip",
+        background=BackgroundTask(os.unlink, tmp),
     )

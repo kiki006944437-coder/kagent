@@ -80,11 +80,14 @@ async def list_sessions(
         cnt_result = await db.execute(
             select(func.count()).select_from(Message).where(Message.conversation_id == c.id)
         )
-        sessions.append({
-            "id": c.id, "title": c.title,
-            "created_at": c.created_at.isoformat() if c.created_at else None,
-            "message_count": cnt_result.scalar() or 0,
-        })
+        sessions.append(
+            {
+                "id": c.id,
+                "title": c.title,
+                "created_at": c.created_at.isoformat() if c.created_at else None,
+                "message_count": cnt_result.scalar() or 0,
+            }
+        )
     return {"code": 0, "data": {"sessions": sessions}}
 
 
@@ -96,9 +99,7 @@ async def rename_session(
     db: AsyncSession = Depends(get_db),
 ):
     conv_result = await db.execute(
-        select(Conversation).where(
-            Conversation.id == session_id, Conversation.user_id == user.id
-        )
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
     )
     conv = conv_result.scalar_one_or_none()
     if conv is None:
@@ -127,7 +128,8 @@ async def get_messages(
     )
     messages = [
         {
-            "role": m.role, "content": m.content,
+            "role": m.role,
+            "content": m.content,
             "created_at": m.created_at.isoformat() if m.created_at else None,
         }
         for m in result.scalars().all()
@@ -143,9 +145,7 @@ async def export_session(
     format: str = "md",
 ):
     conv_result = await db.execute(
-        select(Conversation).where(
-            Conversation.id == session_id, Conversation.user_id == user.id
-        )
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
     )
     conv = conv_result.scalar_one_or_none()
     if conv is None:
@@ -159,19 +159,26 @@ async def export_session(
     import json as _json
 
     from fastapi.responses import PlainTextResponse
+
     if format == "json":
         data = {
             "title": conv.title,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
         }
-        return PlainTextResponse(_json.dumps(data, indent=2), media_type="application/json",
-            headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.json"})
+        return PlainTextResponse(
+            _json.dumps(data, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.json"},
+        )
     md = f"# {conv.title}\n\n"
     for m in messages:
         role = "**User**" if m.role == "user" else "**Claude**"
         md += f"{role}:\n{m.content}\n\n"
-    return PlainTextResponse(md, media_type="text/markdown",
-        headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.md"})
+    return PlainTextResponse(
+        md,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.md"},
+    )
 
 
 @router.delete("/sessions/{session_id}")

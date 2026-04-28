@@ -110,8 +110,9 @@ async def test_multi_turn_memory():
         assert resp.status_code == 200
         response_2 = resp.json()["data"]["response"].lower()
         kw_list = ["1+1", "1 + 1", "one plus one", "previous", "math", "arithmetic"]
-        assert any(kw in response_2 for kw in kw_list), \
+        assert any(kw in response_2 for kw in kw_list), (
             f"Expected memory reference, got: {response_2[:200]}"
+        )
 
     app.dependency_overrides.clear()
     await test_engine.dispose()
