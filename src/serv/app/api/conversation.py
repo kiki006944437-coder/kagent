@@ -140,6 +140,7 @@ async def export_session(
     session_id: str,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    format: str = "md",
 ):
     conv_result = await db.execute(
         select(Conversation).where(
@@ -155,11 +156,20 @@ async def export_session(
         .order_by(Message.created_at.asc())
     )
     messages = msg_result.scalars().all()
+    import json as _json
+
+    from fastapi.responses import PlainTextResponse
+    if format == "json":
+        data = {
+            "title": conv.title,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+        }
+        return PlainTextResponse(_json.dumps(data, indent=2), media_type="application/json",
+            headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.json"})
     md = f"# {conv.title}\n\n"
     for m in messages:
         role = "**User**" if m.role == "user" else "**Claude**"
         md += f"{role}:\n{m.content}\n\n"
-    from fastapi.responses import PlainTextResponse
     return PlainTextResponse(md, media_type="text/markdown",
         headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.md"})
 

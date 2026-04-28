@@ -407,3 +407,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P116 | ✅ | Q&A 顶部显示 Today Token 用量 |
 | P117 | ✅ | 容器启动创建 /work/README.md 欢迎文件 |
 | P118 | ✅ | Admin monitoring 已有 Token 图表+卡片 |
+
+---
+
+## v1.7
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P119 | ✅ | 对话导出支持 JSON 格式 (?format=json) |
+| P120 | ✅ | Admin monitoring 显示 max_containers 配额 |
+| P121 | ✅ | PWA manifest.json + index.html 引用 |
