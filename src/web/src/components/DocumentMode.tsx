@@ -163,7 +163,7 @@ export default function DocumentMode() {
         <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
           <Space style={{ width: "100%", justifyContent: "space-between" }}>
           <Input size="small" placeholder="Search..." value={sessionSearch} onChange={(e) => setSessionSearch(e.target.value)} allowClear style={{ marginBottom: 6 }} />
-            <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions</span>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
               {sessionId && (

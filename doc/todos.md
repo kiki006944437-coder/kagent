@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 411 phases | 149 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 412 phases | 150 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -26,3 +26,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P409 | ✅ | Admin 监控页刷新时间 |
 | P410 | ✅ | Admin 容器列表刷新时间 |
 | P411 | ✅ | Q&A Copy All 导出文本 |
+| P412 | ✅ | 会话列表总数显示 |
