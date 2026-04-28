@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Card, Space, Empty } from "antd";
-import { SendOutlined, DownloadOutlined } from "@ant-design/icons";
+import { Input, Button, message, Card, Space, Empty, Tooltip } from "antd";
+import { SendOutlined, DownloadOutlined, CopyOutlined, ReloadOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
 
@@ -14,6 +14,16 @@ export default function QAMode() {
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  async function handleRetry() {
+    // Re-send last user message
+    const userMsgs = messages.filter((m) => m.role === "user");
+    if (userMsgs.length === 0) return;
+    const lastUser = userMsgs[userMsgs.length - 1];
+    setMessages((m) => m.slice(0, -1)); // remove last assistant response
+    setInput(lastUser.content);
+    handleSend();
+  }
 
   async function handleSend() {
     if (!input.trim()) return;
@@ -60,6 +70,14 @@ export default function QAMode() {
                   borderColor: m.role === "user" ? "#91caff" : "#d9d9d9",
                 }}
                 title={m.role === "user" ? "You" : "Claude"}
+                extra={m.role === "assistant" ? (
+                  <Space size={4}>
+                    <Tooltip title="Copy"><Button size="small" type="text" icon={<CopyOutlined />}
+                      onClick={() => { navigator.clipboard.writeText(m.content); message.success("Copied"); }} /></Tooltip>
+                    <Tooltip title="Retry"><Button size="small" type="text" icon={<ReloadOutlined />}
+                      onClick={handleRetry} /></Tooltip>
+                  </Space>
+                ) : undefined}
               >
                 <div style={{ fontSize: 14 }}>
                   {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}

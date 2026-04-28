@@ -83,6 +83,12 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {status.status === "creating" && (
+              <div style={{ marginTop: 12 }}>
+                <Progress percent={99} status="active" size="small" />
+                <span style={{ color: "#1677ff", fontSize: 13 }}>Container is being created, please wait...</span>
+              </div>
+            )}
             <Space style={{ marginTop: 16 }}>
               {status.status !== "running" ? (
                 <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start</Button>
