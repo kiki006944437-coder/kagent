@@ -176,7 +176,7 @@ export default function DocumentMode() {
         <List
           size="small"
           dataSource={sessions.filter((s) => (s.title || "").toLowerCase().includes(sessionSearch.toLowerCase()))}
-          locale={{ emptyText: "No sessions yet" }}
+          locale={{ emptyText: "No sessions yet — Start a chat in Q&A!" }}
           renderItem={(s) => (
             <List.Item
               onClick={() => handleSelectSession(s.id)}
