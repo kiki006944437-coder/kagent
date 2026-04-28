@@ -427,3 +427,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P122 | ✅ | Session 列表按创建时间倒序排列 |
 | P123 | ✅ | 文件大小格式化（B/KB/MB/GB） |
 | P124 | ✅ | User.last_login + Admin 用户列表显示 |
+
+---
+
+## v1.9
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P125 | ✅ | Dockerfile 多阶段构建层缓存已优化 |
+| P126 | ✅ | message.config maxCount=3 |
+| P127 | ✅ | 28 tests + lint + mypy + TSC 全部通过 |

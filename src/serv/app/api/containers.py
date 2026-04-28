@@ -211,7 +211,8 @@ async def upload_file(
     path: str = "/",
 ):
     base = Path(f"./data/{user.id}")
-    target = base / path.lstrip("/") / file.filename
+    fname = file.filename or "uploaded_file"
+    target = base / path.lstrip("/") / fname
     resolved = target.resolve()
     if not str(resolved).startswith(str(base.resolve())):
         raise HTTPException(status_code=403)
