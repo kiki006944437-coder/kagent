@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -79,6 +79,17 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
     }
   }
 
+  async function handleRename(path: string) {
+    const name = prompt("New name:");
+    if (name) {
+      try {
+        await api.post("/containers/files/rename", null, { params: { path, new_name: name } });
+        message.success("Renamed");
+        onRefresh?.();
+      } catch { message.error("Rename failed"); }
+    }
+  }
+
   async function handleDelete(path: string) {
     try {
       await api.delete("/containers/files/delete", { params: { path } });
@@ -110,6 +121,10 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           )}
           {selectedPath && (
             <>
+              <Button size="small" type="text" title="Rename"
+                onClick={() => handleRename(selectedPath)}>
+                <EditOutlined />
+              </Button>
               <Button size="small" type="text"
                 onClick={() => window.open(`/api/containers/files/download?path=${encodeURIComponent(selectedPath)}`, "_blank")}
                 title="Download">

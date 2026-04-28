@@ -367,3 +367,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P104 | ✅ | Admin 容器列表 Stop 按钮 + API |
 | P105 | ✅ | Admin 用户管理已有 is_admin 开关 |
 | P106 | ✅ | Admin monitoring 显示 max_containers 配额 |
+
+---
+
+## v1.3
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P107 | ✅ | 文件树重命名（API + Edit 按钮） |
+| P108 | ✅ | Admin 设置页使用 SystemSetting 真实值 |
+| P109 | ✅ | 容器列表显示 uptime 运行时长 |

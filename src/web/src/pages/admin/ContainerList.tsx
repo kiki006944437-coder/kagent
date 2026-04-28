@@ -5,7 +5,8 @@ import api from "../../api/client";
 
 interface ContainerInfo {
   id: string; user_id: string; username: string; status: string;
-  container_id: string | null; port: number | null; image_tag: string | null; created_at: string;
+  container_id: string | null; port: number | null; image_tag: string | null;
+  uptime: string | null; created_at: string;
 }
 
 export default function ContainerList() {
@@ -33,6 +34,7 @@ export default function ContainerList() {
       <Table dataSource={containers} rowKey="id" loading={loading} columns={[
         { title: "User", dataIndex: "username" },
         { title: "Status", dataIndex: "status", render: (s: string) => <Tag color={colors[s] || "default"}>{s}</Tag> },
+        { title: "Uptime", dataIndex: "uptime", render: (u: string | null) => u || "-" },
         { title: "Port", dataIndex: "port" },
         { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150 },
         { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },

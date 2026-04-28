@@ -222,6 +222,24 @@ async def upload_file(
     return {"code": 0, "data": {"path": "/" + rel, "size": len(content)}}
 
 
+@router.post("/files/rename")
+async def rename_file(
+    path: str,
+    new_name: str,
+    user: User = Depends(get_current_user),
+):
+    base = Path(f"./data/{user.id}")
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        return {"code": 1003, "message": "Path traversal blocked"}
+    new_target = target.parent / new_name
+    try:
+        target.rename(new_target)
+        return {"code": 0, "message": "Renamed"}
+    except OSError as e:
+        return {"code": 5000, "message": str(e)}
+
+
 @router.delete("/files/delete")
 async def delete_file(
     path: str,

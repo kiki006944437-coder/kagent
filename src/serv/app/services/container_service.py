@@ -1,4 +1,5 @@
 import os
+from datetime import UTC
 from pathlib import Path
 
 import docker
@@ -156,6 +157,20 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
     for c in containers:
         u_result = await db.execute(select(User).where(User.id == c.user_id))
         user = u_result.scalar_one_or_none()
+        # Calculate uptime for running containers
+        uptime = None
+        if c.status == "running" and c.container_id:
+            try:
+                client = _get_docker()
+                dk = client.containers.get(c.container_id)
+                started = dk.attrs.get("State", {}).get("StartedAt", "")
+                if started:
+                    from datetime import datetime
+                    st = datetime.fromisoformat(started.replace("Z", "+00:00"))
+                    delta = datetime.now(UTC) - st
+                    uptime = str(delta).split(".")[0]  # HH:MM:SS
+            except Exception:
+                pass
         data.append({
             "id": c.id,
             "user_id": c.user_id,
@@ -164,6 +179,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
             "container_id": c.container_id,
             "port": c.port,
             "image_tag": c.image_tag,
+            "uptime": uptime,
             "created_at": c.created_at.isoformat() if c.created_at else None,
         })
     return data
