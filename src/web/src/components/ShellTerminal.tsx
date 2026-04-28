@@ -3,7 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { Tag, Button, Space } from "antd";
-import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined } from "@ant-design/icons";
+import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
 export default function ShellTerminal() {
@@ -103,6 +103,10 @@ export default function ShellTerminal() {
         <Space size={4} style={{ margin: "4px 8px" }}>
           {statusTag[status]}
           <Button size="small" icon={<ClearOutlined />} onClick={() => term.current?.clear()} />
+          <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
+            if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
+            if (term.current) term.current.write("^C\r\n");
+          }} title="Ctrl+C" />
           {status === "disconnected" && (
             <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect}>Reconnect</Button>
           )}
