@@ -1,9 +1,10 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { oneLight, oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Button, message } from "antd";
 import { CopyOutlined } from "@ant-design/icons";
+import { useThemeStore } from "../stores/themeStore";
 
 interface Props {
   content: string;
@@ -11,6 +12,7 @@ interface Props {
 
 function CodeBlock({ language, code }: { language: string; code: string }) {
   const [copied, setCopied] = useState(false);
+  const { mode } = useThemeStore();
   return (
     <div style={{ position: "relative" }}>
       <Button
@@ -26,7 +28,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
       >
         {copied ? "Copied!" : "Copy"}
       </Button>
-      <SyntaxHighlighter style={oneLight} language={language} PreTag="div">
+      <SyntaxHighlighter style={mode === "dark" ? oneDark : oneLight} language={language} PreTag="div">
         {code}
       </SyntaxHighlighter>
     </div>
