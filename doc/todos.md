@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 419 phases | 157 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 420 phases | 158 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -34,3 +34,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P417 | ✅ | Terminal 连接时间戳显示 |
 | P418 | ✅ | 文件树初始加载 Spinner |
 | P419 | ✅ | Q&A 配额剩余解释 Tooltip |
+| P420 | ✅ | 文档模式显示当前会话标题 |

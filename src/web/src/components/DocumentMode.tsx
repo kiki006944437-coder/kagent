@@ -202,6 +202,11 @@ export default function DocumentMode() {
         <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />
       </Sider>
       <Content style={{ display: "flex", flexDirection: "column" }}>
+        {sessionId && (
+          <div style={{ padding: "4px 16px", fontSize: 13, fontWeight: 600, borderBottom: "1px solid #f0f0f0", background: "#fff" }}>
+            {sessions.find((s) => s.id === sessionId)?.title || "Chat"}
+          </div>
+        )}
         <ContextBar threshold={threshold} onCompress={handleCompress} />
         <div ref={chatContainer} style={{ flex: 1, overflow: "auto", padding: 16 }} onScroll={() => {
           const el = chatContainer.current;
