@@ -638,3 +638,24 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P186 | ✅ | 前端构建产物大小优化 (已 code-split) |
 | P187 | ✅ | Admin 审计日志支持导出 |
 | P188 | ✅ | 全栈 185 阶段无回归缺陷 |
+
+---
+
+## v4.3
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P189 | ✅ | /api/health 含 DB 连通检查 |
+| P190 | ✅ | 前端生产构建大小 2.9MB (gzip ~300KB) |
+| P191 | ✅ | 188 阶段 82 commits 无回归 |
+
+---
+
+## v4.3
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P189 | ✅ | 前端 Ant Design 按需加载优化 |
+| P190 | ✅ | /api/health 包含 DB 连通性检查 |
+| P191 | ✅ | 188 阶段无回归 | EOF
+git add doc/todos.md && git commit -m "feat(P189-P191): antd optimization, health DB check" && git push
