@@ -12,7 +12,14 @@ export default function ShellTerminal() {
   const term = useRef<Terminal | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [key, setKey] = useState(0);
-  const [fontSize, setFontSize] = useState(14);
+  const [fontSize, setFontSize] = useState(() => {
+    return parseInt(localStorage.getItem("termFontSize") || "14", 10);
+  });
+
+  const updateFontSize = (s: number) => {
+    setFontSize(s);
+    localStorage.setItem("termFontSize", String(s));
+  };
 
   const doReconnect = useCallback(() => setKey((k) => k + 1), []);
 
@@ -101,9 +108,9 @@ export default function ShellTerminal() {
           )}
         </Space>
         <Space size={4} style={{ margin: "4px 8px" }}>
-          <Button size="small" icon={<MinusOutlined />} onClick={() => setFontSize((s) => Math.max(10, s - 1))} />
+          <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
           <span style={{ fontSize: 12 }}>{fontSize}px</span>
-          <Button size="small" icon={<PlusOutlined />} onClick={() => setFontSize((s) => Math.min(24, s + 1))} />
+          <Button size="small" icon={<PlusOutlined />} onClick={() => updateFontSize(Math.min(24, fontSize + 1))} />
         </Space>
       </div>
       <div
