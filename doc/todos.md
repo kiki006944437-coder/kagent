@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 403 phases | 142 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 405 phases | 143 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -18,3 +18,5 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P401 | ✅ | 暗色模式代码块自适应 (oneDark) |
 | P402 | ✅ | 聊天区滚动到顶部按钮 |
 | P403 | ✅ | Dashboard 最后刷新时间显示 |
+| P404 | ✅ | Admin 容器 ID 点击复制 |
+| P405 | ✅ | 403→405 增量优化 |

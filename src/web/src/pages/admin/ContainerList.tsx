@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Table, Tag, Space, Button, message, Popconfirm } from "antd";
+import { Table, Tag, Space, Button, message, Popconfirm, Tooltip } from "antd";
 import { ReloadOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import api from "../../api/client";
 
@@ -36,7 +36,15 @@ export default function ContainerList() {
         { title: "Status", dataIndex: "status", render: (s: string) => <Tag color={colors[s] || "default"}>{s}</Tag> },
         { title: "Uptime", dataIndex: "uptime", render: (u: string | null) => u || "-" },
         { title: "Port", dataIndex: "port" },
-        { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150 },
+        { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150,
+          render: (id: string) => id ? (
+            <Tooltip title="Click to copy">
+              <span style={{ cursor: "pointer", fontFamily: "monospace", fontSize: 12 }}
+                onClick={() => { navigator.clipboard.writeText(id); message.success("Copied"); }}>
+                {id.slice(0, 12)}...
+              </span>
+            </Tooltip>
+          ) : "-" },
         { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },
         { title: "Created", dataIndex: "created_at", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
         { title: "Actions", fixed: "right" as const, width: 100, render: (_: unknown, r: ContainerInfo) => (
