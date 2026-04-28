@@ -13,11 +13,14 @@ export default function ContainerList() {
   const [containers, setContainers] = useState<ContainerInfo[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [refreshed, setRefreshed] = useState("");
+
   async function fetch() {
     setLoading(true);
     try {
       const { data } = await api.get("/admin/containers");
       setContainers(data.data.containers);
+      setRefreshed(new Date().toLocaleTimeString());
     } catch { message.error("Failed"); }
     finally { setLoading(false); }
   }
@@ -30,6 +33,7 @@ export default function ContainerList() {
     <>
       <Space style={{ marginBottom: 16 }}>
         <Button icon={<ReloadOutlined />} onClick={fetch}>Refresh</Button>
+        {refreshed && <span style={{ fontSize: 12, color: "#999" }}>Updated: {refreshed}</span>}
       </Space>
       <Table dataSource={containers} rowKey="id" loading={loading} columns={[
         { title: "User", dataIndex: "username" },
