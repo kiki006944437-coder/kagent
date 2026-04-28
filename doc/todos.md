@@ -131,3 +131,13 @@
 | P31 | ✅ | 容器日志查看（docker logs API + UI） |
 | P32 | ✅ | Dashboard 容器资源监控 + 日志 |
 | P33 | ✅ | Dockerfile 生产构建验证通过 |
+
+---
+
+## v0.0.8
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P34 | ✅ | 对话导出为 Markdown |
+| P35 | ✅ | API 文档 /docs 可访问 + FastAPI 描述 |
+| P36 | ✅ | 前端 React.lazy code-split 优化 |

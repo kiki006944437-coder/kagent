@@ -20,7 +20,12 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Stock Agent", version="0.0.1", lifespan=lifespan)
+app = FastAPI(
+    title="Stock Agent",
+    version="0.0.1",
+    description="Multi-tenant cloud agent platform — isolated Claude Code environments per user",
+    lifespan=lifespan,
+)
 app.add_middleware(RateLimitMiddleware)
 
 app.include_router(auth_router)

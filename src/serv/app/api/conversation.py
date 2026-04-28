@@ -112,6 +112,35 @@ async def get_messages(
     return {"code": 0, "data": {"messages": messages}}
 
 
+@router.get("/sessions/{session_id}/export")
+async def export_session(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(
+            Conversation.id == session_id, Conversation.user_id == user.id
+        )
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    msg_result = await db.execute(
+        select(Message)
+        .where(Message.conversation_id == session_id)
+        .order_by(Message.created_at.asc())
+    )
+    messages = msg_result.scalars().all()
+    md = f"# {conv.title}\n\n"
+    for m in messages:
+        role = "**User**" if m.role == "user" else "**Claude**"
+        md += f"{role}:\n{m.content}\n\n"
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(md, media_type="text/markdown",
+        headers={"Content-Disposition": f"attachment; filename=chat-{session_id[:8]}.md"})
+
+
 @router.delete("/sessions/{session_id}")
 async def delete_session(
     session_id: str,

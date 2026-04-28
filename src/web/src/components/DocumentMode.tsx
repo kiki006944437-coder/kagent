@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -129,7 +129,13 @@ export default function DocumentMode() {
         <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
           <Space style={{ width: "100%", justifyContent: "space-between" }}>
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions</span>
-            <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
+            <Space size={4}>
+              <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
+              {sessionId && (
+                <Button size="small" type="text" icon={<DownloadOutlined />}
+                  href={`/api/conversation/sessions/${sessionId}/export`} target="_blank" />
+              )}
+            </Space>
           </Space>
         </div>
         <List
