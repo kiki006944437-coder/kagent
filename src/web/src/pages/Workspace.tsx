@@ -51,7 +51,8 @@ export default function WorkspacePage() {
 
   return (
     <Tabs
-      defaultActiveKey="qa"
+      defaultActiveKey={localStorage.getItem("workspaceTab") || "qa"}
+      onChange={(key) => localStorage.setItem("workspaceTab", key)}
       items={[
         { key: "qa", label: <span><CommentOutlined /> Q&amp;A</span>, children: <QAMode /> },
         { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode /> },

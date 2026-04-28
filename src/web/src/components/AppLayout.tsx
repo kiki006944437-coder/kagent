@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin } from "antd";
+import { Layout, Menu, Button, Spin, Alert } from "antd";
 import {
   DashboardOutlined,
   SettingOutlined,
@@ -28,6 +28,15 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const go = () => setOffline(true);
+    const back = () => setOffline(false);
+    window.addEventListener("offline", go);
+    window.addEventListener("online", back);
+    return () => { window.removeEventListener("offline", go); window.removeEventListener("online", back); };
+  }, []);
 
   useEffect(() => { fetchUser(); }, []);
 
@@ -80,6 +89,7 @@ export default function AppLayout() {
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>Logout</Button>
           </div>
         </Header>
+        {offline && <Alert type="error" message="Network disconnected — some features unavailable" banner />}
         <Content style={{ padding: 24, overflow: "auto" }}>
           <Outlet />
         </Content>

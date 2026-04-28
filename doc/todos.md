@@ -274,3 +274,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P74 | ✅ | 会话列表快捷删除按钮 |
 | P75 | ✅ | Agent 配置页 Test Connection 按钮 |
 | P76 | ✅ | Admin 仪表盘 Cleanup/Health Check 按钮 |
+
+---
+
+## v0.22
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P77 | ✅ | 前端网络断开检测 + Alert 横幅 |
+| P78 | ✅ | API 请求 30s 超时 |
+| P79 | ✅ | Workspace Tab 记住上次选择 |
