@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
 
-USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock-agent-dev:latest")
+USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock_agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
 DEFAULT_CPU_LIMIT = os.environ.get("CONTAINER_CPU_LIMIT", "1.0")

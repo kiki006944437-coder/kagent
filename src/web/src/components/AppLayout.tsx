@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Layout, Menu, Button, Spin } from "antd";
 import {
@@ -11,17 +11,21 @@ import {
   BarChartOutlined,
   ProfileOutlined,
   BulbOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
 
-const { Header, Content } = Layout;
+const { Sider, Header, Content } = Layout;
 
 export default function AppLayout() {
   const { user, loading, fetchUser } = useAuthStore();
+  const { mode } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => { fetchUser(); }, []);
 
@@ -44,24 +48,38 @@ export default function AppLayout() {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        trigger={null}
+        style={{ background: mode === "dark" ? "#001529" : "#fff" }}
+      >
+        <div style={{ height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: mode === "dark" ? "#fff" : "#000" }}>
+          {collapsed ? "SA" : "Stock Agent"}
+        </div>
         <Menu
-          theme="dark"
-          mode="horizontal"
+          theme={mode === "dark" ? "dark" : "light"}
+          mode="inline"
           selectedKeys={[location.pathname]}
           items={menuItems}
           onClick={({ key }) => navigate(key)}
-          style={{ flex: 1 }}
         />
-        <span style={{ color: "#fff", marginRight: 16 }}>{user.username}</span>
-        <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} style={{ color: "#fff" }} />
-        <Button type="text" icon={<LogoutOutlined />} onClick={logout} style={{ color: "#fff" }}>
-          Logout
-        </Button>
-      </Header>
-      <Content style={{ padding: 24 }}>
-        <Outlet />
-      </Content>
+      </Sider>
+      <Layout>
+        <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: mode === "dark" ? "#141414" : "#fff", borderBottom: "1px solid #f0f0f0" }}>
+          <Button type="text" icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setCollapsed(!collapsed)} />
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>{user.username}</span>
+            <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} />
+            <Button type="text" icon={<LogoutOutlined />} onClick={logout}>Logout</Button>
+          </div>
+        </Header>
+        <Content style={{ padding: 24, overflow: "auto" }}>
+          <Outlet />
+        </Content>
+      </Layout>
     </Layout>
   );
 }
