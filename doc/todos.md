@@ -17,3 +17,6 @@ Auth(JWT/注册/限流) | Container(docker-py/配额/持久化) | QA(streaming/t
 | P288 | ✅ |
 | P289 | ✅ |
 | P290 | ✅ |
+| P291 | ✅ |
+| P292 | ✅ |
+| P293 | ✅ |
