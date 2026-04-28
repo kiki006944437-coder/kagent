@@ -230,3 +230,13 @@
 | P60 | ✅ | Admin 全局设置前端 UI 页面 |
 | P61 | ✅ | Q&A 多文件引用（已有 @ 语法支持） |
 | P62 | ✅ | Vite manualChunks 分包优化 |
+
+---
+
+## v0.18
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P63 | ✅ | 会话重命名（双击 + API PUT rename） |
+| P64 | ✅ | Workspace 一键启动容器（不用返回 Dashboard） |
+| P65 | ✅ | 对话输入框字数统计（maxLength 4000） |

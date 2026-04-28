@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Tabs, Alert, Button, Space } from "antd";
+import { Tabs, Alert, Button, Space, message } from "antd";
 import { FileTextOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import QAMode from "../components/QAMode";
 import DocumentMode from "../components/DocumentMode";
@@ -32,8 +32,17 @@ export default function WorkspacePage() {
         message="Container Not Running"
         description={
           <Space direction="vertical" style={{ marginTop: 8 }}>
-            <span>Start your container from the Dashboard before using the Workspace.</span>
-            <Button type="primary" onClick={() => navigate("/")}>Go to Dashboard</Button>
+            <span>Start your container before using the Workspace.</span>
+            <Space>
+              <Button type="primary" onClick={async () => {
+                try {
+                  await api.post("/containers/start");
+                  message.success("Container starting...");
+                  setContainerRunning(null); // trigger re-check
+                } catch { message.error("Failed to start"); }
+              }}>Start Container</Button>
+              <Button onClick={() => navigate("/")}>Go to Dashboard</Button>
+            </Space>
           </Space>
         }
       />

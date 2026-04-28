@@ -94,6 +94,7 @@ export default function QAMode() {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
             placeholder="Ask Claude a question... (Enter to send)"
             autoSize={{ minRows: 1, maxRows: 4 }}
+            showCount maxLength={4000}
           />
           <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
         </div>

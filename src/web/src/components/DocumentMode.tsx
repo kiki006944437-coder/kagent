@@ -63,6 +63,16 @@ export default function DocumentMode() {
     loadMessages(id);
   }, []);
 
+  async function handleRenameSession(id: string) {
+    const title = prompt("New session name:");
+    if (title) {
+      try {
+        await api.put(`/conversation/sessions/${id}/rename`, null, { params: { title } });
+        loadSessions();
+      } catch { message.error("Rename failed"); }
+    }
+  }
+
   async function handleSend() {
     if (!input.trim()) return;
     // Resolve @file references
@@ -146,6 +156,7 @@ export default function DocumentMode() {
           renderItem={(s) => (
             <List.Item
               onClick={() => handleSelectSession(s.id)}
+              onDoubleClick={() => handleRenameSession(s.id)}
               style={{ cursor: "pointer", padding: "4px 12px", background: s.id === sessionId ? "#e6f4ff" : undefined }}
             >
               <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
@@ -186,7 +197,7 @@ export default function DocumentMode() {
           <Button icon={<CompressOutlined />} onClick={handleCompress}>Compress</Button>
           <Input.TextArea value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} />
+            placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />
           <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
         </div>
       </Content>

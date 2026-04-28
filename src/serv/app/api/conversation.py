@@ -85,6 +85,26 @@ async def list_sessions(
     return {"code": 0, "data": {"sessions": sessions}}
 
 
+@router.put("/sessions/{session_id}/rename")
+async def rename_session(
+    session_id: str,
+    title: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(
+            Conversation.id == session_id, Conversation.user_id == user.id
+        )
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    conv.title = title
+    await db.commit()
+    return {"code": 0, "message": "Renamed"}
+
+
 @router.get("/sessions/{session_id}/messages")
 async def get_messages(
     session_id: str,
