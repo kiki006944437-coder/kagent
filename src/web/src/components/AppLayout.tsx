@@ -28,7 +28,7 @@ export default function AppLayout() {
   const { mode } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(localStorage.getItem("sidebarCollapsed") === "true");
   const [offline, setOffline] = useState(!navigator.onLine);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
 
@@ -67,7 +67,7 @@ export default function AppLayout() {
       <Sider
         collapsible
         collapsed={collapsed}
-        onCollapse={setCollapsed}
+        onCollapse={(c) => { setCollapsed(c); localStorage.setItem("sidebarCollapsed", String(c)); }}
         trigger={null}
         style={{ background: mode === "dark" ? "#001529" : "#fff" }}
       >

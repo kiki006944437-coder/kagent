@@ -29,3 +29,11 @@ Auth(JWT+注册+限流) | Container(docker-py+配额+持久化) | QA(streaming+t
 | P255 | ✅ | Q&A 消息 fadeIn 入场动画 |
 | P256 | ✅ | FileTree fileIcon 覆盖 16+ 类型 |
 | P257 | ✅ | /docs FastAPI 自动生成 Swagger |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P258 | ⬜ | 侧边栏折叠状态 localStorage 持久化 |
+| P259 | ⬜ | Dashboard 容器日志自动刷新 |
+| P260 | ⬜ | 260 phases 里程碑 |
