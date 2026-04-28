@@ -119,7 +119,14 @@ export default function QAMode() {
         <span>{modelName && `Model: ${modelName}`}{quotaRemaining !== null && ` | Quota: ${quotaRemaining} slots free`}</span>
         <Space size={8}>
           {messages.length > 0 && (
-            <Button size="small" type="text" icon={<ClearOutlined />} onClick={() => setMessages([])}>Clear</Button>
+            <>
+              <Button size="small" type="text" onClick={() => {
+                const text = messages.map((m) => `${m.role === "user" ? "You" : "Claude"}: ${m.content}`).join("\n\n");
+                navigator.clipboard.writeText(text);
+                message.success("Copied all");
+              }}>Copy All</Button>
+              <Button size="small" type="text" icon={<ClearOutlined />} onClick={() => setMessages([])}>Clear</Button>
+            </>
           )}
           {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
         </Space>
