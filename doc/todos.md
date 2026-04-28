@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 413 phases | 151 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 414 phases | 152 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -28,3 +28,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 | P411 | ✅ | Q&A Copy All 导出文本 |
 | P412 | ✅ | 会话列表总数显示 |
 | P413 | ✅ | Terminal Ctrl+C 中断按钮 |
+| P414 | ✅ | Q&A 发送后自动聚焦输入框 |

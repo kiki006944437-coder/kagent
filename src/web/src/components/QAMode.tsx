@@ -14,6 +14,7 @@ export default function QAMode() {
   const [modelName, setModelName] = useState("");
   const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<any>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   const suggestions = ["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document", "Create a React component", "Optimize SQL query"];
   const [placeholder] = useState(suggestions[Math.floor(Math.random() * suggestions.length)]);
@@ -55,6 +56,7 @@ export default function QAMode() {
     setMessages((m) => [...m, msg, assistantMsg]);
     setInput("");
     setSending(true);
+    setTimeout(() => inputRef.current?.focus(), 100);
     const controller = new AbortController();
     abortRef.current = controller;
     try {
@@ -192,6 +194,7 @@ export default function QAMode() {
         </div>
         <div style={{ display: "flex", gap: 8, padding: "8px 0" }}>
           <Input.TextArea
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
