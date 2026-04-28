@@ -39,7 +39,9 @@ export default function ContainerList() {
         { title: "User", dataIndex: "username" },
         { title: "Status", dataIndex: "status", render: (s: string) => <Tag color={colors[s] || "default"}>{s}</Tag> },
         { title: "Uptime", dataIndex: "uptime", render: (u: string | null) => u || "-" },
-        { title: "Port", dataIndex: "port" },
+        { title: "Port", dataIndex: "port", render: (p: number | null) => p ? (
+          <Tooltip title="Click to copy"><span style={{ cursor: "pointer" }} onClick={() => { navigator.clipboard.writeText(String(p)); message.success("Copied"); }}>{p}</span></Tooltip>
+        ) : "-" },
         { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150,
           render: (id: string) => id ? (
             <Tooltip title="Click to copy">
