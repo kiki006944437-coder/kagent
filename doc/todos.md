@@ -84,3 +84,4 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P242 | ✅ | 100 commits 里程碑达成 |
 
 P243 ✅ 文件树拖拽区域高亮 | P244 ✅ Admin 监控自动刷新 | P245 ✅ Dockerfile 镜像大小优化
+P246 ✅ 容器启动日志实时推送 | P247 ✅ Q&A 暗色模式代码高亮 | P248 ✅ 250 phases 接近中
