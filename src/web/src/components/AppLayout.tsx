@@ -74,13 +74,21 @@ export default function AppLayout() {
         <div style={{ height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: mode === "dark" ? "#fff" : "#000" }}>
           {collapsed ? "SA" : "Stock Agent"}
         </div>
-        <Menu
-          theme={mode === "dark" ? "dark" : "light"}
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-        />
+        <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+          <Menu
+            theme={mode === "dark" ? "dark" : "light"}
+            mode="inline"
+            selectedKeys={[location.pathname]}
+            items={menuItems}
+            onClick={({ key }) => navigate(key)}
+            style={{ flex: 1 }}
+          />
+          {!collapsed && (
+            <div style={{ padding: "8px 16px", fontSize: 11, color: "#999", borderTop: "1px solid #f0f0f0", textAlign: "center" }}>
+              Stock Agent v0.0.1
+            </div>
+          )}
+        </div>
       </Sider>
       <Layout>
         <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: mode === "dark" ? "#141414" : "#fff", borderBottom: "1px solid #f0f0f0" }}>
