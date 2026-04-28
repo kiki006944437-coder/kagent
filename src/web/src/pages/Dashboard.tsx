@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress, Popconfirm } from "antd";
+import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress, Popconfirm, Tooltip } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useContainerStore } from "../stores/containerStore";
 import api from "../api/client";
@@ -85,8 +85,12 @@ export default function DashboardPage() {
                 <Tag color={statusColor[status.status] || "default"}>{status.status}</Tag>
               </Descriptions.Item>
               <Descriptions.Item label="Port">{status.port || "-"}</Descriptions.Item>
-              <Descriptions.Item label="CPU Limit">{(status as any).cpu_limit || "1.0"} cores</Descriptions.Item>
-              <Descriptions.Item label="Memory Limit">{(status as any).mem_limit || "2g"}</Descriptions.Item>
+              <Descriptions.Item label="Working Dir">
+                <Tooltip title={`Host: ./data/{user_id}/work → Container: /work`}>
+                  <span style={{ cursor: "help", borderBottom: "1px dotted #999" }}>{(status as any).working_dir || "/work"}</span>
+                </Tooltip>
+              </Descriptions.Item>
+              <Descriptions.Item label="Max Containers">{(status as any).max_containers || "2"}</Descriptions.Item>
               <Descriptions.Item label="Container ID" span={2}>{status.container_id || "-"}</Descriptions.Item>
             </Descriptions>
 
