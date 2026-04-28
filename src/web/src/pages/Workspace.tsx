@@ -22,6 +22,7 @@ export default function WorkspacePage() {
   const { tab } = useParams();
   const activeKey = TAB_MAP[tab || ""] || localStorage.getItem("workspaceTab") || "qa";
   const [containerRunning, setContainerRunning] = useState<boolean | null>(null);
+  const [containerPort, setContainerPort] = useState<number | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function WorkspacePage() {
       try {
         const { data } = await api.get("/containers/status");
         setContainerRunning(data.data?.status === "running");
+        setContainerPort(data.data?.port || null);
       } catch { setContainerRunning(false); }
     };
     checkStatus();
@@ -75,6 +77,12 @@ export default function WorkspacePage() {
   }
 
   return (
+    <div>
+      {containerPort && (
+        <div style={{ padding: "4px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0" }}>
+          Container port: {containerPort} | Work dir: /work | Ctrl+1/2/3 to switch tabs
+        </div>
+      )}
     <Tabs
       activeKey={activeKey}
       onChange={(key) => {
@@ -87,5 +95,6 @@ export default function WorkspacePage() {
         { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <ShellTerminal /> },
       ]}
     />
+    </div>
   );
 }
