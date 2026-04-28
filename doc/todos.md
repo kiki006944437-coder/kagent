@@ -181,3 +181,13 @@
 | P46 | ✅ | 验证全栈 dev 环境 running（API+Web+DB） |
 | P47 | ✅ | 镜像归档至 TCR（agent:latest + 3 base images） |
 | P48 | ✅ | mypy 零错误（49 files checked, 0 issues） |
+
+---
+
+## v0.13
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P49 | ✅ | Admin 审计日志前端页面 |
+| P50 | ✅ | 容器操作确认对话框（Popconfirm） |
+| P51 | ✅ | 前端生产构建验证（Vite build OK） |

@@ -13,6 +13,7 @@ import {
   BulbOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  HistoryOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
@@ -42,6 +43,7 @@ export default function AppLayout() {
       ? [
           { key: "/admin/users", icon: <UserOutlined />, label: "Users" },
           { key: "/admin/monitoring", icon: <MonitorOutlined />, label: "Monitoring" },
+          { key: "/admin/audit-logs", icon: <HistoryOutlined />, label: "Audit Logs" },
         ]
       : []),
   ];

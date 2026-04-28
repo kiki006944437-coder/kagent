@@ -12,6 +12,7 @@ const ProfilePage = lazy(() => import("./pages/Profile"));
 const TokenStatsPage = lazy(() => import("./pages/TokenStats"));
 const UserManager = lazy(() => import("./pages/admin/UserManager"));
 const GlobalMonitor = lazy(() => import("./pages/admin/GlobalMonitor"));
+const AuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("access_token");
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
           <Route path="/admin/users" element={<Lazy><UserManager /></Lazy>} />
           <Route path="/admin/monitoring" element={<Lazy><GlobalMonitor /></Lazy>} />
+          <Route path="/admin/audit-logs" element={<Lazy><AuditLogs /></Lazy>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

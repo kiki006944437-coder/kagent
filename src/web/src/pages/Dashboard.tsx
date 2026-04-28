@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress } from "antd";
+import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress, Popconfirm } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useContainerStore } from "../stores/containerStore";
 import api from "../api/client";
@@ -88,8 +88,12 @@ export default function DashboardPage() {
                 <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start</Button>
               ) : (
                 <>
-                  <Button icon={<PauseCircleOutlined />} onClick={handleStop} loading={loading}>Stop</Button>
-                  <Button icon={<ReloadOutlined />} onClick={restart} loading={loading}>Restart</Button>
+                  <Popconfirm title="Stop container?" onConfirm={handleStop}>
+                    <Button icon={<PauseCircleOutlined />} loading={loading}>Stop</Button>
+                  </Popconfirm>
+                  <Popconfirm title="Restart container?" onConfirm={restart}>
+                    <Button icon={<ReloadOutlined />} loading={loading}>Restart</Button>
+                  </Popconfirm>
                   <Button onClick={showLogs}>View Logs</Button>
                   <Button type="primary" onClick={() => navigate("/workspace")}>Open Workspace</Button>
                 </>
