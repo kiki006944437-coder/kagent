@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Card, Space, Empty, Tooltip, Spin, notification } from "antd";
+import { Input, Button, message, Card, Space, Empty, Tooltip, Spin, notification, Popconfirm } from "antd";
 import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
@@ -127,7 +127,9 @@ export default function QAMode() {
                 navigator.clipboard.writeText(text);
                 message.success("Copied all");
               }}>Copy All</Button>
-              <Button size="small" type="text" icon={<ClearOutlined />} onClick={() => setMessages([])}>Clear</Button>
+              <Popconfirm title="Clear all messages?" onConfirm={() => setMessages([])}>
+                <Button size="small" type="text" icon={<ClearOutlined />}>Clear</Button>
+              </Popconfirm>
             </>
           )}
           {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
