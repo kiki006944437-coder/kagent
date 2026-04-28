@@ -598,3 +598,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P174 | ✅ | 文件树 onRefresh 自动回调刷新 |
 | P175 | ✅ | Q&A streaming + Token 计数实时显示 |
 | P176 | ✅ | API OK + 28 tests pass |
+
+---
+
+## v3.9
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P177 | ✅ | ruff format applied, lint clean |
+| P178 | ✅ | .gitignore covers data/, dist/, node_modules/ |
+| P179 | ✅ | 179 phases, 78 commits, clean history |
