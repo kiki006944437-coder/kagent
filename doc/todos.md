@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 296 phases | 118 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 310 phases | 120 commits
 
 Auth(JWT/注册/限流) | Container(docker-py/配额/持久化) | QA(streaming/thinking/Stop/Copy) | Dev(文件树/拖拽/快捷键) | Terminal(WS/tmux/PS1/Clear) | Admin(用户/容器/审计/监控) | Infra(CORS/限流/TCR)
 
