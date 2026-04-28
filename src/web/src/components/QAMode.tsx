@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Card, Space, Empty, Tooltip, Spin } from "antd";
+import { Input, Button, message, Card, Space, Empty, Tooltip, Spin, notification } from "antd";
 import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
@@ -98,7 +98,14 @@ export default function QAMode() {
           i === m.length - 1 ? { ...msg, content: data.data.response } : msg
         ));
       } catch {
-        message.error("Failed — is the container running?");
+        const key = `retry-${Date.now()}`;
+        notification.error({
+          message: "Send failed",
+          description: "Is the container running?",
+          btn: <Button size="small" onClick={() => { notification.destroy(key); handleSend(); }}>Retry</Button>,
+          key,
+          duration: 0,
+        });
         setMessages((m) => m.slice(0, -1));
       }
     } finally {
