@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Input, Button, message, Card, Space, Empty, Tooltip, Spin } from "antd";
-import { SendOutlined, CopyOutlined, ReloadOutlined } from "@ant-design/icons";
+import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
 
@@ -95,9 +95,14 @@ export default function QAMode() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 280px)", background: "#fafafa" }}>
-      <div style={{ textAlign: "center", padding: "4px 12px", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between" }}>
+      <div style={{ textAlign: "center", padding: "4px 12px", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span>{modelName && `Model: ${modelName}`}</span>
-        {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
+        <Space size={8}>
+          {messages.length > 0 && (
+            <Button size="small" type="text" icon={<ClearOutlined />} onClick={() => setMessages([])}>Clear</Button>
+          )}
+          {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
+        </Space>
       </div>
       <div style={{ flex: 1, display: "flex" }}>
       {/* Main chat area */}
