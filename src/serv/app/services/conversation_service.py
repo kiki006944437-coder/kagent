@@ -51,7 +51,9 @@ async def send_message(
     try:
         exit_code, output = await loop.run_in_executor(
             None,
-            lambda: dk_container.exec_run(cmd, tty=False, stdout=True, stderr=True, environment=env_vars),
+            lambda: dk_container.exec_run(
+                cmd, tty=False, stdout=True, stderr=True, environment=env_vars,
+            ),
         )
         result = output.decode("utf-8", errors="replace").strip()
         if exit_code != 0:

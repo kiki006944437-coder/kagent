@@ -1,13 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
+import { Tag } from "antd";
 import { getToken } from "../api/auth";
 
 export default function ShellTerminal() {
   const termRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const term = useRef<Terminal | null>(null);
+  const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
 
   useEffect(() => {
     if (!termRef.current) return;
@@ -30,9 +32,7 @@ export default function ShellTerminal() {
     const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}`);
     wsRef.current = ws;
 
-    ws.onopen = () => {
-      t.write("Connected to container\r\n");
-    };
+    ws.onopen = () => setStatus("connected");
 
     ws.onmessage = (ev) => {
       if (ev.data instanceof Blob) {
@@ -42,13 +42,9 @@ export default function ShellTerminal() {
       }
     };
 
-    ws.onclose = () => {
-      t.write("\r\nDisconnected\r\n");
-    };
+    ws.onclose = () => setStatus("disconnected");
 
-    ws.onerror = () => {
-      t.write("\r\nConnection error\r\n");
-    };
+    ws.onerror = () => setStatus("disconnected");
 
     t.onData((data: string) => {
       if (ws.readyState === WebSocket.OPEN) {
@@ -72,10 +68,19 @@ export default function ShellTerminal() {
     };
   }, []);
 
+  const statusTag = {
+    connecting: <Tag color="orange" style={{ margin: "4px 8px" }}>Connecting...</Tag>,
+    connected: <Tag color="green" style={{ margin: "4px 8px" }}>Connected</Tag>,
+    disconnected: <Tag color="red" style={{ margin: "4px 8px" }}>Disconnected</Tag>,
+  };
+
   return (
-    <div
-      ref={termRef}
-      style={{ width: "100%", height: "calc(100vh - 280px)", background: "#1e1e1e" }}
-    />
+    <div>
+      {statusTag[status]}
+      <div
+        ref={termRef}
+        style={{ width: "100%", height: "calc(100vh - 320px)", background: "#1e1e1e" }}
+      />
+    </div>
   );
 }

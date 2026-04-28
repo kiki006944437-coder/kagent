@@ -98,7 +98,8 @@ async def test_multi_turn_memory():
         if resp.status_code != 200:
             pytest.skip(f"Claude CLI not available in container: {resp.text}")
         response_1 = resp.json()["data"]["response"].lower()
-        assert "2" in response_1 or "two" in response_1, f"Expected '2' or 'two', got: {response_1[:200]}"
+        msg = f"Expected '2' or 'two', got: {response_1[:200]}"
+        assert "2" in response_1 or "two" in response_1, msg
 
         # 5. Second turn: memory verification
         resp = await client.post(
@@ -108,7 +109,8 @@ async def test_multi_turn_memory():
         )
         assert resp.status_code == 200
         response_2 = resp.json()["data"]["response"].lower()
-        assert any(kw in response_2 for kw in ["1+1", "1 + 1", "one plus one", "previous", "math", "arithmetic"]), \
+        kw_list = ["1+1", "1 + 1", "one plus one", "previous", "math", "arithmetic"]
+        assert any(kw in response_2 for kw in kw_list), \
             f"Expected memory reference, got: {response_2[:200]}"
 
     app.dependency_overrides.clear()

@@ -240,3 +240,16 @@
 | P63 | ✅ | 会话重命名（双击 + API PUT rename） |
 | P64 | ✅ | Workspace 一键启动容器（不用返回 Dashboard） |
 | P65 | ✅ | 对话输入框字数统计（maxLength 4000） |
+
+E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1）
+
+---
+
+## v0.19 — UX 优化
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P66 | ✅ | React ErrorBoundary 防白屏 |
+| P67 | ✅ | Shell 终端连接状态 Tag |
+| P68 | ✅ | Q&A 欢迎页快捷提问建议按钮 |
+| P69 | ✅ | 全局 ErrorBoundary + Q&A 体验 |

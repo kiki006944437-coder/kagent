@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ConfigProvider, Spin, theme } from "antd";
 import zhCN from "antd/locale/zh_CN";
+import ErrorBoundary from "./components/ErrorBoundary";
 import AppLayout from "./components/AppLayout";
 import LoginPage from "./pages/Login";
 import { useThemeStore } from "./stores/themeStore";
@@ -30,6 +31,7 @@ export default function App() {
   const { mode } = useThemeStore();
   return (
     <ConfigProvider locale={zhCN} theme={{ algorithm: mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
+    <ErrorBoundary>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
@@ -53,6 +55,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </ErrorBoundary>
     </ConfigProvider>
   );
 }

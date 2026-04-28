@@ -58,7 +58,14 @@ export default function QAMode() {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto", padding: 16 }}>
         <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
           {messages.length === 0 ? (
-            <Empty description="Ask Claude anything" style={{ marginTop: 120 }} />
+            <div style={{ textAlign: "center", marginTop: 80 }}>
+              <Empty description="Ask Claude anything" />
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 16 }}>
+                {["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document"].map((s) => (
+                  <Button key={s} size="small" onClick={() => { setInput(s); }}>{s}</Button>
+                ))}
+              </div>
+            </div>
           ) : (
             messages.map((m, i) => (
               <Card
