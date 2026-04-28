@@ -417,3 +417,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P119 | ✅ | 对话导出支持 JSON 格式 (?format=json) |
 | P120 | ✅ | Admin monitoring 显示 max_containers 配额 |
 | P121 | ✅ | PWA manifest.json + index.html 引用 |
+
+---
+
+## v1.8
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P122 | ✅ | Session 列表按创建时间倒序排列 |
+| P123 | ✅ | 文件大小格式化（B/KB/MB/GB） |
+| P124 | ✅ | User.last_login + Admin 用户列表显示 |

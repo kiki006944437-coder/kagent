@@ -56,6 +56,7 @@ async def list_users(
                 "is_admin": u.is_admin,
                 "is_active": u.is_active,
                 "container_status": container.status if container else "none",
+                "last_login": u.last_login.isoformat() if u.last_login else None,
                 "created_at": u.created_at.isoformat() if u.created_at else None,
             }
         )

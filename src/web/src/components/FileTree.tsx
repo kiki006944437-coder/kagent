@@ -10,6 +10,13 @@ interface Props {
   onRefresh?: () => void;
 }
 
+function fmtSize(bytes: number): string {
+  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(1)} GB`;
+  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
 export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props) {
   const [tree, setTree] = useState<DataNode[]>([]);
   const [newFileDir, setNewFileDir] = useState("/");
@@ -26,7 +33,7 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
     try {
       const { data } = await api.get("/containers/files", { params: { path } });
       return data.data.entries.map((e: { name: string; type: string; size: number }) => ({
-        title: e.name,
+        title: e.type === "file" ? `${e.name} (${fmtSize(e.size)})` : e.name,
         key: path === "/" ? `/${e.name}` : `${path}/${e.name}`,
         icon: e.type === "directory" ? <FolderOutlined /> : <FileOutlined />,
         isLeaf: e.type === "file",

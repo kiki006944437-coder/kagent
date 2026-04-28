@@ -75,6 +75,7 @@ export default function UserManager() {
           { title: "Admin", dataIndex: "is_admin", key: "is_admin", render: (v: boolean) => v ? <Tag color="blue">Admin</Tag> : <Tag>User</Tag> },
           { title: "Active", dataIndex: "is_active", key: "is_active", render: (v: boolean) => v ? <Tag color="green">Yes</Tag> : <Tag color="red">No</Tag> },
           { title: "Container", dataIndex: "container_status", key: "container", render: (s: string) => <Tag color={statusColors[s] || "default"}>{s}</Tag> },
+          { title: "Last Login", dataIndex: "last_login", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
           { title: "Created", dataIndex: "created_at", key: "created", render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
           {
             title: "Actions", key: "actions",

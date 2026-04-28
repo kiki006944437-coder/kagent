@@ -52,6 +52,9 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
         _login_attempts[req.username] = attempts
         raise HTTPException(status_code=401, detail="Invalid username or password")
     _login_attempts.pop(req.username, None)
+    from datetime import UTC, datetime
+    user.last_login = datetime.now(UTC)
+    await db.commit()
     if not user.is_active:
         raise HTTPException(status_code=401, detail="User is disabled")
     await log_action(db, user.id, "login", f"User {user.username} logged in")
