@@ -4,7 +4,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -203,6 +203,24 @@ async def write_file(
         return {"code": 0, "data": {"path": path, "size": target.stat().st_size}}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
+
+
+@router.post("/files/upload")
+async def upload_file(
+    file: UploadFile,
+    user: User = Depends(get_current_user),
+    path: str = "/",
+):
+    base = Path(f"./data/{user.id}")
+    target = base / path.lstrip("/") / file.filename
+    resolved = target.resolve()
+    if not str(resolved).startswith(str(base.resolve())):
+        raise HTTPException(status_code=403)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    content = await file.read()
+    resolved.write_bytes(content)
+    rel = str(resolved.relative_to(base))
+    return {"code": 0, "data": {"path": "/" + rel, "size": len(content)}}
 
 
 @router.delete("/files/delete")

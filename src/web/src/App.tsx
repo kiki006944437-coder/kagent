@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ConfigProvider, Spin, theme } from "antd";
+import zhCN from "antd/locale/zh_CN";
 import AppLayout from "./components/AppLayout";
 import LoginPage from "./pages/Login";
 import { useThemeStore } from "./stores/themeStore";
@@ -27,7 +28,7 @@ function Lazy({ children }: { children: React.ReactNode }) {
 export default function App() {
   const { mode } = useThemeStore();
   return (
-    <ConfigProvider theme={{ algorithm: mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
+    <ConfigProvider locale={zhCN} theme={{ algorithm: mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />

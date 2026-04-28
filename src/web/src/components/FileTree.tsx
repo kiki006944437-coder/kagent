@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -65,6 +65,20 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
     }
   }
 
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      await api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } });
+      message.success("Uploaded");
+      onRefresh?.();
+    } catch {
+      message.error("Upload failed");
+    }
+  }
+
   async function handleDelete(path: string) {
     try {
       await api.delete("/containers/files/delete", { params: { path } });
@@ -79,6 +93,9 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
     <div>
       <div style={{ padding: "4px 8px", borderBottom: "1px solid #f0f0f0" }}>
         <Space size={4}>
+          <input type="file" id="file-upload" hidden onChange={handleUpload} />
+          <Button size="small" type="text" icon={<UploadOutlined />}
+            onClick={() => document.getElementById("file-upload")?.click()}>Upload</Button>
           {!adding ? (
             <Button size="small" type="text" icon={<FileAddOutlined />}
               onClick={() => { setAdding(true); setNewFileDir(selectedPath || "/"); }}>
