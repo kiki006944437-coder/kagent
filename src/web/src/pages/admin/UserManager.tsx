@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Table, Button, Modal, Form, Input, Switch, message, Space, Tag, Popconfirm } from "antd";
+import { Table, Button, Modal, Form, Input, Switch, message, Space, Tag, Popconfirm, Select } from "antd";
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import api from "../../api/client";
 
@@ -17,6 +17,7 @@ export default function UserManager() {
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [form] = Form.useForm();
 
   async function fetchUsers() {
@@ -65,9 +66,15 @@ export default function UserManager() {
         <Button icon={<ReloadOutlined />} onClick={fetchUsers}>Refresh</Button>
         <Input placeholder="Search username" prefix={<SearchOutlined />} value={search}
           onChange={(e) => setSearch(e.target.value)} style={{ width: 200 }} allowClear />
+        <Select placeholder="Status" allowClear style={{ width: 130 }} value={statusFilter} onChange={setStatusFilter}
+          options={[{ value: "running", label: "Running" }, { value: "stopped", label: "Stopped" }, { value: "none", label: "No Container" }]} />
       </Space>
       <Table
-        dataSource={users.filter((u) => u.username.includes(search))}
+        dataSource={users.filter((u) => {
+          if (!u.username.includes(search)) return false;
+          if (statusFilter && u.container_status !== statusFilter) return false;
+          return true;
+        })}
         rowKey="id"
         loading={loading}
         columns={[

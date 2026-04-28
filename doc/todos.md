@@ -66,3 +66,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P234 | ✅ | chatEnd ref auto-scroll 到底部 |
 | P235 | ✅ | FileTree selectedPath + 树形导航 |
 | P236 | ✅ | 新建文件夹按钮 + .gitkeep |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P237 | ✅ | onRefresh 自动刷新文件树 |
+| P238 | ✅ | handleSend 检查 input.trim() |
+| P239 | ✅ | Admin 用户列表状态筛选 Select |
