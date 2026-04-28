@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
+import { Tree, Button, Input, message, Popconfirm, Space, Spin } from "antd";
 import React from "react";
 import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
@@ -33,14 +33,16 @@ function fmtSize(bytes: number): string {
 
 export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props) {
   const [tree, setTree] = useState<DataNode[]>([]);
+  const [loading, setLoading] = useState(true);
   const [newFileDir, setNewFileDir] = useState("/");
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoading(true);
     setTree([]);
-    loadDir("/").then(setTree);
+    loadDir("/").then((data) => { setTree(data); setLoading(false); });
   }, [refreshKey]);
 
   async function loadDir(path: string): Promise<DataNode[]> {
@@ -184,11 +186,14 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           )}
         </Space>
       </div>
-      <Tree
-        showIcon
-        loadData={onLoadData}
-        treeData={tree}
-        style={{ fontSize: 13 }}
+      {loading && tree.length === 0 ? (
+        <Spin size="small" style={{ display: "block", margin: "16px auto" }} />
+      ) : (
+        <Tree
+          showIcon
+          loadData={onLoadData}
+          treeData={tree}
+          style={{ fontSize: 13 }}
         onSelect={(keys, info) => {
           setSelectedPath(keys[0] as string);
           if (info.node.isLeaf && onFileSelect && keys[0]) {
@@ -196,6 +201,7 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           }
         }}
       />
+      )}
     </div>
   );
 }
