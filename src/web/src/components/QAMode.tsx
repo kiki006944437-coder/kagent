@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from "react";
+import { Input, Button, message, Card, Space, Empty } from "antd";
+import { SendOutlined, DownloadOutlined } from "@ant-design/icons";
+import api from "../api/client";
+
+interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number }
+
+export default function QAMode() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [artifacts, setArtifacts] = useState<{ name: string; path: string }[]>([]);
+  const chatEnd = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  async function handleSend() {
+    if (!input.trim()) return;
+    const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
+    setMessages((m) => [...m, msg]);
+    setInput("");
+    setSending(true);
+    try {
+      const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
+      const { data } = await api.post("/conversation/send", { prompt: msg.content, history: recent });
+      const reply: ChatMessage = { role: "assistant", content: data.data.response, timestamp: Date.now() };
+      setMessages((m) => [...m, reply]);
+      // Check for artifact references in response (file paths)
+      const filePattern = /\/data\/([^\s\n]+)/g;
+      let match;
+      while ((match = filePattern.exec(reply.content)) !== null) {
+        const filePath = "/" + match[1];
+        if (!artifacts.find((a) => a.path === filePath)) {
+          setArtifacts((a) => [...a, { name: match![1].split("/").pop() || match![1], path: filePath }]);
+        }
+      }
+    } catch {
+      message.error("Failed — is the container running?");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", height: "calc(100vh - 280px)", background: "#fafafa" }}>
+      {/* Main chat area */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto", padding: 16 }}>
+        <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+          {messages.length === 0 ? (
+            <Empty description="Ask Claude anything" style={{ marginTop: 120 }} />
+          ) : (
+            messages.map((m, i) => (
+              <Card
+                key={i}
+                size="small"
+                style={{
+                  marginBottom: 12,
+                  background: m.role === "user" ? "#e6f4ff" : "#fff",
+                  borderColor: m.role === "user" ? "#91caff" : "#d9d9d9",
+                }}
+                title={m.role === "user" ? "You" : "Claude"}
+              >
+                <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: 14, fontFamily: "inherit" }}>
+                  {m.content}
+                </pre>
+              </Card>
+            ))
+          )}
+          <div ref={chatEnd} />
+        </div>
+        <div style={{ display: "flex", gap: 8, padding: "8px 0" }}>
+          <Input.TextArea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+            placeholder="Ask Claude a question... (Enter to send)"
+            autoSize={{ minRows: 1, maxRows: 4 }}
+          />
+          <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
+        </div>
+      </div>
+
+      {/* Artifacts sidebar */}
+      {artifacts.length > 0 && (
+        <div style={{ width: 200, borderLeft: "1px solid #d9d9d9", padding: 12, background: "#fff", overflow: "auto" }}>
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>Artifacts</div>
+          <Space direction="vertical" size={4}>
+            {artifacts.map((a, i) => (
+              <Button key={i} size="small" type="link" icon={<DownloadOutlined />}
+                href={`/api/containers/files/download?path=${encodeURIComponent(a.path)}`}
+                target="_blank">
+                {a.name}
+              </Button>
+            ))}
+          </Space>
+        </div>
+      )}
+    </div>
+  );
+}

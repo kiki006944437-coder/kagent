@@ -144,3 +144,4 @@ cython_debug/
 /src/web/dist/
 /src/web/node_modules/
 node_modules/
+.VSCodeCounter/

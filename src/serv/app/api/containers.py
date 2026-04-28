@@ -1,8 +1,11 @@
 import os
 import shutil
+import tarfile
+import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -165,3 +168,33 @@ async def delete_file(
         return {"code": 0, "message": "Deleted"}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
+
+
+@router.get("/files/download")
+async def download_file(
+    path: str,
+    user: User = Depends(get_current_user),
+):
+    base = Path(f"./data/{user.id}")
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        raise HTTPException(status_code=403, detail="Path traversal blocked")
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Not found")
+
+    if target.is_file():
+        return FileResponse(
+            str(target), filename=target.name, media_type="application/octet-stream"
+        )
+
+    tmp = tempfile.mktemp(suffix=".tar.gz")
+    with tarfile.open(tmp, "w:gz") as tar:
+        tar.add(str(target), arcname=target.name)
+
+    def cleanup():
+        os.unlink(tmp)
+
+    return FileResponse(
+        tmp, filename=f"{target.name}.tar.gz",
+        media_type="application/gzip", background=cleanup,
+    )

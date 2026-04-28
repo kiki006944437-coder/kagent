@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -92,9 +92,16 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
               autoFocus style={{ width: 140 }} />
           )}
           {selectedPath && (
-            <Popconfirm title="Delete?" onConfirm={() => handleDelete(selectedPath)}>
-              <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-            </Popconfirm>
+            <>
+              <Button size="small" type="text"
+                onClick={() => window.open(`/api/containers/files/download?path=${encodeURIComponent(selectedPath)}`, "_blank")}
+                title="Download">
+                <DownloadOutlined />
+              </Button>
+              <Popconfirm title="Delete?" onConfirm={() => handleDelete(selectedPath)}>
+                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            </>
           )}
         </Space>
       </div>

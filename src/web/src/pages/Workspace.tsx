@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, Alert, Button, Space } from "antd";
-import { FileTextOutlined, CodeOutlined } from "@ant-design/icons";
+import { FileTextOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
+import QAMode from "../components/QAMode";
 import DocumentMode from "../components/DocumentMode";
 import ShellTerminal from "../components/ShellTerminal";
 import api from "../api/client";
@@ -27,8 +28,7 @@ export default function WorkspacePage() {
   if (containerRunning === false) {
     return (
       <Alert
-        type="warning"
-        showIcon
+        type="warning" showIcon
         message="Container Not Running"
         description={
           <Space direction="vertical" style={{ marginTop: 8 }}>
@@ -42,10 +42,11 @@ export default function WorkspacePage() {
 
   return (
     <Tabs
-      defaultActiveKey="document"
+      defaultActiveKey="qa"
       items={[
-        { key: "document", label: <span><FileTextOutlined /> Document Mode</span>, children: <DocumentMode /> },
-        { key: "shell", label: <span><CodeOutlined /> Shell Mode</span>, children: <ShellTerminal /> },
+        { key: "qa", label: <span><CommentOutlined /> Q&amp;A</span>, children: <QAMode /> },
+        { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode /> },
+        { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <ShellTerminal /> },
       ]}
     />
   );

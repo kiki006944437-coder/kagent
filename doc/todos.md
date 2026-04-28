@@ -2,6 +2,11 @@
 
 当前上下文消耗接近 50% 时，执行 `/compress`。
 
+一直不要暂停，请自行在 doc/todos.md 记录有用新需求
+打造一个持续完善的 cloud agent 平台
+1. agent新手问答模式，支持问答对话，支持产物下载
+2. 开发模式，支持 web 操作 terminal，在平台上操作配置好的 claude，侧边栏是文件夹，支持下载文件和目录
+
 ---
 
 ## 流程
@@ -41,8 +46,10 @@
 - Dockerfile：多阶段构建，tini 防僵尸进程，安装 Claude Code CLI
 - Dev 容器：所有测试/lint/typecheck 在容器内执行
 - 镜像归档：构建后 push 到 `ccr.ccs.tencentyun.com/kkkk-tcr/agent`
+   - from 依赖的镜像也要进行归档
 - UI 框架统一：Ant Design 5
 - 测试环境：`source ~/.store/claude_env.sh` 加载真实凭证
+- 使用确保 dev 环境，web 可用，user e2e pass
 
 ---
 
@@ -74,3 +81,15 @@
 |-------|------|------|
 | P15 | ✅ | 用户自注册页面 + API |
 | P16 | ✅ | 容器资源限制（CPU/内存）+ 超时自动停止 |
+
+---
+
+## v0.0.4
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P17 | ✅ | 基础镜像归档至 TCR（python:3.13-bookworm, node:22-bookworm, docker:dind） |
+| P18 | ✅ | 文件/目录下载支持（单文件下载 + 目录打包 tar.gz） |
+| P19 | ✅ | 新手问答模式：简化对话界面 + 产物下载 |
+| P20 | ✅ | 开发模式增强：文件树一键下载 + 目录 tar.gz 打包 |
+| P21 | ✅ | 确保 dev 环境 running + web 可用 + user e2e pass |

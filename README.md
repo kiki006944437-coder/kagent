@@ -1,39 +1,48 @@
 # stock_agent
 
-#### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+**开箱即用的 Claude Code 协作平台** — 让团队无需配置环境，浏览器打开即可使用 AI 编程助手。
 
-#### 软件架构
-软件架构说明
+## 为什么需要 stock_agent？
 
+Claude Code 能力很强，但让团队每个人都在本地配好环境却是个麻烦事——装 Node.js、配代理、折腾 Docker、解决各种系统兼容问题。对新手来说，光是看到终端界面就已经劝退了。
 
-#### 安装教程
+stock_agent 把这些复杂度封装进容器，提供一个 **Web 端的隔离工作空间**：
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- **零环境配置**：用户只需一个浏览器，登录即用，无需安装任何工具链
+- **一人一容器，资源可控**：每个用户独享隔离的 Claude Code 容器环境，可限制 CPU/内存，空闲自动回收——不互相干扰，也不浪费资源
+- **两种交互模式，覆盖不同场景**：
+  - **对话模式**：适合新手和日常问答，像聊天一样使用 AI，对话自动保存、上下文可视，产物一键下载
+  - **Shell 模式**：适合开发者，浏览器内嵌完整终端（tmux），侧边栏管理文件——跟本地开发体验一致，但不需要配任何环境
+- **多租户管理**：管理员可统一监控用量、管理用户，一条命令部署整个团队的工作空间
 
-#### 使用说明
+本质上，stock_agent 是一个 **自托管的 Claude Code 网关**——你把 AI 编程能力部署在自己的服务器上，团队成员通过浏览器接入，所有人的工作环境统一、隔离、可管控。
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## 流程
 
-#### 参与贡献
+1. 阅读 `doc/v0.0.1/` 下的设计文档
+2. 按 Phase 顺序实现功能（见 `doc/v0.0.1/architecture.md` → Implementation Phases）
+3. 每个 Phase 完成后：`git add -A && git commit -m "feat(PN): ..." && git push`
+4. 每个新增功能必须附带：
+   - 功能设计文档（`doc/v0.0.1/<feature>.md`）
+   - E2E 测试（`src/serv/tests/e2e/`）
+5. 遇到无法自行解决的阻塞问题 → 记录到 `doc/block.md`
+6. 返回步骤 1 继续
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+## 实现状态
 
-
-#### 特技
-
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P1 | ✅ | 项目骨架、Dockerfile（多阶段）、docker-compose、`src/serv` + `src/web` |
+| P2 | ✅ | Auth：登录/登出、JWT、seed admin/admin123 |
+| P3 | ✅ | 容器管理：docker-py 创建/启动/停止，每用户独立容器 |
+| P4 | ✅ | Agent 配置 CRUD + Driver 接口（claude 默认，qwen/kimi 预留） |
+| P5 | ✅ | 前端：Login、Dashboard、Workspace（双模式 Tab） |
+| P6 | ✅ | 文档模式：上下文百分比、文件树、超阈值自动 /compress |
+| P7 | ✅ | Shell 模式：xterm.js + tmux |
+| P8 | ✅ | Admin 面板：用户管理 + 全局监控折线图 |
+| P9 | ✅ | Token 统计：记录 + Recharts 折线图（hourly/daily） |
+| P10 | ✅ | E2E：多轮对话记忆测试 |
+| P11 | ✅ | 对话持久化 + 多会话管理 |
+| P12 | ✅ | 文件操作：创建、编辑、删除工作区文件 |
+| P13 | ✅ | 用户自助注册 |
+| P14 | ✅ | 容器资源限制 + 空闲自动停止 |
