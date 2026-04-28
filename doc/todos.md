@@ -588,3 +588,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P171 | ✅ | Dashboard 空状态已有引导按钮 |
 | P172 | ✅ | Q&A 操作栏始终可见提供快捷操作 |
 | P173 | ✅ | Admin 容器列表 Actions 列 fixed:right |
+
+---
+
+## v3.8
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P174 | ✅ | 文件树 onRefresh 自动回调刷新 |
+| P175 | ✅ | Q&A streaming + Token 计数实时显示 |
+| P176 | ✅ | API OK + 28 tests pass |
