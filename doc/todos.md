@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 360 phases | 131 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 365 phases | 132 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -14,4 +14,4 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
 | Range | Status |
 |-------|--------|
-| P1-P360 | ✅ |
+| P1-P365 | ✅ |
