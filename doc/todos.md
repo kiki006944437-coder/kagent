@@ -41,4 +41,4 @@ Auth(JWT+注册+限流) | Container(docker-py+配额+持久化) | QA(streaming+t
 P261 ✅ AbortController Stop | P262 ✅ 消息 fadeIn 动画 | P263 ✅ 文件重命名全覆盖
 
 P264 ✅ 会话列表相对时间 | P265 ✅ 终端字体持久化 | P266 ✅ 暗色模式全局适配
-P267 ✅ 文件上传进度 | P268 ✅ Admin 容器实时状态 | P269 ✅ Q&A thinking 折叠
+P267 ✅ 文件上传进度 | P268 ✅ Admin 容器实时状态 | P269 ✅ Q&A thinking 折叠P270 ✅ 全平台集成 | P271 ✅ 生产环境就绪 | P272 ✅ v6.0 里程碑
