@@ -74,3 +74,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P237 | ✅ | onRefresh 自动刷新文件树 |
 | P238 | ✅ | handleSend 检查 input.trim() |
 | P239 | ✅ | Admin 用户列表状态筛选 Select |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P240 | ✅ | Terminal Clear 按钮 (term.clear()) |
+| P241 | ✅ | 消息导出 Markdown/JSON 已实现 |
+| P242 | ✅ | 100 commits 里程碑达成 |
