@@ -39,7 +39,7 @@ export default function ContainerList() {
         { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150 },
         { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },
         { title: "Created", dataIndex: "created_at", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
-        { title: "Actions", render: (_: unknown, r: ContainerInfo) => (
+        { title: "Actions", fixed: "right" as const, width: 100, render: (_: unknown, r: ContainerInfo) => (
           r.status === "running" ? (
             <Popconfirm title="Stop?" onConfirm={async () => {
               await api.post(`/admin/containers/${r.user_id}/stop`);

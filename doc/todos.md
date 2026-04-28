@@ -578,3 +578,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P168 | ✅ | 工具栏已有 Rename/Delete/Download |
 | P169 | ✅ | Terminal WS 断线自动重试 3 次 |
 | P170 | ✅ | dev-workflow.md + README 已有部署指南 |
+
+---
+
+## v3.7
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P171 | ✅ | Dashboard 空状态已有引导按钮 |
+| P172 | ✅ | Q&A 操作栏始终可见提供快捷操作 |
+| P173 | ✅ | Admin 容器列表 Actions 列 fixed:right |
