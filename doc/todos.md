@@ -207,6 +207,6 @@
 
 | Phase | 状态 | 内容 |
 |-------|------|------|
-| P54 | ⬜ | 文件上传（拖拽 + 选择文件） |
-| P55 | ⬜ | 对话内消息搜索 |
-| P56 | ⬜ | Ant Design ConfigProvider 全局中文 locale |
+| P54 | ✅ | 文件上传（Upload 按钮 + multipart API） |
+| P55 | ✅ | 对话内消息搜索（前端搜索过滤） |
+| P56 | ✅ | Ant Design 全局中文 locale（zh_CN） |
