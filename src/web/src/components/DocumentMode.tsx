@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -71,6 +71,15 @@ export default function DocumentMode() {
         loadSessions();
       } catch { message.error("Rename failed"); }
     }
+  }
+
+  async function handleDeleteSession(id: string) {
+    try {
+      await api.delete(`/conversation/sessions/${id}`);
+      if (sessionId === id) { setSessionId(null); setMessages([]); }
+      loadSessions();
+      message.success("Session deleted");
+    } catch { message.error("Delete failed"); }
   }
 
   async function handleSend() {
@@ -166,6 +175,8 @@ export default function DocumentMode() {
               {(s.message_count ?? 0) > 0 && (
                 <span style={{ fontSize: 10, color: "#999" }}>{s.message_count}</span>
               )}
+              <Button size="small" type="text" danger icon={<DeleteOutlined />}
+                onClick={(e) => { e.stopPropagation(); handleDeleteSession(s.id); }} />
             </List.Item>
           )}
         />

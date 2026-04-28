@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Card, Row, Col, Statistic, Spin } from "antd";
-import { CloudServerOutlined, UserOutlined, ContainerOutlined } from "@ant-design/icons";
+import { Card, Row, Col, Statistic, Spin, Button, Space, message } from "antd";
+import { CloudServerOutlined, UserOutlined, ContainerOutlined, ThunderboltOutlined, HeartOutlined } from "@ant-design/icons";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import api from "../../api/client";
 
@@ -28,8 +28,21 @@ export default function GlobalMonitor() {
     finally { setLoading(false); }
   }
 
+  async function runAction(url: string, label: string) {
+    try {
+      const { data } = await api.post(url);
+      message.success(`${label}: ${data.data?.stopped || data.data?.restarted || 'done'}`);
+      fetchData();
+    } catch { message.error(`${label} failed`); }
+  }
+
   return (
     <Spin spinning={loading}>
+      <Space style={{ marginBottom: 16 }}>
+        <Button icon={<ThunderboltOutlined />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
+        <Button icon={<HeartOutlined />} onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
+        <Button onClick={fetchData}>Refresh</Button>
+      </Space>
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={8}>
           <Card>

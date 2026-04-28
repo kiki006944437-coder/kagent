@@ -264,3 +264,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P71 | ✅ | 会话列表显示消息数量 |
 | P72 | ✅ | Token 统计页 DatePicker + from/to |
 | P73 | ✅ | 文件树已显示文件大小 |
+
+---
+
+## v0.21
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P74 | ✅ | 会话列表快捷删除按钮 |
+| P75 | ✅ | Agent 配置页 Test Connection 按钮 |
+| P76 | ✅ | Admin 仪表盘 Cleanup/Health Check 按钮 |

@@ -46,7 +46,23 @@ export default function AgentConfigPage() {
             <Input />
           </Form.Item>
           <Form.Item name="auth_token" label="Auth Token">
-            <Input.Password placeholder="Enter new token (unchanged if empty)" />
+            <Input.Password placeholder="Enter new token (unchanged if empty)" addonAfter={
+              <Button size="small" type="text" onClick={async () => {
+                const token = form.getFieldValue("auth_token");
+                if (!token) { message.warning("Enter a token first"); return; }
+                message.loading("Testing...", 1);
+                try {
+                  // Simple connection test via Claude API
+                  const resp = await fetch(form.getFieldValue("base_url") + "/v1/messages", {
+                    method: "POST",
+                    headers: { "x-api-key": token, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+                    body: JSON.stringify({ model: form.getFieldValue("model") || "claude-3", max_tokens: 1, messages: [{ role: "user", content: "hi" }] }),
+                  });
+                  if (resp.ok) message.success("Connection OK");
+                  else message.error(`Failed: ${resp.status}`);
+                } catch { message.error("Network error — check Base URL"); }
+              }}>Test</Button>
+            } />
           </Form.Item>
           <Form.Item name="model" label="Default Model">
             <Input />
