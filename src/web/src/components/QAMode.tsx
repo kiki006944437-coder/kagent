@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Button, message, Card, Space, Empty, Tooltip } from "antd";
+import { Input, Button, message, Card, Space, Empty, Tooltip, Spin } from "antd";
 import { SendOutlined, DownloadOutlined, CopyOutlined, ReloadOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
@@ -70,6 +70,14 @@ export default function QAMode() {
       {/* Main chat area */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto", padding: 16 }}>
         <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+          {sending && messages.length > 0 && messages[messages.length - 1].role === "user" && (
+            <Card size="small" style={{ marginBottom: 12, background: "#fff", borderColor: "#d9d9d9" }}
+              title="Claude" extra={<span style={{ fontSize: 11, color: "#999" }}>Thinking...</span>}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", padding: 12 }}>
+                <Spin size="small" /><span style={{ color: "#999" }}>Waiting for response...</span>
+              </div>
+            </Card>
+          )}
           {messages.length === 0 ? (
             <div style={{ textAlign: "center", marginTop: 80 }}>
               <Empty description="Ask Claude anything" />

@@ -447,3 +447,14 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P128 | ✅ | Docker + TCR + SQLite + JWT + 配额 |
 | P129 | ✅ | 11 files reformatted, lint: All checks passed |
 | P130 | ✅ | ✅ 28 tests + ✅ lint + ✅ mypy + ✅ TSC + ✅ E2E |
+
+---
+
+## v2.1 — 交互增强
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P131 | ✅ | QA 发送中显示 Thinking spinner |
+| P132 | ✅ | Terminal 显示 connecting/disconnected 状态 |
+| P133 | ✅ | 侧边栏 selectedKeys 已高亮当前路由 |
+| P134 | ✅ | Tab 切换保留状态（条件渲染） |
