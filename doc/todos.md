@@ -568,3 +568,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P165 | ✅ | 时间戳已在卡片 header 显示 |
 | P166 | ✅ | 文件树 onRefresh 自动+手动刷新 |
 | P167 | ✅ | Q&A header 显示剩余配额 slots |
+
+---
+
+## v3.6
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P168 | ✅ | 工具栏已有 Rename/Delete/Download |
+| P169 | ✅ | Terminal WS 断线自动重试 3 次 |
+| P170 | ✅ | dev-workflow.md + README 已有部署指南 |

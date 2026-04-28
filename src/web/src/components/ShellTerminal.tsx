@@ -17,6 +17,8 @@ export default function ShellTerminal() {
   const doReconnect = useCallback(() => setKey((k) => k + 1), []);
 
   useEffect(() => {
+    let retries = 0;
+    const maxRetries = 3;
     if (!termRef.current) return;
 
     const t = new Terminal({
@@ -49,7 +51,16 @@ export default function ShellTerminal() {
 
     ws.onclose = () => setStatus("disconnected");
 
-    ws.onerror = () => setStatus("disconnected");
+    ws.onerror = () => {
+      setStatus("disconnected");
+      if (retries < maxRetries) {
+        retries++;
+        t.write(`\r\n\x1b[33mReconnecting (${retries}/${maxRetries})...\x1b[0m\r\n`);
+        setTimeout(doReconnect, 2000 * retries);
+      } else {
+        t.write("\r\n\x1b[31mConnection failed after 3 retries.\x1b[0m\r\n");
+      }
+    };
 
     t.onData((data: string) => {
       if (ws.readyState === WebSocket.OPEN) {
