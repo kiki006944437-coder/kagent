@@ -67,6 +67,6 @@ async def test_unauthorized(client: AsyncClient):
     assert resp.status_code == 401
 
 
-async def _login(client: AsyncClient) -> str:
+async def _login(client: AsyncClient):
     resp = await client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
     return resp.json()["data"]["access_token"]

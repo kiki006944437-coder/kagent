@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,7 +13,7 @@ class Conversation(Base, UUIDMixin):
         String, ForeignKey("users.id"), nullable=False, index=True
     )
     title: Mapped[str] = mapped_column(String(256), default="New Chat", nullable=False)
-    created_at: Mapped[str] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime, default=func.now(), nullable=False
     )
 
@@ -24,6 +26,6 @@ class Message(Base, UUIDMixin):
     )
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    created_at: Mapped[str] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime, default=func.now(), nullable=False
     )

@@ -38,6 +38,6 @@ async def send_message(
         result = output.decode("utf-8", errors="replace").strip()
         if exit_code != 0:
             raise RuntimeError(f"Claude CLI exited with {exit_code}: {result[:500]}")
-        return result
+        return result  # type: ignore[no-any-return]
     except Exception as e:
         raise RuntimeError(f"Failed to invoke Claude CLI: {e}")

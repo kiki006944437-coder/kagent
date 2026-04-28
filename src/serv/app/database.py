@@ -25,7 +25,9 @@ def _get_sessionmaker():
     return _async_session
 
 
-async def get_db() -> AsyncSession:
+from collections.abc import AsyncGenerator
+
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     sessionmaker = _get_sessionmaker()
     async with sessionmaker() as session:
         try:

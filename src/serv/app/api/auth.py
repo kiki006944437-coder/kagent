@@ -59,7 +59,7 @@ async def refresh(req: RefreshRequest):
     payload = decode_token(req.refresh_token)
     if payload.get("type") != "refresh":
         raise HTTPException(status_code=401, detail="Invalid token type")
-    user_id = payload.get("sub")
+    user_id = payload.get("sub") or ""
     return {
         "code": 0,
         "data": {

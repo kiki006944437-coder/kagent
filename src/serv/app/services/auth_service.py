@@ -16,30 +16,30 @@ security = HTTPBearer()
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    return pwd_context.hash(password)  # type: ignore[no-any-return]
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    return pwd_context.verify(plain, hashed)  # type: ignore[no-any-return]
 
 
 def create_access_token(user_id: str) -> str:
     expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode(
+    return jwt.encode(  # type: ignore[no-any-return]
         {"sub": user_id, "exp": expire, "type": "access"}, settings.secret_key, algorithm="HS256"
     )
 
 
 def create_refresh_token(user_id: str) -> str:
     expire = datetime.now(UTC) + timedelta(days=settings.refresh_token_expire_days)
-    return jwt.encode(
+    return jwt.encode(  # type: ignore[no-any-return]
         {"sub": user_id, "exp": expire, "type": "refresh"}, settings.secret_key, algorithm="HS256"
     )
 
 
-def decode_token(token: str) -> dict:
+def decode_token(token: str) -> dict:  # type: ignore[misc]
     try:
-        return jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+        return jwt.decode(token, settings.secret_key, algorithms=["HS256"])  # type: ignore[no-any-return]
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 

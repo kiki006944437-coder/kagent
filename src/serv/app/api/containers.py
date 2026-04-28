@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -244,10 +245,7 @@ async def download_file(
     with tarfile.open(tmp, "w:gz") as tar:
         tar.add(str(target), arcname=target.name)
 
-    def cleanup():
-        os.unlink(tmp)
-
     return FileResponse(
         tmp, filename=f"{target.name}.tar.gz",
-        media_type="application/gzip", background=cleanup,
+        media_type="application/gzip", background=BackgroundTask(os.unlink, tmp),
     )
