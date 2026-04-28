@@ -29,6 +29,7 @@ export default function AppLayout() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
+  const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
 
   useEffect(() => {
     const go = () => setOffline(true);
@@ -49,7 +50,7 @@ export default function AppLayout() {
     { key: "/agent-config", icon: <SettingOutlined />, label: "Agent Config" },
     { key: "/profile", icon: <ProfileOutlined />, label: "Profile" },
     { key: "/stats", icon: <BarChartOutlined />, label: "Token Stats" },
-    ...(user.is_admin
+    ...(user.is_admin && viewAsAdmin
       ? [
           { key: "/admin/users", icon: <UserOutlined />, label: "Users" },
           { key: "/admin/monitoring", icon: <MonitorOutlined />, label: "Monitoring" },
@@ -85,6 +86,13 @@ export default function AppLayout() {
             onClick={() => setCollapsed(!collapsed)} />
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span>{user.username}</span>
+            {user.is_admin && (
+              <Button size="small" onClick={() => {
+                const next = !viewAsAdmin;
+                setViewAsAdmin(next);
+                localStorage.setItem("viewAsAdmin", String(next));
+              }}>{viewAsAdmin ? "Admin" : "User"}</Button>
+            )}
             <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} />
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>Logout</Button>
           </div>

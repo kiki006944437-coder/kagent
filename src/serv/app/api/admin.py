@@ -10,9 +10,9 @@ from ..models.user import User
 from ..services.audit_service import get_logs
 from ..services.auth_service import get_current_user, hash_password
 from ..services.container_service import (
+    get_all_containers,
     health_check_containers,
     remove_container,
-    stop_idle_containers,
 )
 from ..services.stats_service import get_admin_time_series
 
@@ -174,14 +174,14 @@ async def audit_logs(
     }
 
 
-@router.post("/cleanup-idle")
-async def cleanup_idle(
+@router.get("/containers")
+async def list_all_containers(
     admin: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     _require_admin(admin)
-    count = await stop_idle_containers(db)
-    return {"code": 0, "data": {"stopped": count}}
+    containers = await get_all_containers(db)
+    return {"code": 0, "data": {"containers": containers}}
 
 
 @router.post("/health-check")

@@ -334,3 +334,16 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P92 | ✅ | 输入框 placeholder 已有 Shift+Enter 提示 |
 | P93 | ✅ | 404 页面（Ant Result 组件） |
 | P94 | ✅ | 用户管理每行启用/禁用按钮 |
+
+---
+
+## v1.0 — 生产化改造
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P95 | ✅ | 容器配额 MAX_USER_CONTAINERS=2，超出拒绝 |
+| P96 | ✅ | /data/user/{id}/work → /work 工作目录 |
+| P97 | ✅ | 移除 remove=True，容器停止后数据持久化 |
+| P98 | ✅ | 移除 CPU/内存硬限制 + 空闲自动停止 |
+| P99 | ✅ | GET /api/admin/containers + get_all_containers() |
+| P100 | ✅ | Header 身份切换按钮（Admin/User 视图） |

@@ -85,9 +85,8 @@ def _container_to_dict(c) -> dict | None:
         "container_id": c.container_id,
         "port": c.port,
         "created_at": c.created_at.isoformat() if c.created_at else None,
-        "cpu_limit": os.environ.get("CONTAINER_CPU_LIMIT", "1.0"),
-        "mem_limit": os.environ.get("CONTAINER_MEM_LIMIT", "2g"),
-        "idle_timeout": int(os.environ.get("CONTAINER_IDLE_TIMEOUT", "3600")),
+        "max_containers": int(os.environ.get("MAX_USER_CONTAINERS", "2")),
+        "working_dir": "/work",
     }
 
 

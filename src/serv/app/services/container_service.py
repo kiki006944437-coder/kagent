@@ -3,7 +3,7 @@ from pathlib import Path
 
 import docker
 from docker.errors import DockerException, NotFound
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
@@ -11,19 +11,32 @@ from ..models.container import Container
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock_agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
-DEFAULT_CPU_LIMIT = os.environ.get("CONTAINER_CPU_LIMIT", "1.0")
-DEFAULT_MEM_LIMIT = os.environ.get("CONTAINER_MEM_LIMIT", "2g")
-IDLE_TIMEOUT = int(os.environ.get("CONTAINER_IDLE_TIMEOUT", "3600"))
+MAX_USER_CONTAINERS = int(os.environ.get("MAX_USER_CONTAINERS", "2"))
 
 
 def _get_docker() -> docker.DockerClient:
     return docker.from_env()
 
 
+async def _count_running(db: AsyncSession) -> int:
+    result = await db.execute(
+        select(func.count()).select_from(Container).where(Container.status == "running")
+    )
+    return result.scalar() or 0
+
+
 async def create_container(db: AsyncSession, user_id: str) -> Container:
+    # Check quota
+    running_count = await _count_running(db)
+    if running_count >= MAX_USER_CONTAINERS:
+        raise RuntimeError(
+            f"Resource insufficient — {running_count} container(s) already running "
+            f"(max {MAX_USER_CONTAINERS}). Please wait for a slot."
+        )
+
     client = _get_docker()
-    data_dir = DATA_BASE / user_id
-    data_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = DATA_BASE / user_id / "work"
+    work_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         import time
@@ -31,17 +44,15 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
             image=USER_IMAGE,
             command="sleep infinity",
             detach=True,
-            mem_limit=DEFAULT_MEM_LIMIT,
-            nano_cpus=int(float(DEFAULT_CPU_LIMIT) * 1e9),
+            working_dir="/work",
             volumes={
-                str(data_dir.resolve()): {"bind": "/data", "mode": "rw"},
+                str(work_dir.resolve()): {"bind": "/work", "mode": "rw"},
                 DOCKER_SOCK: {"bind": "/var/run/docker.sock", "mode": "rw"},
             },
             labels={
                 "stock-agent-user": user_id,
                 "stock-agent-last-active": str(int(time.time())),
             },
-            remove=True,
             ports={"8000/tcp": None},
         )
         dk_container.reload()
@@ -72,13 +83,10 @@ async def start_container(db: AsyncSession, user_id: str) -> Container:
     result = await db.execute(select(Container).where(Container.user_id == user_id))
     container = result.scalar_one_or_none()
 
-    if container is None:
-        return await create_container(db, user_id)
-
-    # Remove failed/error entries, retry fresh
-    if container.status == "error" or not container.container_id:
-        await db.delete(container)
-        await db.commit()
+    if container is None or container.status == "error" or not container.container_id:
+        if container:
+            await db.delete(container)
+            await db.commit()
         return await create_container(db, user_id)
 
     if container.status == "running":
@@ -139,6 +147,28 @@ async def get_container_status(db: AsyncSession, user_id: str) -> Container | No
     return result.scalar_one_or_none()
 
 
+async def get_all_containers(db: AsyncSession) -> list[dict]:
+    """Admin: get all container statuses with username."""
+    from ..models.user import User
+    result = await db.execute(select(Container).order_by(Container.created_at.desc()))
+    containers = result.scalars().all()
+    data = []
+    for c in containers:
+        u_result = await db.execute(select(User).where(User.id == c.user_id))
+        user = u_result.scalar_one_or_none()
+        data.append({
+            "id": c.id,
+            "user_id": c.user_id,
+            "username": user.username if user else "unknown",
+            "status": c.status,
+            "container_id": c.container_id,
+            "port": c.port,
+            "image_tag": c.image_tag,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+        })
+    return data
+
+
 async def touch_container(user_id: str) -> None:
     """Update last-active timestamp on the container."""
     import time
@@ -176,35 +206,6 @@ async def health_check_containers(db: AsyncSession) -> int:
     except DockerException:
         pass
     return restarted
-
-
-async def stop_idle_containers(db: AsyncSession) -> int:
-    """Stop containers idle longer than IDLE_TIMEOUT. Returns count stopped."""
-    import time
-    client = _get_docker()
-    now = int(time.time())
-    stopped = 0
-    try:
-        all_containers = client.containers.list(
-            filters={"label": "stock-agent-user"}
-        )
-        for c in all_containers:
-            last_active = int(c.labels.get("stock-agent-last-active", "0"))
-            if now - last_active > IDLE_TIMEOUT:
-                c.stop(timeout=10)
-                stopped += 1
-                user_id = c.labels.get("stock-agent-user", "")
-                result = await db.execute(
-                    select(Container).where(Container.user_id == user_id)
-                )
-                container = result.scalar_one_or_none()
-                if container:
-                    container.status = "stopped"
-                    container.port = None
-        await db.commit()
-    except DockerException:
-        pass
-    return stopped
 
 
 async def remove_container(db: AsyncSession, user_id: str) -> None:
