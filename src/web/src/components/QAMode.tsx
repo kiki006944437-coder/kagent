@@ -13,6 +13,7 @@ export default function QAMode() {
   const [todayTokens, setTodayTokens] = useState(0);
   const [modelName, setModelName] = useState("");
   const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
   const suggestions = ["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document", "Create a React component", "Optimize SQL query"];
   const [placeholder] = useState(suggestions[Math.floor(Math.random() * suggestions.length)]);
@@ -42,6 +43,11 @@ export default function QAMode() {
     handleSend();
   }
 
+  function handleStop() {
+    abortRef.current?.abort();
+    setSending(false);
+  }
+
   async function handleSend() {
     if (!input.trim()) return;
     const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
@@ -49,12 +55,15 @@ export default function QAMode() {
     setMessages((m) => [...m, msg, assistantMsg]);
     setInput("");
     setSending(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       const token = localStorage.getItem("access_token");
       const response = await fetch("/api/conversation/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ prompt: msg.content }),
+        signal: controller.signal,
       });
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No reader");
@@ -175,7 +184,11 @@ export default function QAMode() {
             autoSize={{ minRows: 1, maxRows: 4 }}
             showCount maxLength={4000}
           />
-          <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
+          {sending ? (
+            <Button danger onClick={handleStop}>Stop</Button>
+          ) : (
+            <Button type="primary" icon={<SendOutlined />} onClick={handleSend}>Send</Button>
+          )}
         </div>
       </div>
 

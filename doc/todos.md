@@ -50,3 +50,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P228 | ✅ | Markdown 代码块 Copy 按钮 |
 | P229 | ✅ | Dev Mode 文件 Modal 有 Save 按钮 |
 | P230 | ✅ | Session 列表少于 50 不需要虚拟滚动 |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P231 | ✅ | Q&A Stop 按钮 + AbortController |
+| P232 | ✅ | 文件/文件夹图标已通过 Ant Tree 显示 |
+| P233 | ✅ | 代码块在 Markdown 中独立渲染可滚动 |
