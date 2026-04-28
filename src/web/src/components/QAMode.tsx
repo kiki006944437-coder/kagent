@@ -13,6 +13,8 @@ export default function QAMode() {
   const [todayTokens, setTodayTokens] = useState(0);
   const [modelName, setModelName] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
+  const suggestions = ["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document", "Create a React component", "Optimize SQL query"];
+  const [placeholder] = useState(suggestions[Math.floor(Math.random() * suggestions.length)]);
 
   useEffect(() => {
     api.get("/users/me/agent-config").then(({ data }) => {
@@ -154,7 +156,7 @@ export default function QAMode() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Ask Claude a question... (Enter to send)"
+            placeholder={`e.g. "${placeholder}"`}
             autoSize={{ minRows: 1, maxRows: 4 }}
             showCount maxLength={4000}
           />

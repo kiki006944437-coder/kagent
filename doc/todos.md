@@ -478,3 +478,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P138 | ✅ | Terminal 断开显示 Reconnect 按钮 |
 | P139 | ✅ | Q&A header 显示模型名 + Token 用量 |
 | P140 | ✅ | Admin 容器列表已有 Stop 按钮 |
+
+---
+
+## v2.4
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P141 | ✅ | 文件树 onSelect 高亮已实现 |
+| P142 | ✅ | Q&A placeholder 随机示例建议 |
+| P143 | ✅ | 审计日志 Select action 类型筛选 |
