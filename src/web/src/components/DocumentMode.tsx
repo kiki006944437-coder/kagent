@@ -25,6 +25,7 @@ export default function DocumentMode() {
   const chatContainer = useRef<HTMLDivElement>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionSearch, setSessionSearch] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -150,6 +151,7 @@ export default function DocumentMode() {
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
         <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
           <Space style={{ width: "100%", justifyContent: "space-between" }}>
+          <Input size="small" placeholder="Search..." value={sessionSearch} onChange={(e) => setSessionSearch(e.target.value)} allowClear style={{ marginBottom: 6 }} />
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
@@ -162,7 +164,7 @@ export default function DocumentMode() {
         </div>
         <List
           size="small"
-          dataSource={sessions}
+          dataSource={sessions.filter((s) => (s.title || "").toLowerCase().includes(sessionSearch.toLowerCase()))}
           locale={{ emptyText: "No sessions yet" }}
           renderItem={(s) => (
             <List.Item

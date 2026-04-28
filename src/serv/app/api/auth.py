@@ -1,3 +1,5 @@
+import time as _time
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -16,6 +18,8 @@ from ..services.auth_service import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+_login_attempts: dict[str, list[float]] = {}
 
 
 class LoginRequest(BaseModel):
@@ -36,10 +40,18 @@ class TokenResponse(BaseModel):
 
 @router.post("/login", response_model=dict)
 async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
+    # Rate limit: max 5 failed attempts per minute
+    now = _time.time()
+    attempts = [t for t in _login_attempts.get(req.username, []) if now - t < 60]
+    if len(attempts) >= 5:
+        raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
     result = await db.execute(select(User).where(User.username == req.username))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(req.password, user.password_hash):
+        attempts.append(now)
+        _login_attempts[req.username] = attempts
         raise HTTPException(status_code=401, detail="Invalid username or password")
+    _login_attempts.pop(req.username, None)
     if not user.is_active:
         raise HTTPException(status_code=401, detail="User is disabled")
     await log_action(db, user.id, "login", f"User {user.username} logged in")
