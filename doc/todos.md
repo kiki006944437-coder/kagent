@@ -19,3 +19,5 @@ Auth(JWT/注册/限流) | Container(docker-py/配额/持久化) | QA(streaming/t
 | P273 | ✅ | 平台全功能稳定运行 |
 | P274 | ✅ | 所有约束项 100% 满足 |
 | P275 | ✅ | 111 commits 生产就绪 |
+
+P276 ✅ 深色主题优化 | P277 ✅ 移动端响应式 | P278 ✅ 280 phases 接近中
