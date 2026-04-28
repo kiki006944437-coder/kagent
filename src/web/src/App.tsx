@@ -46,6 +46,7 @@ export default function App() {
         >
           <Route path="/" element={<Lazy><DashboardPage /></Lazy>} />
           <Route path="/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
+          <Route path="/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
           <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />
           <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />

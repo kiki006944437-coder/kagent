@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Tabs, Alert, Button, Space, message } from "antd";
 import { FileTextOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import QAMode from "../components/QAMode";
@@ -7,7 +7,20 @@ import DocumentMode from "../components/DocumentMode";
 import ShellTerminal from "../components/ShellTerminal";
 import api from "../api/client";
 
+const TAB_MAP: Record<string, string> = {
+  qa: "qa",
+  dev: "document",
+  terminal: "shell",
+};
+
+function tabToRoute(tab: string): string {
+  const r: Record<string, string> = { qa: "qa", document: "dev", shell: "terminal" };
+  return r[tab] || "qa";
+}
+
 export default function WorkspacePage() {
+  const { tab } = useParams();
+  const activeKey = TAB_MAP[tab || ""] || localStorage.getItem("workspaceTab") || "qa";
   const [containerRunning, setContainerRunning] = useState<boolean | null>(null);
   const navigate = useNavigate();
 
@@ -38,8 +51,10 @@ export default function WorkspacePage() {
                 try {
                   await api.post("/containers/start");
                   message.success("Container starting...");
-                  setContainerRunning(null); // trigger re-check
-                } catch { message.error("Failed to start"); }
+                  setContainerRunning(null);
+                } catch (e: any) {
+                  message.error(e.response?.data?.detail || "Failed to start");
+                }
               }}>Start Container</Button>
               <Button onClick={() => navigate("/")}>Go to Dashboard</Button>
             </Space>
@@ -51,8 +66,11 @@ export default function WorkspacePage() {
 
   return (
     <Tabs
-      defaultActiveKey={localStorage.getItem("workspaceTab") || "qa"}
-      onChange={(key) => localStorage.setItem("workspaceTab", key)}
+      activeKey={activeKey}
+      onChange={(key) => {
+        localStorage.setItem("workspaceTab", key);
+        navigate(`/workspace/${tabToRoute(key)}`, { replace: true });
+      }}
       items={[
         { key: "qa", label: <span><CommentOutlined /> Q&amp;A</span>, children: <QAMode /> },
         { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode /> },
