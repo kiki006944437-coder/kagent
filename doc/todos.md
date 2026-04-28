@@ -508,3 +508,13 @@ E2E: ✅ 多轮对话记忆测试通过（1+1=? → Two → 记忆验证 → 1+1
 | P147 | ✅ | Dashboard Spin 已内置加载动画 |
 | P148 | ✅ | Q&A header Clear 按钮清空消息 |
 | P149 | ✅ | 28 tests + lint + mypy + TSC 全通过 |
+
+---
+
+## v3.0 — 最终里程碑
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P150 | ✅ | FastAPI global exception_handler |
+| P151 | ✅ | CORSMiddleware allow_origins=["*"] |
+| P152 | ✅ | 152 phases | 28 tests | lint+mypy+TSC clean | 69 commits |

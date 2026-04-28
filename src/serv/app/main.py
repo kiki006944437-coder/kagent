@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .api.admin import router as admin_router
 from .api.agents import router as agents_router
@@ -26,7 +28,25 @@ app = FastAPI(
     description="Multi-tenant cloud agent platform — isolated Claude Code environments per user",
     lifespan=lifespan,
 )
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Rate limit
 app.add_middleware(RateLimitMiddleware)
+
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"code": 5000, "message": f"Internal error: {exc}"},
+    )
 
 app.include_router(auth_router)
 app.include_router(users_router)
