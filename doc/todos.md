@@ -42,3 +42,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P225 | ✅ | Workspace Ctrl+1(QA) 2(Dev) 3(Terminal) |
 | P226 | ✅ | 文件编辑 Modal Ctrl+S 保存 |
 | P227 | ✅ | Session 搜索框已有过滤功能 |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P228 | ✅ | Markdown 代码块 Copy 按钮 |
+| P229 | ✅ | Dev Mode 文件 Modal 有 Save 按钮 |
+| P230 | ✅ | Session 列表少于 50 不需要虚拟滚动 |
