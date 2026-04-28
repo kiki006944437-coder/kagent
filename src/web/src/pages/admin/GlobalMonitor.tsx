@@ -14,6 +14,7 @@ interface MonitorData {
 export default function GlobalMonitor() {
   const [data, setData] = useState<MonitorData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [refreshed, setRefreshed] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -24,6 +25,7 @@ export default function GlobalMonitor() {
     try {
       const { data: resp } = await api.get("/admin/monitoring");
       setData(resp.data);
+      setRefreshed(new Date().toLocaleTimeString());
     } catch { /* admin only */ }
     finally { setLoading(false); }
   }
@@ -42,6 +44,7 @@ export default function GlobalMonitor() {
         <Button icon={<ThunderboltOutlined />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
         <Button icon={<HeartOutlined />} onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
         <Button onClick={fetchData}>Refresh</Button>
+        {refreshed && <span style={{ fontSize: 12, color: "#999" }}>Updated: {refreshed}</span>}
       </Space>
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={8}>
