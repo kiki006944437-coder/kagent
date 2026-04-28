@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Tree, Button, Input, message, Popconfirm, Space } from "antd";
 import React from "react";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined } from "@ant-design/icons";
+import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined } from "@ant-design/icons";
 import type { DataNode } from "antd/es/tree";
 import api from "../api/client";
 
@@ -70,6 +70,17 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
       if (node.children) return { ...node, children: updateTree(node.children, key, children) };
       return node;
     });
+  }
+
+  async function handleNewFolder() {
+    const name = prompt("Folder name:");
+    if (!name) return;
+    const folderPath = (selectedPath || "/") + "/" + name;
+    try {
+      await api.post("/containers/files/write", { path: folderPath + "/.gitkeep", content: "" });
+      message.success("Folder created");
+      onRefresh?.();
+    } catch { message.error("Failed"); }
   }
 
   async function handleNewFile() {
@@ -141,10 +152,12 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
           <input type="file" id="file-upload" hidden onChange={handleUpload} />
           <Button size="small" type="text" icon={<UploadOutlined />}
             onClick={() => document.getElementById("file-upload")?.click()}>Upload</Button>
+          <Button size="small" type="text" icon={<FolderAddOutlined />}
+            onClick={handleNewFolder}>Folder</Button>
           {!adding ? (
             <Button size="small" type="text" icon={<FileAddOutlined />}
               onClick={() => { setAdding(true); setNewFileDir(selectedPath || "/"); }}>
-              New File
+              File
             </Button>
           ) : (
             <Input size="small" placeholder="filename" value={newName}

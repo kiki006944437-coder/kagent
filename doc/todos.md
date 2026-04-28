@@ -58,3 +58,11 @@ Auth | Container | QA(streaming) | Dev Mode | Terminal | Admin | CORS | RateLimi
 | P231 | ✅ | Q&A Stop 按钮 + AbortController |
 | P232 | ✅ | 文件/文件夹图标已通过 Ant Tree 显示 |
 | P233 | ✅ | 代码块在 Markdown 中独立渲染可滚动 |
+
+---
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P234 | ✅ | chatEnd ref auto-scroll 到底部 |
+| P235 | ✅ | FileTree selectedPath + 树形导航 |
+| P236 | ✅ | 新建文件夹按钮 + .gitkeep |
