@@ -10,6 +10,9 @@ RUN npm run build
 # Stage 2: Production runtime
 FROM python:3.13-bookworm
 
+# Tencent Cloud APT mirror
+RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources
+
 # tini + tools Claude CLI commonly invokes
 RUN apt-get update && apt-get install -y \
     tini curl wget git docker.io \
@@ -24,13 +27,11 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y nodejs tmux \
     && rm -rf /var/lib/apt/lists/*
 
-# npm mirror
+# npm mirror + Claude Code CLI
 RUN npm config set registry https://mirrors.tencent.com/npm/
-
-# Claude Code CLI
 RUN npm install -g @anthropic-ai/claude-code
 
-# PDM
+# PDM + PyPI mirror
 RUN pip install pdm
 RUN pip config set global.index-url https://mirrors.tencent.com/pypi/simple/
 

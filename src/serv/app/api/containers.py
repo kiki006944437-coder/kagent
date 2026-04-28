@@ -57,6 +57,25 @@ async def container_stats(
         return {"code": 0, "data": None}
 
 
+@router.get("/logs")
+async def container_logs(
+    lines: int = 100,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await get_container_status(db, user.id)
+    if c is None or c.status != "running" or not c.container_id:
+        return {"code": 0, "data": {"logs": "Container not running"}}
+    try:
+        import docker
+        client = docker.from_env()
+        dk = client.containers.get(c.container_id)
+        logs = dk.logs(tail=lines, timestamps=True).decode("utf-8", errors="replace")
+        return {"code": 0, "data": {"logs": logs}}
+    except Exception as e:
+        return {"code": 0, "data": {"logs": f"Error: {e}"}}
+
+
 def _container_to_dict(c) -> dict | None:
     if c is None:
         return None

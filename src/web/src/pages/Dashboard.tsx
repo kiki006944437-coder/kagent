@@ -10,7 +10,15 @@ interface ResourceStats { cpu_percent: number; mem_percent: number; mem_usage_mb
 export default function DashboardPage() {
   const { status, loading, fetchStatus, start, stop, restart } = useContainerStore();
   const [resources, setResources] = useState<ResourceStats | null>(null);
+  const [logs, setLogs] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  async function showLogs() {
+    try {
+      const { data } = await api.get("/containers/logs");
+      setLogs(data.data?.logs || "No logs");
+    } catch { setLogs("Failed to fetch logs"); }
+  }
 
   useEffect(() => {
     fetchStatus();
@@ -82,6 +90,7 @@ export default function DashboardPage() {
                 <>
                   <Button icon={<PauseCircleOutlined />} onClick={handleStop} loading={loading}>Stop</Button>
                   <Button icon={<ReloadOutlined />} onClick={restart} loading={loading}>Restart</Button>
+                  <Button onClick={showLogs}>View Logs</Button>
                   <Button type="primary" onClick={() => navigate("/workspace")}>Open Workspace</Button>
                 </>
               )}
@@ -94,6 +103,11 @@ export default function DashboardPage() {
           </>
         )}
       </Card>
+      {logs && (
+        <Card title="Container Logs" style={{ marginTop: 16 }} extra={<Button size="small" onClick={() => setLogs(null)}>Close</Button>}>
+          <pre style={{ maxHeight: 300, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{logs}</pre>
+        </Card>
+      )}
     </Spin>
   );
 }

@@ -1,5 +1,8 @@
 FROM python:3.13-bookworm
 
+# Tencent Cloud APT mirror
+RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources
+
 # tini + tools Claude CLI commonly invokes
 RUN apt-get update && apt-get install -y \
     tini curl wget git docker.io \

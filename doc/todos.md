@@ -120,3 +120,14 @@
 | P27 | ✅ | Dashboard 容器实时资源使用（docker stats） |
 | P28 | ✅ | 对话 @文件 引用功能 |
 | P29 | ✅ | Admin 全局设置面板（SystemSetting CRUD） |
+
+---
+
+## v0.0.7
+
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| P30 | ✅ | APT 腾讯云镜像源 + Claude CLI 工具链（Dockerfile） |
+| P31 | ✅ | 容器日志查看（docker logs API + UI） |
+| P32 | ✅ | Dashboard 容器资源监控 + 日志 |
+| P33 | ✅ | Dockerfile 生产构建验证通过 |
