@@ -33,6 +33,7 @@ export default function DocumentMode() {
   const [fileContent, setFileContent] = useState("");
   const [fileLoading, setFileLoading] = useState(false);
   const [scrolledUp, setScrolledUp] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const chatContainer = useRef<HTMLDivElement>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -44,7 +45,13 @@ export default function DocumentMode() {
     loadSessions();
   }, []);
 
-  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => {
+    if (scrolledUp) {
+      setUnreadCount((c) => c + 1);
+    } else {
+      chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
 
   async function loadSessions() {
     try {
@@ -236,8 +243,10 @@ export default function DocumentMode() {
                 style={{ position: "absolute", top: 8, right: 32, opacity: 0.8, zIndex: 1 }}
                 onClick={() => chatContainer.current?.scrollTo({ top: 0, behavior: "smooth" })} />
               <Button shape="circle" icon={<DownOutlined />} size="small"
-                style={{ position: "absolute", bottom: 80, right: 32, opacity: 0.8 }}
-                onClick={() => chatEnd.current?.scrollIntoView({ behavior: "smooth" })} />
+                style={{ position: "absolute", bottom: 80, right: 32, opacity: 0.9 }}
+                onClick={() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); setUnreadCount(0); }}>
+                {unreadCount > 0 && unreadCount}
+              </Button>
             </>
           )}
         </div>
