@@ -42,6 +42,7 @@ def _container_to_dict(c) -> dict | None:
         "container_id": c.container_id,
         "port": c.port,
         "created_at": c.created_at.isoformat() if c.created_at else None,
+        "last_active": c.last_active_at.isoformat() if getattr(c, "last_active_at", None) else None,
         "working_dir": "/work",
     }
 
@@ -99,6 +100,14 @@ async def list_workers(
                     delta = datetime.now(UTC) - st
                     if delta > timedelta(0):
                         d["uptime"] = str(delta).split(".")[0]
+                # Last active from Docker label
+                last_active = dk.labels.get("k-agent-last-active", "")
+                if last_active:
+                    try:
+                        ts = datetime.fromtimestamp(int(last_active), UTC)
+                        d["last_active"] = ts.isoformat()
+                    except Exception:
+                        pass
             except Exception:
                 pass
         workers.append(d)
@@ -227,7 +236,7 @@ async def status(
 ):
     c = await _resolve_worker(db, user.id, worker_id)
     if c and c.status == "running":
-        await touch_container(user.id)
+        await touch_container(user.id, db)
     return {"code": 0, "data": _container_to_dict(c)}
 
 

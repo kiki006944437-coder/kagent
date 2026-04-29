@@ -426,15 +426,29 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
     return data
 
 
-async def touch_container(user_id: str) -> None:
-    """Update last-active timestamp on the container."""
+async def touch_container(user_id: str, db: AsyncSession | None = None) -> None:
+    """Update last-active timestamp on the container (DB + Docker label)."""
     import time
+    from datetime import datetime, UTC
 
+    # Update DB
+    if db:
+        result = await db.execute(
+            select(Container).where(Container.user_id == user_id, Container.status == "running")
+        )
+        for c in result.scalars().all():
+            c.last_active_at = datetime.now(UTC)
+        await db.commit()
+
+    # Update Docker labels (best effort)
     client = _get_docker()
     try:
         containers = client.containers.list(filters={"label": f"k-agent-user={user_id}"})
         for c in containers:
-            c.labels["k-agent-last-active"] = str(int(time.time()))
+            try:
+                c.labels["k-agent-last-active"] = str(int(time.time()))
+            except Exception:
+                pass
     except DockerException:
         pass
 
