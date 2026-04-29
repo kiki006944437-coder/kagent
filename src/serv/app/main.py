@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Stock Agent",
+    title="K-Agent",
     version="0.0.1",
     description="Multi-tenant cloud agent platform — isolated Claude Code environments per user",
     lifespan=lifespan,

@@ -22,7 +22,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setLastRefresh(new Date().toLocaleTimeString());
-    document.title = status?.status === "running" ? "● Stock Agent" : "○ Stock Agent";
+    document.title = status?.status === "running" ? "● K-Agent" : "○ K-Agent";
   }, [status?.status, status?.port]);
 
   async function showLogs() {

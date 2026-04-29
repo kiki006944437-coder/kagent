@@ -19,7 +19,7 @@
 ```bash
 # 1. Clone
 git clone git@gitee.com:lmk73444/stock_agent.git
-cd stock_agent
+cd k_agent
 
 # 2. Build dev image
 bash deploy/image/build-dev.sh

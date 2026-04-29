@@ -72,7 +72,7 @@ export default function AppLayout() {
         style={{ background: mode === "dark" ? "#001529" : "#fff" }}
       >
         <div style={{ height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: mode === "dark" ? "#fff" : "#000" }}>
-          {collapsed ? "SA" : "Stock Agent"}
+          {collapsed ? "KA" : "K-Agent"}
         </div>
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
           <Menu
@@ -85,7 +85,7 @@ export default function AppLayout() {
           />
           {!collapsed && (
             <div style={{ padding: "8px 16px", fontSize: 11, color: "#999", borderTop: "1px solid #f0f0f0", textAlign: "center" }}>
-              Stock Agent v0.0.1
+              K-Agent v0.0.1
             </div>
           )}
         </div>

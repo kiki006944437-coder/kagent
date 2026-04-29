@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
 
-USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "stock_agent-dev:latest")
+USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "k-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
 MAX_USER_CONTAINERS = int(os.environ.get("MAX_USER_CONTAINERS", "2"))
@@ -42,7 +42,7 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
     readme = work_dir / "README.md"
     if not readme.exists():
         readme.write_text(
-            "# Welcome to Stock Agent\n\n"
+            "# Welcome to K-Agent\n\n"
             "Your workspace is ready.\n\n"
             "- Files persist across restarts.\n"
             "- Q&A tab: chat with Claude.\n"
@@ -63,8 +63,8 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
                 DOCKER_SOCK: {"bind": "/var/run/docker.sock", "mode": "rw"},
             },
             labels={
-                "stock-agent-user": user_id,
-                "stock-agent-last-active": str(int(time.time())),
+                "k-agent-user": user_id,
+                "k-agent-last-active": str(int(time.time())),
             },
             ports={"8000/tcp": None},
         )
@@ -207,9 +207,9 @@ async def touch_container(user_id: str) -> None:
 
     client = _get_docker()
     try:
-        containers = client.containers.list(filters={"label": f"stock-agent-user={user_id}"})
+        containers = client.containers.list(filters={"label": f"k-agent-user={user_id}"})
         for c in containers:
-            c.labels["stock-agent-last-active"] = str(int(time.time()))
+            c.labels["k-agent-last-active"] = str(int(time.time()))
     except DockerException:
         pass
 
@@ -219,12 +219,12 @@ async def health_check_containers(db: AsyncSession) -> int:
     client = _get_docker()
     restarted = 0
     try:
-        all_containers = client.containers.list(filters={"label": "stock-agent-user"})
+        all_containers = client.containers.list(filters={"label": "k-agent-user"})
         for c in all_containers:
             if c.status == "exited" or c.status == "dead":
                 c.start()
                 restarted += 1
-                user_id = c.labels.get("stock-agent-user", "")
+                user_id = c.labels.get("k-agent-user", "")
                 result = await db.execute(select(Container).where(Container.user_id == user_id))
                 container = result.scalar_one_or_none()
                 if container:

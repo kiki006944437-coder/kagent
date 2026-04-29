@@ -23,7 +23,13 @@ http://192.168.31.101:5173/workspace/terminal ->
 
 
 http://192.168.31.101:5173/agent-config
-- 确保相关变量都正确写入， ~/.claude
+- hover 的帮助按钮中，展示 https://api-docs.deepseek.com/zh-cn/guides/agent_integrations/claude_code 配置教程
+- 确保相关变量都正确写入， ~/.claude/settings.json  key env 中
+- 当 agent type 等于 claude 时, 允许编辑 settings.json 格式，前段验证并自动格式化 json 格式后允许保存
+- 增加调试按钮，利用配置文件验证 claude -p 1+1=?
+
+
+http://192.168.31.101:5173/env
 
 
 

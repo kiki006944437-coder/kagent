@@ -1,4 +1,4 @@
-# Stock Agent — System Architecture v0.0.1
+# K-Agent — System Architecture v0.0.1
 
 ## 1. System Overview
 
@@ -110,7 +110,7 @@ Switching between modes is a tab toggle in the UI — no page reload needed.
 ## 5. Directory Structure
 
 ```
-stock_agent/
+k_agent/
 ├── CLAUDE.md
 ├── README.md
 ├── pyproject.toml
@@ -222,7 +222,7 @@ All images (base, intermediate, final) are tagged and pushed to TCR:
 
 ```bash
 # Build
-docker build -t stock-agent:latest -t ccr.ccs.tencentyun.com/kkkk-tcr/agent:latest .
+docker build -t k-agent:latest -t ccr.ccs.tencentyun.com/kkkk-tcr/agent:latest .
 
 # Archive to personal registry
 docker push ccr.ccs.tencentyun.com/kkkk-tcr/agent:latest

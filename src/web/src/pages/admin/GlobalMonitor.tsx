@@ -80,7 +80,7 @@ export default function GlobalMonitor() {
         )}
       </Card>
       <div style={{ textAlign: "center", marginTop: 16, color: "#999", fontSize: 12 }}>
-        Stock Agent v0.0.1 — 161 phases built
+        K-Agent v0.0.1 — 161 phases built
       </div>
     </Spin>
   );

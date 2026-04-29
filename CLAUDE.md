@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-- **stock_agent** — Multi-tenant web platform for isolated Claude Code container environments
+- **k_agent** — Multi-tenant web platform for isolated Claude Code container environments
 - Remote: `git@gitee.com:lmk73444/stock_agent.git` (Gitee, `master` branch)
 - Design docs: `doc/v0.0.1/`
 - Blocking issues: `doc/block.md`

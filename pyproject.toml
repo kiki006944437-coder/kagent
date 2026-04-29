@@ -1,5 +1,5 @@
 [project]
-name = "stock-agent"
+name = "k-agent"
 version = "0.0.1"
 description = "Multi-tenant web platform for isolated Claude Code container environments"
 requires-python = ">=3.13"

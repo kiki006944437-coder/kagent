@@ -52,7 +52,7 @@ class DockerMultiplexParser:
 
         return bytes(out)
 
-BASHRC_CONTENT = r"""# STOCK_AGENT_PS1
+BASHRC_CONTENT = r"""# K_AGENT_PS1
 export SHELL=/bin/bash
 export TERM=xterm-256color
 
@@ -99,10 +99,10 @@ def _ensure_bashrc(client, container_id: str) -> None:
     We create both so the prompt works regardless of invocation.
     """
     script = (
-        'if [ ! -f /work/.bashrc ] || ! grep -q STOCK_AGENT_PS1 /work/.bashrc 2>/dev/null; then '
+        'if [ ! -f /work/.bashrc ] || ! grep -q K_AGENT_PS1 /work/.bashrc 2>/dev/null; then '
         'printf "%s" "$1" > /work/.bashrc; fi; '
-        'if [ ! -f /work/.bash_profile ] || ! grep -q STOCK_AGENT_PS1 /work/.bash_profile 2>/dev/null; then '
-        'printf "%s\n" "# STOCK_AGENT_PS1" "[ -f ~/.bashrc ] && . ~/.bashrc" > /work/.bash_profile; fi'
+        'if [ ! -f /work/.bash_profile ] || ! grep -q K_AGENT_PS1 /work/.bash_profile 2>/dev/null; then '
+        'printf "%s\n" "# K_AGENT_PS1" "[ -f ~/.bashrc ] && . ~/.bashrc" > /work/.bash_profile; fi'
     )
     try:
         exec_id = client.api.exec_create(container_id, [
