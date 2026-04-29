@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -103,6 +103,18 @@ export default function WorkerListPage() {
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
   }
 
+  async function handleExport(worker: Worker) {
+    try {
+      const { data } = await api.get(`/containers/workers/${worker.id}/export`);
+      const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `worker-${worker.name}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      message.success("Config exported");
+    } catch { message.error("Export failed"); }
+  }
+
   async function handleDelete(worker: Worker) {
     try {
       await api.delete(`/containers/workers/${worker.id}`);
@@ -159,6 +171,8 @@ export default function WorkerListPage() {
                 )}
                 <Button size="small" icon={<CopyOutlined />}
                   onClick={() => handleClone(record)} title="Clone worker config" />
+                <Button size="small" icon={<DownloadOutlined />}
+                  onClick={() => handleExport(record)} title="Export config as JSON" />
                 <Popconfirm title="Delete?" onConfirm={() => handleDelete(record)}>
                   <Button size="small" danger icon={<DeleteOutlined />} />
                 </Popconfirm>

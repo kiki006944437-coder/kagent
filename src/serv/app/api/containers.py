@@ -123,6 +123,28 @@ class CreateWorkerRequest(BaseModel):
     repo_ids: list[str] | None = None
 
 
+@router.get("/workers/{worker_id}/export")
+async def export_worker_config(
+    worker_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Export a worker's configuration as a JSON template for sharing."""
+    c = await get_container_by_id(db, worker_id)
+    if c is None or c.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    return {
+        "code": 0,
+        "data": {
+            "template": {
+                "name": c.name,
+                "version": "0.3.0",
+                "exported_at": c.created_at.isoformat() if c.created_at else None,
+            },
+        },
+    }
+
+
 @router.post("/workers")
 async def create_worker(
     req: CreateWorkerRequest,
