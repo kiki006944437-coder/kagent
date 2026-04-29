@@ -175,7 +175,12 @@ export default function WorkerListPage() {
           { title: "Name", dataIndex: "name", key: "name",
             render: (n: string, r: Worker) => (
               <div>
-                <div>{n}</div>
+                <Space size={4}>
+                  {n}
+                  {r.created_at && (Date.now() - new Date(r.created_at).getTime()) < 3600000 && (
+                    <Tag color="blue" style={{ fontSize: 10, lineHeight: "16px", padding: "0 4px" }}>NEW</Tag>
+                  )}
+                </Space>
                 {r.description && <div style={{ fontSize: 10, color: "#999" }}>{r.description}</div>}
               </div>
             )},
