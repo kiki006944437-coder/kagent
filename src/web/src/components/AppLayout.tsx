@@ -23,6 +23,7 @@ import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
 import { useTranslation } from "../i18n";
+import HelpModal from "./HelpModal";
 
 const { Sider, Header, Content } = Layout;
 
@@ -36,6 +37,7 @@ export default function AppLayout() {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [runningWorkers, setRunningWorkers] = useState(0);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
   // set a data attr on the root and let the theme store handle it
@@ -52,6 +54,18 @@ export default function AppLayout() {
   }, []);
 
   useEffect(() => { fetchUser(); }, []);
+
+  // Keyboard shortcut: ? to open help
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement)?.closest("input, textarea, [contenteditable]")) {
+        e.preventDefault();
+        setHelpOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   // Poll running worker count for sidebar badge
   useEffect(() => {
@@ -153,6 +167,7 @@ export default function AppLayout() {
                 localStorage.setItem("viewAsAdmin", String(next));
               }}>{viewAsAdmin ? t("admin") : t("user")}</Button>
             )}
+            <Button type="text" onClick={() => setHelpOpen(true)} title="Help (?)">?</Button>
             <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} />
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>{t("logout")}</Button>
           </Space>
@@ -162,6 +177,7 @@ export default function AppLayout() {
           <Outlet />
         </Content>
       </Layout>
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </Layout>
   );
 }
