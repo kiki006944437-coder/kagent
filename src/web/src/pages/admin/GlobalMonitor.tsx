@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card, Row, Col, Statistic, Spin, Button, Space, message, Table, Tag, Select } from "antd";
-import { CloudServerOutlined, UserOutlined, ContainerOutlined, ThunderboltOutlined, HeartOutlined } from "@ant-design/icons";
+import { CloudServerOutlined, UserOutlined, ContainerOutlined, ThunderboltOutlined, HeartOutlined, ApiOutlined } from "@ant-design/icons";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import api from "../../api/client";
 
@@ -23,18 +23,21 @@ export default function GlobalMonitor() {
   const [loading, setLoading] = useState(false);
   const [refreshed, setRefreshed] = useState("");
   const [days, setDays] = useState(7);
+  const [requestCount, setRequestCount] = useState(0);
 
   useEffect(() => { fetchData(); }, [days]);
 
   async function fetchData() {
     setLoading(true);
     try {
-      const [mRes, uRes] = await Promise.all([
+      const [mRes, uRes, hRes] = await Promise.all([
         api.get("/admin/monitoring", { params: { days } }),
         api.get("/admin/user-stats"),
+        api.get("/health"),
       ]);
       setData(mRes.data);
       setUserStats(uRes.data.data?.users || []);
+      setRequestCount(hRes.data?.requests || 0);
       setRefreshed(new Date().toLocaleTimeString());
     } catch { /* admin only */ }
     finally { setLoading(false); }
@@ -73,6 +76,9 @@ export default function GlobalMonitor() {
         <Col span={6}><Card><Statistic title="Workers" value={totalWorkers} prefix={<CloudServerOutlined />} valueStyle={{ color: "#3f8600" }} /></Card></Col>
         <Col span={6}><Card><Statistic title="Storage" value={fmtStorage(totalStorage)} prefix={<ContainerOutlined />} /></Card></Col>
         <Col span={6}><Card><Statistic title="Tokens" value={fmtTokens(totalTokens)} prefix={<ThunderboltOutlined />} /></Card></Col>
+      </Row>
+      <Row gutter={16} style={{ marginBottom: 16 }}>
+        <Col span={6}><Card><Statistic title="API Requests" value={requestCount} prefix={<ApiOutlined />} /></Card></Col>
       </Row>
 
       <Card title="Global Token Usage" style={{ marginBottom: 16 }}>
