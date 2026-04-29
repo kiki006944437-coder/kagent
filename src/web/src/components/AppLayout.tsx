@@ -77,8 +77,9 @@ export default function AppLayout() {
       "/admin/containers": "Admin · Containers",
       "/admin/settings": "Admin · Settings",
     };
-    const title = titles[location.pathname] || "K-Agent";
-    document.title = `${title} — K-Agent`;
+    const base = titles[location.pathname] || "K-Agent";
+    const count = runningWorkers > 0 ? ` (${runningWorkers})` : "";
+    document.title = `${base}${count} — K-Agent`;
   }, [location.pathname]);
 
   // Keyboard shortcut: ? to open help
