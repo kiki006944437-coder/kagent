@@ -35,13 +35,11 @@ export default function QAMode() {
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   async function handleRetry() {
-    // Re-send last user message
     const userMsgs = messages.filter((m) => m.role === "user");
     if (userMsgs.length === 0) return;
     const lastUser = userMsgs[userMsgs.length - 1];
-    setMessages((m) => m.slice(0, -1)); // remove last assistant response
-    setInput(lastUser.content);
-    handleSend();
+    setMessages((m) => m.slice(0, -1));
+    doSend(lastUser.content);
   }
 
   function handleStop() {
@@ -50,11 +48,17 @@ export default function QAMode() {
   }
 
   async function handleSend() {
-    if (!input.trim()) return;
-    const msg: ChatMessage = { role: "user", content: input, timestamp: Date.now() };
+    const text = input.trim();
+    if (!text) return;
+    setInput("");
+    doSend(text);
+  }
+
+  async function doSend(prompt: string) {
+    if (!prompt.trim()) return;
+    const msg: ChatMessage = { role: "user", content: prompt, timestamp: Date.now() };
     const assistantMsg: ChatMessage = { role: "assistant", content: "", timestamp: Date.now() };
     setMessages((m) => [...m, msg, assistantMsg]);
-    setInput("");
     setSending(true);
     setTimeout(() => inputRef.current?.focus(), 100);
     const controller = new AbortController();
@@ -64,7 +68,7 @@ export default function QAMode() {
       const response = await fetch("/api/conversation/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ prompt: msg.content }),
+        body: JSON.stringify({ prompt }),
         signal: controller.signal,
       });
       const reader = response.body?.getReader();
@@ -95,16 +99,16 @@ export default function QAMode() {
       }
     } catch {
       try {
-        const { data } = await api.post("/conversation/send", { prompt: msg.content });
-        setMessages((m) => m.map((msg, i) =>
-          i === m.length - 1 ? { ...msg, content: data.data.response } : msg
+        const { data } = await api.post("/conversation/send", { prompt });
+        setMessages((m) => m.map((msg2, i) =>
+          i === m.length - 1 ? { ...msg2, content: data.data.response } : msg2
         ));
       } catch {
         const key = `retry-${Date.now()}`;
         notification.error({
           message: "Send failed",
           description: "Is the container running?",
-          btn: <Button size="small" onClick={() => { notification.destroy(key); handleSend(); }}>Retry</Button>,
+          btn: <Button size="small" onClick={() => { notification.destroy(key); doSend(prompt); }}>Retry</Button>,
           key,
           duration: 0,
         });
