@@ -165,8 +165,8 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   };
 
   return (
-    <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#252526", borderBottom: "1px solid #333" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#252526", borderBottom: "1px solid #333", flexShrink: 0 }}>
         <Space size={4} style={{ margin: "4px 8px" }}>
           {statusTag[status]}
           {status === "disconnected" && (
@@ -205,8 +205,9 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
         ref={termRef}
         style={{
           width: "100%",
-          height: fullscreen ? "calc(100vh - 50px)" : "calc(100vh - 200px)",
+          height: fullscreen ? "calc(100vh - 50px)" : "100%",
           background: "#1e1e1e",
+          flex: 1,
         }}
       />
     </div>

@@ -114,14 +114,14 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div>
-      <Breadcrumb style={{ padding: "4px 16px", fontSize: 12, borderBottom: "1px solid #f0f0f0" }}
+    <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 110px)" }}>
+      <Breadcrumb style={{ padding: "4px 16px", fontSize: 12, borderBottom: "1px solid #f0f0f0", flexShrink: 0 }}
         items={[
           { title: <a href="/"><HomeOutlined /></a> },
           { title: <a href="/workers">Workers</a> },
           { title: worker.name },
         ]} />
-      <div style={{ padding: "2px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center" }}>
+      <div style={{ padding: "2px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center", flexShrink: 0 }}>
         {worker.port && <span>Port: {worker.port}</span>}
         <span>Dir: /work</span>
         <span style={{ marginLeft: "auto", color: "#bbb" }}>Ctrl+1/2/3 switch tabs</span>
@@ -133,6 +133,7 @@ export default function WorkspacePage() {
           const base = workerId ? `/workers/${workerId}/workspace` : "/workspace";
           navigate(`${base}/${tabToRoute(key)}`, { replace: true });
         }}
+        style={{ flex: 1, display: "flex", flexDirection: "column" }}
         items={[
           { key: "qa", label: <span><CommentOutlined /> Q&A</span>, children: <QAMode workerId={worker.id} /> },
           { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode workerId={worker.id} /> },
