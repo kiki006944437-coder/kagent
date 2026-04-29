@@ -24,6 +24,7 @@ import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
 import { useTranslation } from "../i18n";
 import HelpModal from "./HelpModal";
+import WelcomeModal from "./WelcomeModal";
 
 const { Sider, Header, Content } = Layout;
 
@@ -39,6 +40,7 @@ export default function AppLayout() {
   const [workerList, setWorkerList] = useState<{ id: string; name: string; status: string }[]>([]);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(!localStorage.getItem("welcomeDismissed"));
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
   // set a data attr on the root and let the theme store handle it
@@ -218,6 +220,10 @@ export default function AppLayout() {
         </Content>
       </Layout>
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <WelcomeModal open={welcomeOpen} onClose={() => {
+        setWelcomeOpen(false);
+        localStorage.setItem("welcomeDismissed", "1");
+      }} />
     </Layout>
   );
 }
