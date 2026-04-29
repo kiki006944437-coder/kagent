@@ -23,24 +23,28 @@ export default function WorkerListPage() {
   const [configs, setConfigs] = useState<AgentConfig[]>([]);
   const [envGroups, setEnvGroups] = useState<EnvGroup[]>([]);
   const [skillGroups, setSkillGroups] = useState<{name:string; skill_ids?:string[]; description?:string|null}[]>([]);
+  const [repos, setRepos] = useState<{id:string; name:string; url:string; status:string}[]>([]);
   const [selectedConfig, setSelectedConfig] = useState("default");
   const [selectedEnv, setSelectedEnv] = useState("default");
   const [selectedSkills, setSelectedSkills] = useState("default");
+  const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
   const navigate = useNavigate();
 
   async function fetchAll() {
     setLoading(true);
     try {
-      const [wRes, cRes, eRes, sRes] = await Promise.all([
+      const [wRes, cRes, eRes, sRes, rRes] = await Promise.all([
         api.get("/containers/workers"),
         api.get("/users/me/agent-configs"),
         api.get("/env/groups"),
         api.get("/skills/groups"),
+        api.get("/repo/list"),
       ]);
       setWorkers(wRes.data.data?.workers || []);
       setConfigs(cRes.data.data?.configs || []);
       setEnvGroups(eRes.data.data?.groups || []);
       setSkillGroups(sRes.data.data?.groups || []);
+      setRepos(rRes.data.data?.repos || []);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   }
@@ -53,6 +57,8 @@ export default function WorkerListPage() {
         name: newName,
         agent_config_id: selectedConfig,
         env_group: selectedEnv,
+        skill_group: selectedSkills,
+        repo_ids: selectedRepos,
       });
       message.success("Worker created");
       setOpen(false);
@@ -150,8 +156,16 @@ export default function WorkerListPage() {
             <Select value={selectedSkills} onChange={setSelectedSkills} style={{ width: "100%" }}
               options={skillGroups.map((g) => ({ value: g.name, label: `${g.name} (${g.skill_ids?.length || 0} skills)` }))} />
           </div>
+          <div>
+            <label>Repos (clone to /work/&lt;repo&gt;)</label>
+            <Select mode="multiple" value={selectedRepos} onChange={setSelectedRepos} style={{ width: "100%" }}
+              placeholder="None"
+              options={repos.filter(r => r.status === "ok" || r.status === "readonly").map((r) => ({
+                value: r.id, label: `${r.name} (${r.status})`,
+              }))} />
+          </div>
           <div style={{ fontSize: 11, color: "#999" }}>
-            Each worker is an isolated container. Config, env, and skills are injected at startup.
+            Each worker is an isolated container. Config, env, skills are injected at startup. Repos are cloned to /work/.
           </div>
         </Space>
       </Modal>
