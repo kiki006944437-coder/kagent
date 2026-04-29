@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Table, Tag, Space, Modal, Input, message, Popconfirm, Tooltip } from "antd";
+import { Button, Table, Tag, Space, Modal, Input, message, Popconfirm, Tooltip } from "antd";
 import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
