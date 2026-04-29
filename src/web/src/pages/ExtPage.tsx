@@ -17,18 +17,20 @@ export default function ExtPage() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<string | undefined>(undefined);
   const [importing, setImporting] = useState<string | null>(null);
+  const [myMode, setMyMode] = useState(false);
   const navigate = useNavigate();
 
   async function fetchItems() {
     setLoading(true);
     try {
-      const { data } = await api.get("/ext/list", { params: tab ? { item_type: tab } : {} });
+      const url = myMode ? "/ext/my" : "/ext/list";
+      const { data } = await api.get(url, { params: tab ? { item_type: tab } : {} });
       setItems(data.data?.items || []);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   }
 
-  useEffect(() => { fetchItems(); }, [tab]);
+  useEffect(() => { fetchItems(); }, [tab, myMode]);
 
   async function handleImport(pub: Published) {
     setImporting(pub.id);
@@ -40,14 +42,27 @@ export default function ExtPage() {
     } finally { setImporting(null); }
   }
 
+  async function handleUnpublish(pub: Published) {
+    try {
+      await api.delete(`/ext/publish/${pub.id}`);
+      message.success("Unpublished");
+      fetchItems();
+    } catch { message.error("Failed"); }
+  }
+
   return (
     <div>
       <Card size="small" style={{ marginBottom: 16 }}>
         <Space style={{ width: "100%", justifyContent: "space-between" }}>
           <span style={{ fontWeight: 600 }}>
-            <CloudUploadOutlined /> Community Extensions
+            <CloudUploadOutlined /> {myMode ? "My Publications" : "Community Extensions"}
           </span>
-          <Button icon={<ReloadOutlined />} onClick={fetchItems}>Refresh</Button>
+          <Space>
+            <Button size="small" onClick={() => setMyMode(!myMode)}>
+              {myMode ? "Browse All" : "My Publications"}
+            </Button>
+            <Button icon={<ReloadOutlined />} onClick={fetchItems}>Refresh</Button>
+          </Space>
         </Space>
         <div style={{ fontSize: 11, color: "#999", marginTop: 4 }}>
           Browse and import skills, agent configs, and env groups shared by other users.
@@ -74,13 +89,19 @@ export default function ExtPage() {
           { title: "Published", dataIndex: "created_at", key: "created",
             render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
           {
-            title: "", key: "import",
+            title: "", key: "actions",
             render: (_: unknown, record: Published) => (
-              <Button size="small" icon={<ImportOutlined />}
-                loading={importing === record.id}
-                onClick={() => handleImport(record)}>
-                Import
-              </Button>
+              myMode ? (
+                <Button size="small" danger onClick={() => handleUnpublish(record)}>
+                  Unpublish
+                </Button>
+              ) : (
+                <Button size="small" icon={<ImportOutlined />}
+                  loading={importing === record.id}
+                  onClick={() => handleImport(record)}>
+                  Import
+                </Button>
+              )
             ),
           },
         ]}

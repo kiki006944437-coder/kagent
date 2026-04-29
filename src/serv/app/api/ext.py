@@ -211,6 +211,28 @@ async def import_item(
     raise HTTPException(status_code=400, detail="Unknown item type")
 
 
+@router.get("/my")
+async def my_publications(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List the current user's published items."""
+    result = await db.execute(
+        select(PublishedItem).where(PublishedItem.user_id == user.id).order_by(PublishedItem.created_at.desc())
+    )
+    items = result.scalars().all()
+    return {
+        "code": 0,
+        "data": {
+            "items": [{
+                "id": i.id, "username": i.username, "item_type": i.item_type,
+                "name": i.name, "title": i.title, "description": i.description,
+                "created_at": i.created_at.isoformat() if i.created_at else None,
+            } for i in items],
+        },
+    }
+
+
 @router.delete("/publish/{item_id}")
 async def unpublish(
     item_id: str,
