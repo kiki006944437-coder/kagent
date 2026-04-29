@@ -6,7 +6,7 @@
 
 ## 平台状态
 
-28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 490 phases | 182 commits
+28 tests | lint | mypy | TSC | API:8000 | Web:5173 | 500 phases | 183 commits
 
 Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
@@ -14,7 +14,7 @@ Auth | Container | QA(streaming) | Dev | Terminal | Admin | Infra
 
 | Range | Status |
 |-------|--------|
-| P1-P490 | ✅ |
+| P1-P500 | ✅ |
 
 ### P401-P428 精选功能
 
