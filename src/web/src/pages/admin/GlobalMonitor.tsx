@@ -93,6 +93,7 @@ export default function GlobalMonitor() {
               <Tooltip labelFormatter={(t: string) => t.slice(0, 10)} />
               <Legend />
               <Line type="monotone" dataKey="total_tokens" stroke="#1677ff" name="Tokens" dot={false} />
+              <Line type="monotone" dataKey="user_count" stroke="#52c41a" name="Users" dot={false} />
             </LineChart>
           </ResponsiveContainer>
         )}
