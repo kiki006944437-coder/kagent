@@ -139,7 +139,16 @@ export default function WorkerListPage() {
                   <Popconfirm title="Stop?" onConfirm={() => handleStop(record)}>
                     <Button size="small" icon={<PauseCircleOutlined />} />
                   </Popconfirm>
-                </>) : (
+                </>) : record.status === "error" ? (
+                  <Popconfirm title="Delete and recreate this worker?" onConfirm={async () => {
+                    await handleDelete(record);
+                    await api.post("/containers/workers", { name: record.name });
+                    message.success("Worker recreated");
+                    fetchAll();
+                  }}>
+                    <Button size="small" icon={<ReloadOutlined />} danger>Recover</Button>
+                  </Popconfirm>
+                ) : (
                   <Button size="small" icon={<PlayCircleOutlined />}
                     onClick={() => handleStart(record)}>Start</Button>
                 )}
