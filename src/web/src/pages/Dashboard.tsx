@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState("");
   const [health, setHealth] = useState<{ db: string; version: string; api_latency_ms: number } | null>(null);
+  const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
   const navigate = useNavigate();
 
   async function checkHealth() {
@@ -30,6 +31,16 @@ export default function DashboardPage() {
       const { data } = await api.get("/health");
       setHealth({ ...data, api_latency_ms: Date.now() - start });
     } catch { setHealth(null); }
+  }
+
+  async function fetchMyTokens() {
+    try {
+      const { data } = await api.get("/stats/tokens/summary");
+      setMyTokens({
+        today: data.data?.today?.total || 0,
+        total: data.data?.all_time?.total || 0,
+      });
+    } catch { /* ignore */ }
   }
 
   async function fetchWorkers() {
@@ -48,8 +59,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    checkHealth();
-    fetchWorkers();
+    checkHealth(); fetchWorkers(); fetchMyTokens();
     const interval = setInterval(() => { checkHealth(); fetchWorkers(); }, 15000);
     return () => clearInterval(interval);
   }, []);
@@ -94,6 +104,12 @@ export default function DashboardPage() {
           <Tag color={runningCount > 0 ? "green" : "default"}>
             {runningCount} worker{runningCount !== 1 ? "s" : ""} running
           </Tag>
+          {myTokens.today > 0 && (
+            <Tag color="purple">
+              Tokens: {myTokens.today >= 1000 ? `${(myTokens.today / 1000).toFixed(1)}K` : myTokens.today} today
+              {myTokens.total > myTokens.today && ` / ${myTokens.total >= 1000000 ? `${(myTokens.total / 1000000).toFixed(1)}M` : myTokens.total >= 1000 ? `${(myTokens.total / 1000).toFixed(1)}K` : myTokens.total} total`}
+            </Tag>
+          )}
         </div>
       )}
       <Card
