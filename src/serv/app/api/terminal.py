@@ -1,5 +1,7 @@
 import asyncio
+import json
 import logging
+import struct
 
 import docker
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -12,6 +14,103 @@ from ..services.container_service import get_container_status
 
 logger = logging.getLogger("terminal")
 router = APIRouter()
+
+
+class DockerMultiplexParser:
+    """Parses Docker's multiplex protocol: 8-byte header + payload frames.
+
+    Header: [stream:1][:3][size:4 big-endian] — payload follows.
+    This is used even with TTY sessions in exec mode.
+    """
+
+    def __init__(self):
+        self._buf = bytearray()
+        self._header_size = 8
+
+    def feed(self, data: bytes) -> bytes:
+        """Feed raw data, return stripped payload bytes."""
+        self._buf.extend(data)
+        out = bytearray()
+
+        while len(self._buf) >= self._header_size:
+            stream_type = self._buf[0]
+            if stream_type not in (0, 1, 2):
+                # Not a valid header — skip the byte and continue
+                out.append(self._buf.pop(0))
+                continue
+
+            size = struct.unpack(">I", self._buf[4:8])[0]
+            total = self._header_size + size
+
+            if len(self._buf) < total:
+                break  # Need more data
+
+            # Skip header, emit payload
+            payload = self._buf[self._header_size:total]
+            out.extend(payload)
+            del self._buf[:total]
+
+        return bytes(out)
+
+BASHRC_CONTENT = r"""# STOCK_AGENT_PS1
+export SHELL=/bin/bash
+export TERM=xterm-256color
+
+# Source system bashrc
+[ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+
+# Colored prompt
+force_color_prompt=yes
+if [ -n "$force_color_prompt" ] && [ -x /usr/bin/tput ] && tput setaf 1 >/dev/null 2>&1; then
+    color_prompt=yes
+fi
+if [ "$color_prompt" = yes ]; then
+    PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+else
+    PS1='\u@\h:\w\$ '
+fi
+unset color_prompt force_color_prompt
+
+# Terminal title
+case "$TERM" in
+xterm*|rxvt*)
+    PS1="\[\e]0;\u@\h: \w\a\]$PS1"
+    ;;
+esac
+
+# Aliases
+alias ls='ls --color=auto' 2>/dev/null
+alias ll='ls -l' 2>/dev/null
+alias la='ls -A' 2>/dev/null
+alias grep='grep --color=auto' 2>/dev/null
+
+# History
+HISTSIZE=5000
+HISTFILESIZE=10000
+HISTCONTROL=ignoreboth
+shopt -s histappend 2>/dev/null
+"""
+
+
+def _ensure_bashrc(client, container_id: str) -> None:
+    """Create /work/.bashrc and /work/.bash_profile so PS1 always renders.
+
+    bash -l (login) reads ~/.bash_profile; bash -i (non-login) reads ~/.bashrc.
+    We create both so the prompt works regardless of invocation.
+    """
+    script = (
+        'if [ ! -f /work/.bashrc ] || ! grep -q STOCK_AGENT_PS1 /work/.bashrc 2>/dev/null; then '
+        'printf "%s" "$1" > /work/.bashrc; fi; '
+        'if [ ! -f /work/.bash_profile ] || ! grep -q STOCK_AGENT_PS1 /work/.bash_profile 2>/dev/null; then '
+        'printf "%s\n" "# STOCK_AGENT_PS1" "[ -f ~/.bashrc ] && . ~/.bashrc" > /work/.bash_profile; fi'
+    )
+    try:
+        exec_id = client.api.exec_create(container_id, [
+            "/bin/sh", "-c", script, "sh", BASHRC_CONTENT,
+        ], workdir="/work")["Id"]
+        client.api.exec_start(exec_id)
+    except Exception:
+        logger.warning("Failed to ensure bashrc in /work", exc_info=True)
 
 
 @router.websocket("/ws/terminal")
@@ -41,80 +140,123 @@ async def terminal_ws(ws: WebSocket):
             return
 
     await ws.accept()
-    logger.info(f"Terminal WS accepted for user {user.id}")
+    logger.info(f"Terminal WS connected for user={user.id} container={container.container_id[:12]}")
 
     client = docker.from_env()
-    cmd = "tmux new-session -A -s main 2>/dev/null || /bin/bash -i"
-    exec_id = client.api.exec_create(
-        container.container_id,
-        cmd,
-        stdin=True,
-        tty=True,
-        environment={"TERM": "xterm-256color", "HOME": "/work"},
-    )["Id"]
+
+    # Ensure .bashrc with PS1 exists in /work
+    _ensure_bashrc(client, container.container_id)
+
+    # Prefer tmux for session persistence (survives disconnect/reconnect).
+    # Fall back to plain bash if tmux is not available in the container.
+    session_name = "main"
+    try:
+        exec_id = client.api.exec_create(
+            container.container_id,
+            ["/usr/bin/tmux", "new-session", "-A", "-s", session_name],
+            stdin=True,
+            tty=True,
+            workdir="/work",
+            environment={
+                "TERM": "xterm-256color",
+                "HOME": "/work",
+                "SHELL": "/bin/bash",
+            },
+        )["Id"]
+        use_tmux = True
+        logger.info(f"Using tmux session '{session_name}' for user={user.id}")
+    except Exception:
+        exec_id = client.api.exec_create(
+            container.container_id,
+            ["/bin/bash", "-i"],
+            stdin=True,
+            tty=True,
+            workdir="/work",
+            environment={
+                "TERM": "xterm-256color",
+                "HOME": "/work",
+                "SHELL": "/bin/bash",
+            },
+        )["Id"]
+        use_tmux = False
+        logger.info(f"Using plain bash for user={user.id} (tmux not available)")
 
     sock = client.api.exec_start(exec_id, socket=True)
-    raw = sock._sock
+    # Docker multiplexes even TTY exec output: [stream:1][:3][size:4] + payload.
+    # Use a proper parser to strip the 8-byte headers.
+    raw_sock = sock._sock if hasattr(sock, "_sock") else sock
+    raw_sock.setblocking(False)
+    demux = DockerMultiplexParser()
+
     loop = asyncio.get_event_loop()
+    stop = False
 
-    async def bridge():
-        """Bridge docker socket <-> WebSocket with non-blocking I/O."""
-        stop = False
-
-        async def docker_to_ws():
-            nonlocal stop
-            while not stop:
-                try:
-                    data = await loop.sock_recv(raw, 4096)
-                    if data:
-                        # Strip Docker stream headers: 8 bytes (type+reserved+size)
-                        clean = bytearray()
-                        i = 0
-                        while i < len(data):
-                            if data[i] in (1, 2) and i + 8 <= len(data):
-                                i += 8  # skip stream header
-                            else:
-                                clean.append(data[i])
-                                i += 1
-                        if clean:
-                            await ws.send_bytes(bytes(clean))
-                    else:
-                        logger.info("Docker socket closed")
-                        stop = True
-                        break
-                except BlockingIOError:
-                    await asyncio.sleep(0.05)
-                except Exception as e:
-                    logger.warning(f"docker->ws error: {e}")
+    async def docker_to_ws():
+        nonlocal stop
+        while not stop:
+            try:
+                data = await loop.sock_recv(raw_sock, 65536)
+                if data:
+                    clean = demux.feed(data)
+                    if clean:
+                        await ws.send_bytes(clean)
+                else:
+                    logger.info("Docker PTY socket closed (EOF)")
                     stop = True
                     break
-
-        async def ws_to_docker():
-            nonlocal stop
-            try:
-                while not stop:
-                    try:
-                        data = await asyncio.wait_for(ws.receive_bytes(), timeout=0.1)
-                        await loop.sock_sendall(raw, data)
-                    except TimeoutError:
-                        continue
-                    except WebSocketDisconnect:
-                        logger.info("WebSocket disconnected")
-                        break
+            except BlockingIOError:
+                await asyncio.sleep(0.02)
+            except TimeoutError:
+                continue
             except Exception as e:
-                logger.warning(f"ws->docker error: {e}")
-            finally:
+                logger.warning(f"docker->ws: {e}")
                 stop = True
+                break
 
-        await asyncio.gather(docker_to_ws(), ws_to_docker())
+    async def ws_to_docker():
+        nonlocal stop
+        try:
+            while not stop:
+                try:
+                    msg = await asyncio.wait_for(ws.receive_text(), timeout=0.1)
+                except TimeoutError:
+                    continue
+                except WebSocketDisconnect:
+                    logger.info("WS disconnected by client")
+                    break
+
+                # Try resize message, otherwise treat as terminal input
+                try:
+                    obj = json.loads(msg)
+                    if obj.get("type") == "resize":
+                        rows = obj.get("rows")
+                        cols = obj.get("cols")
+                        if rows and cols:
+                            try:
+                                client.api.exec_resize(exec_id, height=rows, width=cols)
+                            except Exception:
+                                pass
+                        continue
+                except (json.JSONDecodeError, TypeError):
+                    pass
+
+                await loop.sock_sendall(raw_sock, msg.encode())
+        except Exception as e:
+            logger.warning(f"ws->docker: {e}")
+        finally:
+            stop = True
 
     try:
-        await asyncio.wait_for(bridge(), timeout=3600)
+        await asyncio.wait_for(
+            asyncio.gather(docker_to_ws(), ws_to_docker()),
+            timeout=86400,
+        )
     except TimeoutError:
         pass
     except Exception as e:
         logger.error(f"Terminal bridge error: {e}")
     finally:
+        logger.info(f"Terminal session ended for user={user.id}")
         try:
             sock.close()
         except Exception:

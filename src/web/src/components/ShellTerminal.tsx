@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
-import { Tag, Button, Space } from "antd";
+import { Tag, Button, Space, Tooltip } from "antd";
 import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
 export default function ShellTerminal() {
   const termRef = useRef<HTMLDivElement>(null);
-  const wsRef = useRef<WebSocket | null>(null);
   const term = useRef<Terminal | null>(null);
+  const fitAddon = useRef<FitAddon | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [key, setKey] = useState(0);
   const [fontSize, setFontSize] = useState(() => {
@@ -21,78 +23,130 @@ export default function ShellTerminal() {
     localStorage.setItem("termFontSize", String(s));
   };
 
-  const doReconnect = useCallback(() => setKey((k) => k + 1), []);
+  const doReconnect = useCallback(() => {
+    setKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     let retries = 0;
     const maxRetries = 3;
+    let disposed = false;
 
     if (!termRef.current) return;
 
     const t = new Terminal({
       cursorBlink: true,
+      cursorStyle: "bar",
       fontSize,
       fontFamily: "Menlo, Monaco, 'Courier New', monospace",
-      theme: { background: "#1e1e1e", foreground: "#d4d4d4" },
+      theme: {
+        background: "#1e1e1e",
+        foreground: "#d4d4d4",
+        cursor: "#d4d4d4",
+        selectionBackground: "#264f78",
+        black: "#000000",
+        red: "#cd3131",
+        green: "#0dbc79",
+        yellow: "#e5e510",
+        blue: "#2472c8",
+        magenta: "#bc3fbc",
+        cyan: "#11a8cd",
+        white: "#e5e5e5",
+        brightBlack: "#666666",
+        brightRed: "#f14c4c",
+        brightGreen: "#23d18b",
+        brightYellow: "#f5f543",
+        brightBlue: "#3b8eea",
+        brightMagenta: "#d670d6",
+        brightCyan: "#29b8db",
+        brightWhite: "#ffffff",
+      },
+      allowProposedApi: true,
+      scrollback: 5000,
+      tabStopWidth: 4,
     });
     term.current = t;
 
-    const fitAddon = new FitAddon();
-    t.loadAddon(fitAddon);
+    const fit = new FitAddon();
+    fitAddon.current = fit;
+    t.loadAddon(fit);
+
+    const webLinks = new WebLinksAddon();
+    t.loadAddon(webLinks);
+
     t.open(termRef.current);
-    fitAddon.fit();
+    fit.fit();
 
     const protocol = location.protocol === "https:" ? "wss" : "ws";
     const token = getToken();
-    const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}`);
+    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}`;
+    const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
+    // Use binary for better performance with PTY data
+    ws.binaryType = "arraybuffer";
 
     ws.onopen = () => {
+      if (disposed) return;
       setStatus("connected");
-      t.writeln(`\x1b[32m● Connected ${new Date().toLocaleTimeString()}\x1b[0m`);
+      retries = 0;
     };
 
     ws.onmessage = (ev) => {
-      if (ev.data instanceof Blob) {
-        ev.data.arrayBuffer().then((buf) => t.write(new Uint8Array(buf)));
-      } else {
+      if (disposed) return;
+      if (ev.data instanceof ArrayBuffer) {
+        t.write(new Uint8Array(ev.data));
+      } else if (typeof ev.data === "string") {
         t.write(ev.data);
       }
     };
 
     ws.onclose = () => {
+      if (disposed) return;
       setStatus("disconnected");
-      t.writeln(`\x1b[31m○ Disconnected ${new Date().toLocaleTimeString()}\x1b[0m`);
     };
 
     ws.onerror = () => {
+      if (disposed) return;
       setStatus("disconnected");
       if (retries < maxRetries) {
         retries++;
-        t.write(`\r\n\x1b[33mReconnecting (${retries}/${maxRetries})...\x1b[0m\r\n`);
-        setTimeout(doReconnect, 2000 * retries);
-      } else {
-        t.write("\r\n\x1b[31mConnection failed after 3 retries.\x1b[0m\r\n");
+        setTimeout(() => {
+          if (!disposed) doReconnect();
+        }, 1500 * retries);
       }
     };
 
+    // Forward keystrokes to the PTY
     t.onData((data: string) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
     });
 
+    // Resize the PTY when the terminal is resized
     t.onResize((size: { cols: number; rows: number }) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "resize", cols: size.cols, rows: size.rows }));
       }
     });
 
-    const handleResize = () => fitAddon.fit();
+    const handleResize = () => {
+      fit.fit();
+    };
     window.addEventListener("resize", handleResize);
 
+    // ResizeObserver for container size changes
+    const observer = new ResizeObserver(() => {
+      fit.fit();
+    });
+    if (termRef.current) {
+      observer.observe(termRef.current);
+    }
+
     return () => {
+      disposed = true;
       window.removeEventListener("resize", handleResize);
+      observer.disconnect();
       ws.close();
       t.dispose();
     };
@@ -106,22 +160,39 @@ export default function ShellTerminal() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#252526", borderBottom: "1px solid #333" }}>
         <Space size={4} style={{ margin: "4px 8px" }}>
           {statusTag[status]}
           {status === "disconnected" && (
-            <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect}>Reconnect</Button>
+            <Tooltip title="Reconnect">
+              <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect} />
+            </Tooltip>
           )}
         </Space>
         <Space size={4} style={{ margin: "4px 8px" }}>
-          <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
-          <span style={{ fontSize: 12 }}>{fontSize}px</span>
-          <Button size="small" icon={<PlusOutlined />} onClick={() => updateFontSize(Math.min(24, fontSize + 1))} />
-          <Button size="small" icon={<ClearOutlined />} onClick={() => term.current?.clear()} />
-          <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
-            if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
-            if (term.current) term.current.write("^C\r\n");
-          }} title="Ctrl+C" />
+          <Tooltip title="Decrease font">
+            <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
+          </Tooltip>
+          <span style={{ fontSize: 12, color: "#ccc", minWidth: 32, textAlign: "center" }}>{fontSize}px</span>
+          <Tooltip title="Increase font">
+            <Button size="small" icon={<PlusOutlined />} onClick={() => updateFontSize(Math.min(24, fontSize + 1))} />
+          </Tooltip>
+          <Tooltip title="Clear terminal">
+            <Button size="small" icon={<ClearOutlined />} onClick={() => {
+              term.current?.clear();
+              // Send Ctrl+L to redraw prompt
+              if (wsRef.current?.readyState === WebSocket.OPEN) {
+                wsRef.current.send("\x0c");
+              }
+            }} />
+          </Tooltip>
+          <Tooltip title="Ctrl+C (interrupt)">
+            <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
+              if (wsRef.current?.readyState === WebSocket.OPEN) {
+                wsRef.current.send("\x03");
+              }
+            }} />
+          </Tooltip>
         </Space>
       </div>
       <div
