@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Button, Table, Tag, Space, message, Popconfirm, Card, Tooltip } from "antd";
-import { PlusOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined, InboxOutlined } from "@ant-design/icons";
+import { PlusOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined, InboxOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Skill {
@@ -94,6 +94,17 @@ export default function SkillsPage() {
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
   }
 
+  async function handlePublish() {
+    try {
+      await api.post("/ext/publish", {
+        item_type: "skill", name: activeGroup,
+        title: prompt("Publication title:", activeGroup) || activeGroup,
+        description: `Skill group: ${activeGroup}`,
+      });
+      message.success("Published to Extensions");
+    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+  }
+
   return (
     <div>
       {/* Top: Upload + Group tabs */}
@@ -112,6 +123,7 @@ export default function SkillsPage() {
             </span>
           </Space>
           <Space>
+            <Button icon={<CloudUploadOutlined />} onClick={handlePublish} title="Publish to Extensions">Publish</Button>
             <Button icon={<ReloadOutlined />} onClick={fetchAll}>Refresh</Button>
             <Button icon={<PlusOutlined />} onClick={handleNewGroup}>New Group</Button>
           </Space>

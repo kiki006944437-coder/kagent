@@ -92,11 +92,27 @@ export default function DashboardPage() {
       >
         {workers.length === 0 ? (
           <div style={{ textAlign: "center", padding: 40 }}>
-            <p style={{ color: "#999" }}>No workers yet. Create one to get started.</p>
-            <Button type="primary" icon={<PlusOutlined />}
-              onClick={() => navigate("/workers")}>
-              Create Worker
-            </Button>
+            <h3>Welcome to K-Agent</h3>
+            <p style={{ color: "#999", marginBottom: 24 }}>
+              Get started in 3 steps to use Claude in your browser.
+            </p>
+            <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap", marginBottom: 24 }}>
+              {[
+                { step: 1, title: "Agent Config", desc: "Set API credentials & model", path: "/agent-config", btn: "Configure" },
+                { step: 2, title: "Env Vars", desc: "Set environment variables for your project", path: "/env", btn: "Setup Env" },
+                { step: 3, title: "Create Worker", desc: "Launch your isolated container", path: "/workers", btn: "Create Worker" },
+              ].map((s) => (
+                <Card key={s.step} size="small" style={{ width: 200, textAlign: "center" }}>
+                  <Tag color="blue" style={{ marginBottom: 8 }}>Step {s.step}</Tag>
+                  <div style={{ fontWeight: 600, marginBottom: 4 }}>{s.title}</div>
+                  <div style={{ fontSize: 11, color: "#999", marginBottom: 12 }}>{s.desc}</div>
+                  <Button size="small" type="primary" onClick={() => navigate(s.path)}>{s.btn}</Button>
+                </Card>
+              ))}
+            </div>
+            <div style={{ fontSize: 11, color: "#bbb" }}>
+              Optional: <a href="/skills">Upload Skills</a> · <a href="/ext">Browse Extensions</a>
+            </div>
           </div>
         ) : (
           <Table
