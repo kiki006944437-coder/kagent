@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Tabs, Alert, Button, Space, message } from "antd";
-import { FileTextOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
+import { Tabs, Alert, Button, Space, message, Breadcrumb } from "antd";
+import { FileTextOutlined, CodeOutlined, CommentOutlined, HomeOutlined } from "@ant-design/icons";
 import QAMode from "../components/QAMode";
 import DocumentMode from "../components/DocumentMode";
 import MultiTerminal from "../components/MultiTerminal";
@@ -115,8 +115,13 @@ export default function WorkspacePage() {
 
   return (
     <div>
-      <div style={{ padding: "4px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center" }}>
-        <span><strong>{worker.name}</strong></span>
+      <Breadcrumb style={{ padding: "4px 16px", fontSize: 12, borderBottom: "1px solid #f0f0f0" }}
+        items={[
+          { title: <a href="/"><HomeOutlined /></a> },
+          { title: <a href="/workers">Workers</a> },
+          { title: worker.name },
+        ]} />
+      <div style={{ padding: "2px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center" }}>
         {worker.port && <span>Port: {worker.port}</span>}
         <span>Dir: /work</span>
         <span style={{ marginLeft: "auto", color: "#bbb" }}>Ctrl+1/2/3 switch tabs</span>
