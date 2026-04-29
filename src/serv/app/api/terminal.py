@@ -41,21 +41,23 @@ async def terminal_ws(ws: WebSocket):
     await ws.accept()
 
     client = docker.from_env()
-    cmd = "tmux new-session -A -s main 2>/dev/null || bash"
     env = {
-        "PS1": "\\[\\e[32m\\]\\u@stock-agent\\[\\e[0m\\]:\\[\\e[34m\\]\\w\\[\\e[0m\\]\\$ ",
         "TERM": "xterm-256color",
         "HOME": "/work",
     }
     exec_result = client.api.exec_create(
         container.container_id,
-        cmd,
+        "/bin/bash -i",
         stdin=True,
         tty=True,
         environment=env,
     )
 
     sock = client.api.exec_start(exec_result["Id"], detach=False, tty=True)
+    # Set a nice PS1 prompt: green user@stock-agent, blue path
+    ps1 = b"export PS1='\\[\\e[32m\\]\\u@stock-agent\\[\\e[0m\\]"
+    ps1 += b":\\[\\e[34m\\]\\w\\[\\e[0m\\]\\$ '\n"
+    sock.write(ps1)
     loop = asyncio.get_event_loop()
 
     async def read_from_container():
