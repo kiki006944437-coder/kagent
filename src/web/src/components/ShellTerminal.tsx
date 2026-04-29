@@ -7,7 +7,7 @@ import { Tag, Button, Space, Tooltip } from "antd";
 import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
-export default function ShellTerminal({ fullscreen }: { fullscreen?: boolean }) {
+export default function ShellTerminal({ fullscreen, sessionId }: { fullscreen?: boolean; sessionId?: string }) {
   const termRef = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fitAddon = useRef<FitAddon | null>(null);
@@ -79,7 +79,8 @@ export default function ShellTerminal({ fullscreen }: { fullscreen?: boolean }) 
 
     const protocol = location.protocol === "https:" ? "wss" : "ws";
     const token = getToken();
-    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}`;
+    const sessionParam = sessionId ? `&session=${encodeURIComponent(sessionId)}` : "";
+    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     // Use binary for better performance with PTY data

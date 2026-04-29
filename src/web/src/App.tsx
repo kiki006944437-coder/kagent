@@ -43,6 +43,11 @@ export default function App() {
             <Lazy><TerminalPage /></Lazy>
           </ProtectedRoute>
         } />
+        <Route path="/terminal/:sessionId" element={
+          <ProtectedRoute>
+            <Lazy><TerminalPage /></Lazy>
+          </ProtectedRoute>
+        } />
         <Route
           element={
             <ProtectedRoute>

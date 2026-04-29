@@ -120,6 +120,11 @@ async def terminal_ws(ws: WebSocket):
         await ws.close(code=4001, reason="Missing token")
         return
 
+    # Optional: per-tab session name for URL-addressable terminals
+    session_name = ws.query_params.get("session") or "main"
+    # Sanitize: only allow alphanumeric + dash + underscore to prevent injection
+    session_name = "".join(c for c in session_name if c.isalnum() or c in "-_")[:64] or "main"
+
     sessionmaker = _get_sessionmaker()
     async with sessionmaker() as db:
         try:
@@ -140,16 +145,12 @@ async def terminal_ws(ws: WebSocket):
             return
 
     await ws.accept()
-    logger.info(f"Terminal WS connected for user={user.id} container={container.container_id[:12]}")
+    logger.info(f"Terminal WS connected for user={user.id} container={container.container_id[:12]} session={session_name}")
 
     client = docker.from_env()
 
     # Ensure .bashrc with PS1 exists in /work
     _ensure_bashrc(client, container.container_id)
-
-    # Prefer tmux for session persistence (survives disconnect/reconnect).
-    # Fall back to plain bash if tmux is not available in the container.
-    session_name = "main"
     try:
         exec_id = client.api.exec_create(
             container.container_id,

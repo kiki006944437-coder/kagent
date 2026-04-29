@@ -3,8 +3,23 @@ import { Tabs, Button, Space, Tooltip } from "antd";
 import { PlusOutlined, ExpandOutlined } from "@ant-design/icons";
 import ShellTerminal from "./ShellTerminal";
 
+interface TermTab {
+  key: string;
+  label: string;
+  uuid: string;
+}
+
+function newUUID(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return "term-" + Math.random().toString(36).slice(2, 10);
+}
+
 export default function MultiTerminal() {
-  const [terms, setTerms] = useState([{ key: "term-1", label: "Terminal 1" }]);
+  const [terms, setTerms] = useState<TermTab[]>([
+    { key: "term-1", label: "Terminal 1", uuid: newUUID() },
+  ]);
   const [activeKey, setActiveKey] = useState("term-1");
   const [counter, setCounter] = useState(1);
 
@@ -12,7 +27,7 @@ export default function MultiTerminal() {
     const next = counter + 1;
     setCounter(next);
     const key = `term-${next}`;
-    setTerms((t) => [...t, { key, label: `Terminal ${next}` }]);
+    setTerms((t) => [...t, { key, label: `Terminal ${next}`, uuid: newUUID() }]);
     setTimeout(() => setActiveKey(key), 50);
   }
 
@@ -25,6 +40,7 @@ export default function MultiTerminal() {
   }
 
   const terminalHeight = "calc(100vh - 320px)";
+  const activeSession = terms.find((t) => t.key === activeKey)?.uuid;
 
   return (
     <div>
@@ -40,7 +56,7 @@ export default function MultiTerminal() {
           key: t.key,
           label: t.label,
           children: activeKey === t.key
-            ? <ShellTerminal key={t.key} />
+            ? <ShellTerminal key={t.key} sessionId={t.uuid} />
             : <div style={{ height: terminalHeight, background: "#1e1e1e" }} />,
           closable: terms.length > 1,
         }))}
@@ -48,7 +64,10 @@ export default function MultiTerminal() {
           <Space size={0}>
             <Tooltip title="Open in fullscreen">
               <Button size="small" type="text" icon={<ExpandOutlined />}
-                onClick={() => window.open("/terminal", "_blank")} />
+                onClick={() => {
+                  const url = activeSession ? `/terminal/${activeSession}` : "/terminal";
+                  window.open(url, "_blank");
+                }} />
             </Tooltip>
             <Button size="small" type="text" icon={<PlusOutlined />} onClick={addTerminal}>
               New Terminal
