@@ -107,6 +107,13 @@ export default function WorkspacePage() {
                 }
               }}>Start Worker</Button>
               <Button onClick={() => navigate("/workers")}>Go to Workers</Button>
+              <Button type="primary" onClick={async () => {
+                try {
+                  const { data } = await api.post("/containers/workers", { name: "default" });
+                  message.success("Worker created! Refreshing...");
+                  navigate(`/workers/${data.data.id}/workspace/qa`);
+                } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+              }}>Quick Create Worker</Button>
             </Space>
           </Space>
         }
