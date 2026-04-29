@@ -49,6 +49,35 @@ def _container_to_dict(c) -> dict | None:
 # ── Worker list / management ──────────────────────────────────────────
 
 
+@router.get("/workers/stats")
+async def workers_stats(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get CPU/Mem stats for all running workers of the current user."""
+    containers = await list_user_containers(db, user.id)
+    result = {}
+    for c in containers:
+        if c.status != "running" or not c.container_id:
+            continue
+        try:
+            import docker as _dk
+            cl = _dk.from_env()
+            dk = cl.containers.get(c.container_id)
+            stats = dk.stats(stream=False)
+            cs = stats["cpu_stats"]
+            ps = stats["precpu_stats"]
+            cpu_delta = cs["cpu_usage"]["total_usage"] - ps["cpu_usage"]["total_usage"]
+            system_delta = cs.get("system_cpu_usage", 0) - ps.get("system_cpu_usage", 0)
+            cpu_pct = round((cpu_delta / system_delta) * 100, 1) if system_delta > 0 else 0
+            mem_usage = round(stats["memory_stats"].get("usage", 0) / 1024 / 1024, 1)
+            mem_limit = round(stats["memory_stats"].get("limit", 1) / 1024 / 1024, 1)
+            result[c.id] = {"cpu_percent": cpu_pct, "mem_usage_mb": mem_usage, "mem_limit_mb": mem_limit}
+        except Exception:
+            result[c.id] = {"cpu_percent": 0, "mem_usage_mb": 0, "mem_limit_mb": 0}
+    return {"code": 0, "data": {"stats": result}}
+
+
 @router.get("/workers")
 async def list_workers(
     user: User = Depends(get_current_user),

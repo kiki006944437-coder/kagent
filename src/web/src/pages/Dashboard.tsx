@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const [lastRefresh, setLastRefresh] = useState("");
   const [health, setHealth] = useState<{ db: string; version: string; api_latency_ms: number } | null>(null);
   const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
+  const [workerStats, setWorkerStats] = useState<Record<string, { cpu_percent: number; mem_usage_mb: number }>>({});
   const navigate = useNavigate();
 
   async function checkHealth() {
@@ -43,6 +44,13 @@ export default function DashboardPage() {
     } catch { /* ignore */ }
   }
 
+  async function fetchWorkerStats() {
+    try {
+      const { data } = await api.get("/containers/workers/stats");
+      setWorkerStats(data.data?.stats || {});
+    } catch { /* ignore */ }
+  }
+
   async function fetchWorkers() {
     setLoading(true);
     try {
@@ -60,7 +68,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     checkHealth(); fetchWorkers(); fetchMyTokens();
-    const interval = setInterval(() => { checkHealth(); fetchWorkers(); }, 15000);
+    const interval = setInterval(() => { checkHealth(); fetchWorkers(); fetchWorkerStats(); }, 10000);
+    return () => clearInterval(interval);
     return () => clearInterval(interval);
   }, []);
 
@@ -171,6 +180,14 @@ export default function DashboardPage() {
                 render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag>,
               },
               { title: "Port", dataIndex: "port", key: "port", render: (p: number | null) => p || "-" },
+              {
+                title: "Resources", key: "resources",
+                render: (_: unknown, r: Worker) => {
+                  const s = workerStats[r.id];
+                  if (!s || r.status !== "running") return <span style={{ color: "#bbb" }}>-</span>;
+                  return <span style={{ fontSize: 11 }}>CPU {s.cpu_percent}% | Mem {s.mem_usage_mb}MB</span>;
+                },
+              },
               {
                 title: "Created", dataIndex: "created_at", key: "created",
                 render: (d: string) => d ? new Date(d).toLocaleDateString() : "-",
