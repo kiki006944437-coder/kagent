@@ -79,6 +79,52 @@ async def container_logs(
         return {"code": 0, "data": {"logs": f"Error: {e}"}}
 
 
+@router.post("/write-settings-json")
+async def write_settings_json(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Write agent config env vars to ~/.claude/settings.json in the user's container."""
+    c = await get_container_status(db, user.id)
+    if c is None or c.status != "running" or not c.container_id:
+        raise HTTPException(status_code=400, detail="Container not running")
+
+    from ..models.agent_config import AgentConfig
+    from ..services.agent_service import config_to_env
+    from ..services.encryption import decrypt
+    from sqlalchemy import select
+
+    cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user.id))
+    cfg = cfg_result.scalar_one_or_none()
+
+    env_vars = config_to_env(cfg) if cfg else {}
+
+    # Build settings.json content
+    import json as _json
+    settings = {
+        "env": env_vars,
+    }
+    settings_json = _json.dumps(settings, indent=2)
+
+    # Write via docker exec
+    import docker
+    import base64
+    client = docker.from_env()
+    # Base64-encode to safely pass JSON through shell
+    encoded = base64.b64encode(settings_json.encode()).decode()
+    script = f"mkdir -p /root/.claude /work/.claude && echo {encoded} | base64 -d > /root/.claude/settings.json && cp /root/.claude/settings.json /work/.claude/settings.json"
+    try:
+        exec_id = client.api.exec_create(
+            c.container_id,
+            ["/bin/sh", "-c", script],
+            workdir="/work",
+        )["Id"]
+        client.api.exec_start(exec_id)
+        return {"code": 0, "data": {"written": True, "env_count": len(env_vars)}}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 def _container_to_dict(c) -> dict | None:
     if c is None:
         return None
