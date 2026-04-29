@@ -10,8 +10,15 @@ RUN apt-get update && apt-get install -y \
     unzip zip openssh-client \
     build-essential python3-dev \
     libcurl4-openssl-dev libexpat1-dev gettext libssl-dev zlib1g-dev \
+    locales tzdata \
     && ln -sf /usr/bin/fdfind /usr/local/bin/fd || true \
+    && sed -i 's/^# *zh_CN.UTF-8/zh_CN.UTF-8/' /etc/locale.gen \
+    && locale-gen zh_CN.UTF-8 \
+    && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && rm -rf /var/lib/apt/lists/*
+ENV LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    TZ=Asia/Shanghai
 
 # Build git 2.54.0 from source
 RUN curl -fsSL https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.54.0.tar.gz \
