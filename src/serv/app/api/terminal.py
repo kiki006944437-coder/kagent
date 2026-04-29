@@ -45,9 +45,11 @@ async def terminal_ws(ws: WebSocket):
         "TERM": "xterm-256color",
         "HOME": "/work",
     }
+    # Use tmux for session persistence when available, fallback to bash -i
+    cmd = "tmux new-session -A -s main 2>/dev/null || /bin/bash -i"
     exec_result = client.api.exec_create(
         container.container_id,
-        "/bin/bash -i",
+        cmd,
         stdin=True,
         tty=True,
         environment=env,
