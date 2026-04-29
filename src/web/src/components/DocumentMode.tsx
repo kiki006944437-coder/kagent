@@ -254,7 +254,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress} loading={compressing}>Compress</Button>
-          <Input.TextArea value={input} onChange={(e) => setInput(e.target.value)}
+          <Input.TextArea autoFocus value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
             placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />
           <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>

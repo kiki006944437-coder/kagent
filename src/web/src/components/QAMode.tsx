@@ -315,6 +315,7 @@ export default function QAMode({ workerId }: { workerId?: string }) {
             <div style={{ display: "flex", gap: 8, padding: "8px 0" }}>
               <Input.TextArea
                 ref={inputRef}
+                autoFocus
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
