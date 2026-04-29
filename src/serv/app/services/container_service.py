@@ -12,7 +12,6 @@ from ..models.container import Container
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "k-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
-MAX_USER_CONTAINERS = int(os.environ.get("MAX_USER_CONTAINERS", "5"))
 
 
 def _get_docker() -> docker.DockerClient:

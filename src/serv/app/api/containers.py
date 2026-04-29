@@ -42,7 +42,6 @@ def _container_to_dict(c) -> dict | None:
         "container_id": c.container_id,
         "port": c.port,
         "created_at": c.created_at.isoformat() if c.created_at else None,
-        "max_containers": int(os.environ.get("MAX_USER_CONTAINERS", "5")),
         "working_dir": "/work",
     }
 
