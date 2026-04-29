@@ -6,7 +6,7 @@ import api from "../api/client";
 
 interface Worker {
   id: string; name: string; status: string; container_id: string | null;
-  port: number | null; image_tag?: string; created_at: string | null; uptime?: string; last_active?: string;
+  port: number | null; image_tag?: string; description?: string | null; created_at: string | null; uptime?: string; last_active?: string;
 }
 interface AgentConfig { id: string; name: string; driver: string; model: string; }
 interface EnvGroup { id: string; name: string; description: string | null; }
@@ -161,7 +161,13 @@ export default function WorkerListPage() {
         dataSource={workers} rowKey="id" loading={loading} size="small"
         scroll={{ x: 900 }}
         columns={[
-          { title: "Name", dataIndex: "name", key: "name" },
+          { title: "Name", dataIndex: "name", key: "name",
+            render: (n: string, r: Worker) => (
+              <div>
+                <div>{n}</div>
+                {r.description && <div style={{ fontSize: 10, color: "#999" }}>{r.description}</div>}
+              </div>
+            )},
           { title: "Status", dataIndex: "status", key: "status",
             render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag> },
           { title: "Image", dataIndex: "image_tag", key: "image",
@@ -199,6 +205,15 @@ export default function WorkerListPage() {
                 )}
                 <Dropdown menu={{ items: [
                   { key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => handleRename(record) },
+                  { key: "desc", icon: <EditOutlined />, label: "Set Description", onClick: async () => {
+                    const desc = prompt("Description:", record.description || "");
+                    if (desc === null) return;
+                    try {
+                      await api.put(`/containers/workers/${record.id}/rename`, { name: record.name, description: desc });
+                      message.success("Description updated");
+                      fetchAll();
+                    } catch { message.error("Failed"); }
+                  }},
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
                   { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {

@@ -42,6 +42,7 @@ def _container_to_dict(c) -> dict | None:
         "container_id": c.container_id,
         "port": c.port,
         "image_tag": c.image_tag,
+        "description": c.description,
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "last_active": c.last_active_at.isoformat() if getattr(c, "last_active_at", None) else None,
         "working_dir": "/work",
@@ -137,8 +138,10 @@ async def rename_worker(
     if not new_name:
         raise HTTPException(status_code=400, detail="Name required")
     c.name = new_name
+    if "description" in data:
+        c.description = data["description"] or None
     await db.commit()
-    return {"code": 0, "data": {"name": new_name}}
+    return {"code": 0, "data": {"name": new_name, "description": c.description}}
 
 
 @router.get("/workers/{worker_id}/export")

@@ -26,5 +26,10 @@ async def init_db() -> None:
             await conn.execute(text("ALTER TABLE containers ADD COLUMN last_active_at DATETIME"))
         except Exception:
             pass
+        # Migration: add description to containers
+        try:
+            await conn.execute(text("ALTER TABLE containers ADD COLUMN description VARCHAR(256)"))
+        except Exception:
+            pass
     async with _get_sessionmaker()() as db:
         await seed_admin(db)

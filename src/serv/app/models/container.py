@@ -17,4 +17,5 @@ class Container(Base, UUIDMixin, TimestampMixin):
     status: Mapped[str] = mapped_column(String(16), default="stopped", nullable=False)
     port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     image_tag: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(256), nullable=True)
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
