@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input, Button, message, Card, Space, Empty, Tooltip, Spin, notification, Popconfirm, Layout, List, Typography } from "antd";
 import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MessageOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import MarkdownMessage from "./MarkdownMessage";
@@ -23,6 +24,7 @@ function relativeTime(d: string | null): string {
 
 export default function QAMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [todayTokens, setTodayTokens] = useState(0);
@@ -171,12 +173,25 @@ export default function QAMode({ workerId }: { workerId?: string }) {
           setSessionId(data.data.conversation_id);
           await loadSessions();
         }
-      } catch {
+      } catch (e: any) {
         const key = `retry-${Date.now()}`;
+        const detail = e.response?.data?.detail || e.response?.statusText || "";
+        let desc = "Is your worker running?";
+        if (detail.includes("No running worker") || detail.includes("Container not running"))
+          desc = "No running worker. Start one from the Dashboard.";
+        else if (detail.includes("401") || detail.includes("auth"))
+          desc = "API authentication failed. Check your Agent Config token.";
+        else if (detail.includes("timed out") || detail.includes("timeout"))
+          desc = "Request timed out. The API may be slow or unreachable.";
+        else if (detail)
+          desc = detail;
         notification.error({
           message: "Send failed",
-          description: "Is the container running?",
-          btn: <Button size="small" onClick={() => { notification.destroy(key); doSend(prompt); }}>Retry</Button>,
+          description: desc,
+          btn: <Space>
+            <Button size="small" onClick={() => { notification.destroy(key); doSend(prompt); }}>Retry</Button>
+            <Button size="small" onClick={() => { notification.destroy(key); navigate("/workers"); }}>Workers</Button>
+          </Space>,
           key,
           duration: 0,
         });
