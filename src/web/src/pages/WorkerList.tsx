@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -191,6 +191,12 @@ export default function WorkerListPage() {
                   onClick={() => handleClone(record)} title="Clone worker config" />
                 <Button size="small" icon={<DownloadOutlined />}
                   onClick={() => handleExport(record)} title="Export config as JSON" />
+                <Button size="small" icon={<LinkOutlined />}
+                  onClick={() => {
+                    const url = `${window.location.origin}/workers/${record.id}/workspace/qa`;
+                    navigator.clipboard.writeText(url);
+                    message.success("URL copied");
+                  }} title="Copy workspace URL" />
                 <Popconfirm title="Delete?" onConfirm={() => handleDelete(record)}>
                   <Button size="small" danger icon={<DeleteOutlined />} />
                 </Popconfirm>
