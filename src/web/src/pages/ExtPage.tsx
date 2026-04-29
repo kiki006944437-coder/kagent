@@ -64,7 +64,7 @@ export default function ExtPage() {
             <Button size="small" onClick={() => setMyMode(!myMode)}>
               {myMode ? "Browse All" : "My Publications"}
             </Button>
-            <Button icon={<ReloadOutlined />} onClick={fetchItems}>Refresh</Button>
+            <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchItems}>Refresh</Button>
           </Space>
         </Space>
         <div style={{ fontSize: 11, color: "#999", marginTop: 4 }}>
