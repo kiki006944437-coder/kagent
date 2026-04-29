@@ -77,4 +77,36 @@ async def health():
         db_status = "connected"
     except Exception:
         db_status = "disconnected"
-    return {"code": 0, "message": "ok", "version": "0.0.1", "db": db_status}
+    return {"code": 0, "message": "ok", "version": "0.1.1", "db": db_status}
+
+
+# ── Production mode: serve built frontend ─────────────────────────────
+
+import os as _os
+from fastapi.staticfiles import StaticFiles
+
+_WEB_DIST = _os.path.join(_os.path.dirname(__file__), "..", "..", "web", "dist")
+_WEB_DIST = _os.path.abspath(_WEB_DIST)
+# Fallback: check relative to CWD
+if not _os.path.isdir(_WEB_DIST):
+    _WEB_DIST = _os.path.abspath("src/web/dist")
+
+if _os.path.isdir(_WEB_DIST):
+    app.mount("/assets", StaticFiles(directory=_os.path.join(_WEB_DIST, "assets")), name="assets")
+
+    @app.get("/manifest.json")
+    async def manifest():
+        from fastapi.responses import FileResponse
+        return FileResponse(_os.path.join(_WEB_DIST, "manifest.json"))
+
+    # SPA fallback: serve index.html for all non-API routes
+    from fastapi.responses import FileResponse as _FileResponse
+    from fastapi import Request as _Request
+
+    @app.get("/{full_path:path}")
+    async def spa_fallback(full_path: str, request: _Request):
+        """Serve index.html for SPA client-side routing."""
+        path = _os.path.join(_WEB_DIST, full_path) if full_path else _os.path.join(_WEB_DIST, "index.html")
+        if _os.path.isfile(path) and not full_path.startswith("api/"):
+            return _FileResponse(path)
+        return _FileResponse(_os.path.join(_WEB_DIST, "index.html"))
