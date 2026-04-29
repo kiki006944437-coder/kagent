@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -28,6 +28,7 @@ export default function WorkerListPage() {
   const [selectedEnv, setSelectedEnv] = useState("default");
   const [selectedSkills, setSelectedSkills] = useState("default");
   const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   async function fetchAll() {
@@ -115,6 +116,20 @@ export default function WorkerListPage() {
     } catch { message.error("Export failed"); }
   }
 
+  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const template = JSON.parse(text);
+      const name = template.template?.name || "imported";
+      await api.post("/containers/workers", { name });
+      message.success(`Worker "${name}" created from template`);
+      fetchAll();
+    } catch { message.error("Invalid template file"); }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   async function handleDelete(worker: Worker) {
     try {
       await api.delete(`/containers/workers/${worker.id}`);
@@ -126,7 +141,10 @@ export default function WorkerListPage() {
   return (
     <>
       <Space style={{ marginBottom: 16 }}>
+        <input type="file" ref={fileInputRef} hidden accept=".json"
+          onChange={handleImportFile} />
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>Create Worker</Button>
+        <Button icon={<ImportOutlined />} onClick={() => fileInputRef.current?.click()}>Import</Button>
         <Button icon={<ReloadOutlined />} onClick={fetchAll}>Refresh</Button>
       </Space>
       <Table
