@@ -1,0 +1,51 @@
+import { useState } from "react";
+import { Tabs, Button } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import ShellTerminal from "./ShellTerminal";
+
+export default function MultiTerminal() {
+  const [terms, setTerms] = useState([{ key: "term-1", label: "Terminal 1" }]);
+  const [activeKey, setActiveKey] = useState("term-1");
+  const [counter, setCounter] = useState(1);
+
+  function addTerminal() {
+    const next = counter + 1;
+    setCounter(next);
+    const key = `term-${next}`;
+    setTerms((t) => [...t, { key, label: `Terminal ${next}` }]);
+    setTimeout(() => setActiveKey(key), 50);
+  }
+
+  function removeTerminal(key: string) {
+    if (terms.length <= 1) return;
+    setTerms((t) => t.filter((x) => x.key !== key));
+    if (activeKey === key) {
+      setActiveKey(terms[0].key === key ? terms[1]?.key || "term-1" : terms[0].key);
+    }
+  }
+
+  return (
+    <div>
+      <Tabs
+        type="editable-card"
+        activeKey={activeKey}
+        onChange={setActiveKey}
+        onEdit={(key, action) => {
+          if (action === "add") addTerminal();
+          if (action === "remove" && typeof key === "string") removeTerminal(key);
+        }}
+        items={terms.map((t) => ({
+          key: t.key,
+          label: t.label,
+          children: activeKey === t.key ? <ShellTerminal /> : <div style={{ height: "calc(100vh - 320px)" }} />,
+          closable: terms.length > 1,
+        }))}
+        tabBarExtraContent={
+          <Button size="small" type="text" icon={<PlusOutlined />} onClick={addTerminal}>
+            New Terminal
+          </Button>
+        }
+      />
+    </div>
+  );
+}

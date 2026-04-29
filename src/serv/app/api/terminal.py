@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import docker
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -9,6 +10,7 @@ from ..models.user import User
 from ..services.auth_service import decode_token
 from ..services.container_service import get_container_status
 
+logger = logging.getLogger("terminal")
 router = APIRouter()
 
 
@@ -39,68 +41,79 @@ async def terminal_ws(ws: WebSocket):
             return
 
     await ws.accept()
+    logger.info(f"Terminal WS accepted for user {user.id}")
 
     client = docker.from_env()
-    env = {"TERM": "xterm-256color", "HOME": "/work", "SHELL": "/bin/bash"}
     cmd = "tmux new-session -A -s main 2>/dev/null || /bin/bash -i"
-
     exec_id = client.api.exec_create(
-        container.container_id, cmd, stdin=True, tty=True, environment=env
+        container.container_id,
+        cmd,
+        stdin=True,
+        tty=True,
+        environment={"TERM": "xterm-256color", "HOME": "/work"},
     )["Id"]
 
-    # Use socket=True for real bidirectional TTY — does NOT block
     sock = client.api.exec_start(exec_id, socket=True)
-    # Get the underlying raw socket
-    raw_sock = sock._sock
-    raw_sock.setblocking(False)
-
-    # Resize terminal to match xterm.js
-    try:
-        client.api.exec_resize(exec_id, height=40, width=120)
-    except Exception:
-        pass
-
+    raw = sock._sock
     loop = asyncio.get_event_loop()
-    stop_event = asyncio.Event()
 
-    async def read_from_container():
-        while not stop_event.is_set():
-            try:
-                data = await loop.sock_recv(raw_sock, 4096)
-                if data:
-                    await ws.send_bytes(data)
-                else:
-                    break
-            except OSError:
-                await asyncio.sleep(0.01)
-            except Exception:
-                break
+    async def bridge():
+        """Bridge docker socket <-> WebSocket with non-blocking I/O."""
+        stop = False
 
-    async def write_to_container():
-        try:
-            while not stop_event.is_set():
+        async def docker_to_ws():
+            nonlocal stop
+            while not stop:
                 try:
-                    data = await asyncio.wait_for(ws.receive_bytes(), timeout=0.1)
-                    await loop.sock_sendall(raw_sock, data)
-                except TimeoutError:
-                    continue
-                except WebSocketDisconnect:
+                    data = await loop.sock_recv(raw, 4096)
+                    if data:
+                        # Strip Docker stream headers: 8 bytes (type+reserved+size)
+                        clean = bytearray()
+                        i = 0
+                        while i < len(data):
+                            if data[i] in (1, 2) and i + 8 <= len(data):
+                                i += 8  # skip stream header
+                            else:
+                                clean.append(data[i])
+                                i += 1
+                        if clean:
+                            await ws.send_bytes(bytes(clean))
+                    else:
+                        logger.info("Docker socket closed")
+                        stop = True
+                        break
+                except BlockingIOError:
+                    await asyncio.sleep(0.05)
+                except Exception as e:
+                    logger.warning(f"docker->ws error: {e}")
+                    stop = True
                     break
-        except Exception:
-            pass
-        finally:
-            stop_event.set()
+
+        async def ws_to_docker():
+            nonlocal stop
+            try:
+                while not stop:
+                    try:
+                        data = await asyncio.wait_for(ws.receive_bytes(), timeout=0.1)
+                        await loop.sock_sendall(raw, data)
+                    except TimeoutError:
+                        continue
+                    except WebSocketDisconnect:
+                        logger.info("WebSocket disconnected")
+                        break
+            except Exception as e:
+                logger.warning(f"ws->docker error: {e}")
+            finally:
+                stop = True
+
+        await asyncio.gather(docker_to_ws(), ws_to_docker())
 
     try:
-        read_task = asyncio.create_task(read_from_container())
-        write_task = asyncio.create_task(write_to_container())
-        done, _ = await asyncio.wait(
-            [read_task, write_task], return_when=asyncio.FIRST_COMPLETED,
-        )
-        stop_event.set()
-        for task in [read_task, write_task]:
-            if not task.done():
-                task.cancel()
+        await asyncio.wait_for(bridge(), timeout=3600)
+    except TimeoutError:
+        pass
+    except Exception as e:
+        logger.error(f"Terminal bridge error: {e}")
     finally:
         try:
             sock.close()

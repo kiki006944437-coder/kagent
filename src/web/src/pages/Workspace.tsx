@@ -4,7 +4,7 @@ import { Tabs, Alert, Button, Space, message } from "antd";
 import { FileTextOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import QAMode from "../components/QAMode";
 import DocumentMode from "../components/DocumentMode";
-import ShellTerminal from "../components/ShellTerminal";
+import MultiTerminal from "../components/MultiTerminal";
 import api from "../api/client";
 
 const TAB_MAP: Record<string, string> = {
@@ -92,7 +92,7 @@ export default function WorkspacePage() {
       items={[
         { key: "qa", label: <span><CommentOutlined /> Q&amp;A</span>, children: <QAMode /> },
         { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode /> },
-        { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <ShellTerminal /> },
+        { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <MultiTerminal /> },
       ]}
     />
     </div>
