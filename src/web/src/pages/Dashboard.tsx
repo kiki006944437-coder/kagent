@@ -21,7 +21,16 @@ export default function DashboardPage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState("");
+  const [health, setHealth] = useState<{ db: string; version: string; api_latency_ms: number } | null>(null);
   const navigate = useNavigate();
+
+  async function checkHealth() {
+    const start = Date.now();
+    try {
+      const { data } = await api.get("/health");
+      setHealth({ ...data, api_latency_ms: Date.now() - start });
+    } catch { setHealth(null); }
+  }
 
   async function fetchWorkers() {
     setLoading(true);
@@ -38,15 +47,12 @@ export default function DashboardPage() {
     }
   }
 
-  useEffect(() => { fetchUsers(); }, []);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
+    checkHealth();
     fetchWorkers();
-    const interval = setInterval(fetchWorkers, 10000);
+    const interval = setInterval(() => { checkHealth(); fetchWorkers(); }, 15000);
     return () => clearInterval(interval);
   }, []);
-
-  async function fetchUsers() {} // keep authStore fetch if needed
 
   async function handleStart(worker: Worker) {
     try {
@@ -80,6 +86,16 @@ export default function DashboardPage() {
 
   return (
     <Spin spinning={loading}>
+      {health && (
+        <div style={{ marginBottom: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Tag color={health.db === "connected" ? "green" : "red"}>DB: {health.db}</Tag>
+          <Tag color="blue">API: {health.api_latency_ms}ms</Tag>
+          <Tag>v{health.version}</Tag>
+          <Tag color={runningCount > 0 ? "green" : "default"}>
+            {runningCount} worker{runningCount !== 1 ? "s" : ""} running
+          </Tag>
+        </div>
+      )}
       <Card
         title={
           <Space>
