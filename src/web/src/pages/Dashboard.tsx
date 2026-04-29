@@ -25,7 +25,29 @@ export default function DashboardPage() {
   const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
   const [workerStats, setWorkerStats] = useState<Record<string, { cpu_percent: number; mem_usage_mb: number }>>({});
   const [quickStarting, setQuickStarting] = useState(false);
+  const [setupProgress, setSetupProgress] = useState({ config: false, env: false, skills: false, worker: false });
   const navigate = useNavigate();
+
+  async function checkSetup() {
+    try {
+      const [cfgRes, envRes, skillRes, workerRes] = await Promise.all([
+        api.get("/users/me/agent-config"),
+        api.get("/env/groups"),
+        api.get("/skills/groups"),
+        api.get("/containers/workers"),
+      ]);
+      const cfg = cfgRes.data?.data;
+      const envGroups = envRes.data?.data?.groups || [];
+      const skillGroups = skillRes.data?.data?.groups || [];
+      const workers = workerRes.data?.data?.workers || [];
+      setSetupProgress({
+        config: !!(cfg?.auth_token_set),
+        env: envGroups.some((g: { name: string; vars?: Record<string,string> }) => g.name !== "default" || Object.keys(g.vars || {}).length > 0),
+        skills: skillGroups.some((g: { skill_ids?: string[] }) => (g.skill_ids || []).length > 0),
+        worker: workers.length > 0,
+      });
+    } catch { /* ignore */ }
+  }
 
   async function checkHealth() {
     const start = Date.now();
@@ -68,7 +90,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    checkHealth(); fetchWorkers(); fetchMyTokens();
+    checkHealth(); fetchWorkers(); fetchMyTokens(); checkSetup();
     const interval = setInterval(() => { checkHealth(); fetchWorkers(); fetchWorkerStats(); }, 10000);
     return () => clearInterval(interval);
   }, []);
@@ -132,6 +154,28 @@ export default function DashboardPage() {
             </Tag>
           )}
         </div>
+      )}
+      {(!setupProgress.config || !setupProgress.worker) && (
+        <Card size="small" style={{ marginBottom: 16, background: "#f6ffed" }}
+          title={<span style={{ fontSize: 13 }}>Setup Progress</span>}>
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {[
+              { done: setupProgress.config, label: "Agent Config", desc: "Set API credentials", path: "/agent-config" },
+              { done: setupProgress.worker, label: "First Worker", desc: "Launch your container", path: "/workers" },
+              { done: setupProgress.env, label: "Env Variables", desc: "Optional: set project env vars", path: "/env" },
+              { done: setupProgress.skills, label: "Skills", desc: "Optional: add custom skills", path: "/skills" },
+            ].map((item) => (
+              <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                <span>{item.done ? "✅" : "⬜"}</span>
+                {item.done ? (
+                  <span style={{ color: "#52c41a" }}>{item.label} — done</span>
+                ) : (
+                  <a href={item.path}>{item.label} — {item.desc}</a>
+                )}
+              </div>
+            ))}
+          </Space>
+        </Card>
       )}
       <Card
         title={
