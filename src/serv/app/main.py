@@ -10,6 +10,7 @@ from .api.agents import router as agents_router
 from .api.auth import router as auth_router
 from .api.containers import router as containers_router
 from .api.conversation import router as conversation_router
+from .api.env import router as env_router
 from .api.stats import router as stats_router
 from .api.terminal import router as terminal_router
 from .api.users import router as users_router
@@ -52,6 +53,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(containers_router)
+app.include_router(env_router)
 app.include_router(agents_router)
 app.include_router(admin_router)
 app.include_router(stats_router)
