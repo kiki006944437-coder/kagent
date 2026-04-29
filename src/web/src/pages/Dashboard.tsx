@@ -6,7 +6,7 @@ import api from "../api/client";
 
 interface Worker {
   id: string; name: string; status: string; container_id: string | null;
-  port: number | null; image_tag?: string; created_at: string | null;
+  port: number | null; image_tag?: string; created_at: string | null; uptime?: string;
 }
 
 const statusColor: Record<string, string> = {
@@ -241,6 +241,10 @@ export default function DashboardPage() {
                   if (!s || r.status !== "running") return <span style={{ color: "#bbb" }}>-</span>;
                   return <span style={{ fontSize: 11 }}>CPU {s.cpu_percent}% | Mem {s.mem_usage_mb}MB</span>;
                 },
+              },
+              {
+                title: "Uptime", dataIndex: "uptime", key: "uptime_dash",
+                render: (u: string | undefined, r: Worker) => r.status === "running" ? (u || "-") : "-",
               },
               {
                 title: "Created", dataIndex: "created_at", key: "created",
