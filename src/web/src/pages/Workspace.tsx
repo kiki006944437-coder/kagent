@@ -115,11 +115,12 @@ export default function WorkspacePage() {
 
   return (
     <div>
-      {worker.port && (
-        <div style={{ padding: "4px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0" }}>
-          Worker: {worker.name} | Port: {worker.port} | Work dir: /work | Ctrl+1/2/3 to switch tabs
-        </div>
-      )}
+      <div style={{ padding: "4px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center" }}>
+        <span><strong>{worker.name}</strong></span>
+        {worker.port && <span>Port: {worker.port}</span>}
+        <span>Dir: /work</span>
+        <span style={{ marginLeft: "auto", color: "#bbb" }}>Ctrl+1/2/3 switch tabs</span>
+      </div>
       <Tabs
         activeKey={activeKey}
         onChange={(key) => {

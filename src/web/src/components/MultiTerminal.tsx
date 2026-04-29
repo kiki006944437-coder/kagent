@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Tabs, Button, Space, Tooltip } from "antd";
+import { Tabs, Button, Space, Tooltip, Alert } from "antd";
 import { PlusOutlined, ExpandOutlined } from "@ant-design/icons";
 import ShellTerminal from "./ShellTerminal";
 
@@ -22,6 +22,7 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
   ]);
   const [activeKey, setActiveKey] = useState("term-1");
   const [counter, setCounter] = useState(1);
+  const [showHelp, setShowHelp] = useState(!localStorage.getItem("terminalHelpDismissed"));
 
   function addTerminal() {
     const next = counter + 1;
@@ -44,6 +45,15 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
 
   return (
     <div>
+      {showHelp && (
+        <Alert
+          type="info" showIcon closable
+          onClose={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}
+          message="Terminal Tips"
+          description="Use tmux to keep agents running in background: Ctrl+B then D to detach. Reattach with 'tmux attach'. Your session persists even if you close the browser tab."
+          style={{ margin: "4px 8px" }}
+        />
+      )}
       <Tabs
         type="editable-card"
         activeKey={activeKey}
