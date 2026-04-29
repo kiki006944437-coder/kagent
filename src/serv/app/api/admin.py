@@ -300,3 +300,45 @@ async def user_stats(
             "storage_mb": round(storage_bytes / 1024 / 1024, 1),
         })
     return {"code": 0, "data": {"users": data}}
+
+
+# ── Quota management ──────────────────────────────────────────────────
+
+
+@router.get("/quotas")
+async def get_quotas(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    result = await db.execute(select(SystemSetting))
+    settings = {s.key: s.value for s in result.scalars().all()}
+    return {
+        "code": 0,
+        "data": {
+            "max_global_workers": int(settings.get("max_global_workers", "8")),
+            "max_user_workers": int(settings.get("max_user_workers", "3")),
+            "default_cpu_limit": settings.get("default_cpu_limit", ""),
+            "default_mem_limit": settings.get("default_mem_limit", ""),
+        },
+    }
+
+
+@router.put("/quotas")
+async def update_quotas(
+    data: dict[str, str],
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_admin(admin)
+    allowed = {"max_global_workers", "max_user_workers", "default_cpu_limit", "default_mem_limit"}
+    for key, value in data.items():
+        if key in allowed:
+            result = await db.execute(select(SystemSetting).where(SystemSetting.key == key))
+            existing = result.scalar_one_or_none()
+            if existing:
+                existing.value = value
+            else:
+                db.add(SystemSetting(key=key, value=value))
+    await db.commit()
+    return {"code": 0, "message": "Quotas updated"}

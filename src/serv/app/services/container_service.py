@@ -203,12 +203,33 @@ async def create_container(
     agent_config_name: str = "default", env_group_name: str = "default",
     skill_group_name: str = "default", repo_ids: list[str] | None = None,
 ) -> Container:
-    # Check per-user quota
-    running_count = await _count_user_running(db, user_id)
-    if running_count >= MAX_USER_CONTAINERS:
+    # Check quotas from admin settings
+    from ..models.settings import SystemSetting
+    from sqlalchemy import select as _sel
+
+    # Per-user quota
+    user_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "max_user_workers"))
+    max_user = int(user_result.scalar_one_or_none().value) if user_result.scalar_one_or_none() else 3
+
+    user_running = await _count_user_running(db, user_id)
+    if user_running >= max_user:
         raise RuntimeError(
-            f"Worker limit reached — {running_count} worker(s) already running "
-            f"(max {MAX_USER_CONTAINERS}). Stop an existing worker first."
+            f"Per-user worker limit reached — {user_running}/{max_user}. "
+            f"Stop an existing worker first."
+        )
+
+    # Global quota
+    global_running = await db.execute(
+        select(func.count()).select_from(Container).where(Container.status == "running")
+    )
+    global_count = global_running.scalar() or 0
+    global_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "max_global_workers"))
+    max_global = int(global_result.scalar_one_or_none().value) if global_result.scalar_one_or_none() else 8
+
+    if global_count >= max_global:
+        raise RuntimeError(
+            f"Global worker limit reached — {global_count}/{max_global}. "
+            f"Contact admin to increase capacity."
         )
 
     client = _get_docker()
@@ -229,22 +250,40 @@ async def create_container(
     try:
         import time
 
-        dk_container = client.containers.run(
-            image=USER_IMAGE,
-            command="sleep infinity",
-            detach=True,
-            working_dir="/work",
-            volumes={
+        # Read CPU/Mem limits from admin settings
+        cpu_limit = None
+        mem_limit = None
+        cpu_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "default_cpu_limit"))
+        mem_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "default_mem_limit"))
+        cpu_setting = cpu_result.scalar_one_or_none()
+        mem_setting = mem_result.scalar_one_or_none()
+        if cpu_setting and cpu_setting.value:
+            cpu_limit = float(cpu_setting.value)
+        if mem_setting and mem_setting.value:
+            mem_limit = mem_setting.value
+
+        run_kwargs: dict = {
+            "image": USER_IMAGE,
+            "command": "sleep infinity",
+            "detach": True,
+            "working_dir": "/work",
+            "volumes": {
                 str(work_dir.resolve()): {"bind": "/work", "mode": "rw"},
                 DOCKER_SOCK: {"bind": "/var/run/docker.sock", "mode": "rw"},
             },
-            labels={
+            "labels": {
                 "k-agent-user": user_id,
                 "k-agent-worker": name,
                 "k-agent-last-active": str(int(time.time())),
             },
-            ports={"8000/tcp": None},
-        )
+            "ports": {"8000/tcp": None},
+        }
+        if cpu_limit:
+            run_kwargs["nano_cpus"] = int(cpu_limit * 1e9)  # Docker uses nano CPUs
+        if mem_limit:
+            run_kwargs["mem_limit"] = mem_limit
+
+        dk_container = client.containers.run(**run_kwargs)
         dk_container.reload()
         port = None
         ports = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {})
