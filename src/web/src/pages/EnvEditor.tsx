@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Table, Modal, Input, Space, message, Popconfirm, Tag, Form, Tooltip } from "antd";
-import { PlusOutlined, DeleteOutlined, CopyOutlined, ReloadOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import { PlusOutlined, DeleteOutlined, CopyOutlined, ReloadOutlined, InfoCircleOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import { loadDraft, clearDraft } from "../hooks/useDraft";
 
@@ -83,6 +83,17 @@ export default function EnvEditorPage() {
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
   }
 
+  async function handlePublish(group: EnvGroup) {
+    try {
+      await api.post("/ext/publish", {
+        item_type: "env", name: group.name,
+        title: prompt("Publication title:", group.name) || group.name,
+        description: group.description,
+      });
+      message.success("Published to Extensions");
+    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+  }
+
   return (
     <div>
       <Space style={{ marginBottom: 16 }}>
@@ -115,6 +126,8 @@ export default function EnvEditorPage() {
               <Space size="small">
                 <Button size="small" onClick={() => handleEdit(record)}>Edit</Button>
                 <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(record)}>Copy</Button>
+                <Button size="small" icon={<CloudUploadOutlined />} onClick={() => handlePublish(record)}
+                  title="Publish to Community Extensions">Publish</Button>
                 {record.name !== "default" && (
                   <Popconfirm title="Delete?" onConfirm={() => handleDelete(record.name)}>
                     <Button size="small" danger icon={<DeleteOutlined />} />

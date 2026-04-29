@@ -20,6 +20,7 @@ function fileIcon(name: string): React.ReactNode {
 
 interface Props {
   refreshKey: number;
+  workerId?: string;
   onFileSelect?: (path: string, name: string) => void;
   onRefresh?: () => void;
 }
@@ -31,7 +32,7 @@ function fmtSize(bytes: number): string {
   return `${bytes} B`;
 }
 
-export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props) {
+export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh }: Props) {
   const [tree, setTree] = useState<DataNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [newFileDir, setNewFileDir] = useState("/");
@@ -180,6 +181,11 @@ export default function FileTree({ refreshKey, onFileSelect, onRefresh }: Props)
               <Button size="small" type="text" title="Rename"
                 onClick={() => handleRename(selectedPath)}>
                 <EditOutlined />
+              </Button>
+              <Button size="small" type="text"
+                onClick={() => window.open(`/file-view?path=${encodeURIComponent(selectedPath)}&worker_id=${workerId || ""}`, "_blank")}
+                title="Open in Viewer">
+                <FileTextOutlined />
               </Button>
               <Button size="small" type="text"
                 onClick={() => window.open(`/api/containers/files/download?path=${encodeURIComponent(selectedPath)}`, "_blank")}

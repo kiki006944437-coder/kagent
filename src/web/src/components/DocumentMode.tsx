@@ -208,7 +208,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0", borderTop: "1px solid #f0f0f0", marginTop: 8 }}>
           Workspace Files
         </div>
-        <FileTree refreshKey={fileRefresh} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />
+        <FileTree refreshKey={fileRefresh} workerId={workerId} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />
       </Sider>
       <Content style={{ display: "flex", flexDirection: "column" }}>
         {sessionId && (
