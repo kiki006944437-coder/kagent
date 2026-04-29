@@ -8,8 +8,9 @@ class AgentConfig(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "agent_configs"
 
     user_id: Mapped[str] = mapped_column(
-        String, ForeignKey("users.id"), unique=True, nullable=False, index=True
+        String, ForeignKey("users.id"), nullable=False, index=True
     )
+    name: Mapped[str] = mapped_column(String(64), default="default", nullable=False)
     driver: Mapped[str] = mapped_column(String(32), default="claude", nullable=False)
     base_url: Mapped[str] = mapped_column(
         String(256), default="https://api.deepseek.com/anthropic", nullable=False

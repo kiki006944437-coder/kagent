@@ -15,6 +15,11 @@ async def init_db() -> None:
         try:
             await conn.execute(text("ALTER TABLE containers ADD COLUMN name VARCHAR(64) NOT NULL DEFAULT 'default'"))
         except Exception:
-            pass  # Column already exists
+            pass
+        # Migration: add name column to agent_configs (multi-config support)
+        try:
+            await conn.execute(text("ALTER TABLE agent_configs ADD COLUMN name VARCHAR(64) NOT NULL DEFAULT 'default'"))
+        except Exception:
+            pass
     async with _get_sessionmaker()() as db:
         await seed_admin(db)

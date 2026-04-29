@@ -6,18 +6,28 @@ from ..models.agent_config import AgentConfig
 from ..services.encryption import decrypt, encrypt
 
 
-async def get_config(db: AsyncSession, user_id: str) -> AgentConfig | None:
-    result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user_id))
+async def get_config(db: AsyncSession, user_id: str, name: str = "default") -> AgentConfig | None:
+    result = await db.execute(
+        select(AgentConfig).where(AgentConfig.user_id == user_id, AgentConfig.name == name)
+    )
     return result.scalar_one_or_none()
 
 
-async def get_or_create_config(db: AsyncSession, user_id: str) -> AgentConfig:
-    config = await get_config(db, user_id)
+async def list_user_configs(db: AsyncSession, user_id: str) -> list[AgentConfig]:
+    result = await db.execute(
+        select(AgentConfig).where(AgentConfig.user_id == user_id).order_by(AgentConfig.name)
+    )
+    return list(result.scalars().all())
+
+
+async def get_or_create_config(db: AsyncSession, user_id: str, name: str = "default") -> AgentConfig:
+    config = await get_config(db, user_id, name)
     if config is None:
         driver = get_driver("claude")
         defaults = driver.default_env() if driver else {}
         config = AgentConfig(
             user_id=user_id,
+            name=name,
             driver="claude",
             base_url=defaults.get("ANTHROPIC_BASE_URL", "https://api.deepseek.com/anthropic"),
             model=defaults.get("ANTHROPIC_MODEL", "deepseek-v4-pro[1m]"),
@@ -33,8 +43,8 @@ async def get_or_create_config(db: AsyncSession, user_id: str) -> AgentConfig:
     return config
 
 
-async def update_config(db: AsyncSession, user_id: str, data: dict) -> AgentConfig:
-    config = await get_or_create_config(db, user_id)
+async def update_config(db: AsyncSession, user_id: str, data: dict, name: str = "default") -> AgentConfig:
+    config = await get_or_create_config(db, user_id, name)
 
     field_map = {
         "driver": "driver",
@@ -52,7 +62,7 @@ async def update_config(db: AsyncSession, user_id: str, data: dict) -> AgentConf
         if key in data and data[key] is not None:
             setattr(config, col, data[key])
 
-    if "auth_token" in data and data["auth_token"] is not None:
+    if "auth_token" in data and data["auth_token"] is not None and data["auth_token"] != "":
         config.auth_token_encrypted = encrypt(data["auth_token"])
 
     await db.commit()
@@ -60,8 +70,19 @@ async def update_config(db: AsyncSession, user_id: str, data: dict) -> AgentConf
     return config
 
 
+async def delete_config(db: AsyncSession, user_id: str, name: str) -> None:
+    if name == "default":
+        raise ValueError("Cannot delete default config")
+    config = await get_config(db, user_id, name)
+    if config:
+        await db.delete(config)
+        await db.commit()
+
+
 def config_to_response(config: AgentConfig) -> dict:
     return {
+        "id": config.id,
+        "name": config.name,
         "driver": config.driver,
         "base_url": config.base_url,
         "auth_token_set": config.auth_token_encrypted is not None,

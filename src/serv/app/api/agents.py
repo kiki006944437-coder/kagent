@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,7 +7,10 @@ from ..drivers.registry import list_drivers
 from ..models.user import User
 from ..services.agent_service import (
     config_to_response,
+    delete_config,
+    get_config,
     get_or_create_config,
+    list_user_configs,
     update_config,
 )
 from ..services.auth_service import get_current_user
@@ -32,32 +35,76 @@ class UpdateAgentConfigRequest(BaseModel):
 async def list_agent_drivers():
     drivers = []
     for d in list_drivers():
-        drivers.append(
-            {
-                "name": d.name,
-                "label": d.label,
-                "available": d.available,
-                "env_vars": [e.key for e in d.env_template()],
-            }
-        )
+        drivers.append({
+            "name": d.name, "label": d.label, "available": d.available,
+            "env_vars": [e.key for e in d.env_template()],
+        })
     return {"code": 0, "data": {"drivers": drivers}}
+
+
+# ── Multi-config CRUD ──────────────────────────────────────────────────
+
+
+@router.get("/users/me/agent-configs")
+async def list_agent_configs(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all agent configs for the current user."""
+    configs = await list_user_configs(db, user.id)
+    # Ensure default exists
+    if not any(c.name == "default" for c in configs):
+        default = await get_or_create_config(db, user.id, "default")
+        configs.insert(0, default)
+    return {"code": 0, "data": {"configs": [config_to_response(c) for c in configs]}}
+
+
+@router.delete("/users/me/agent-configs/{name}")
+async def delete_agent_config(
+    name: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        await delete_config(db, user.id, name)
+        return {"code": 0, "message": "Deleted"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ── Single config (backward compat) ────────────────────────────────────
 
 
 @router.get("/users/me/agent-config")
 async def get_agent_config(
+    name: str = "default",
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    config = await get_or_create_config(db, user.id)
+    config = await get_or_create_config(db, user.id, name)
     return {"code": 0, "data": config_to_response(config)}
 
 
 @router.put("/users/me/agent-config")
 async def put_agent_config(
     req: UpdateAgentConfigRequest,
+    name: str = "default",
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     data = {k: v for k, v in req.model_dump().items() if v is not None}
-    config = await update_config(db, user.id, data)
+    config = await update_config(db, user.id, data, name)
+    return {"code": 0, "data": config_to_response(config)}
+
+
+@router.post("/users/me/agent-configs")
+async def create_agent_config(
+    name: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    existing = await get_config(db, user.id, name)
+    if existing:
+        raise HTTPException(status_code=400, detail="Config with this name already exists")
+    config = await get_or_create_config(db, user.id, name)
     return {"code": 0, "data": config_to_response(config)}
