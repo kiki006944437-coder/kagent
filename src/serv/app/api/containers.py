@@ -63,6 +63,8 @@ class CreateWorkerRequest(BaseModel):
     name: str = "default"
     agent_config_id: str | None = None
     env_group: str = "default"
+    skill_group: str = "default"
+    repo_ids: list[str] | None = None
 
 
 @router.post("/workers")
@@ -72,7 +74,13 @@ async def create_worker(
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        c = await create_container(db, user.id, name=req.name)
+        c = await create_container(
+            db, user.id, name=req.name,
+            agent_config_name=req.agent_config_id or "default",
+            env_group_name=req.env_group,
+            skill_group_name=req.skill_group,
+            repo_ids=req.repo_ids or [],
+        )
         return {"code": 0, "data": _container_to_dict(c)}
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))

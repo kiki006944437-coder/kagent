@@ -19,6 +19,164 @@ def _get_docker() -> docker.DockerClient:
     return docker.from_env()
 
 
+async def _inject_startup_config(
+    client, container_id: str, user_id: str,
+    agent_config_name: str, env_group_name: str,
+    skill_group_name: str, repo_ids: list[str],
+) -> None:
+    """Post-start: write settings.json, deploy skills, set env vars."""
+    import base64
+    import json as _json
+
+    from sqlalchemy import select as _select
+
+    from ..database import _get_sessionmaker
+
+    sm = _get_sessionmaker()
+    async with sm() as db:
+        # 1. Write ~/.claude/settings.json from agent config
+        from ..models.agent_config import AgentConfig
+        from ..services.agent_service import config_to_env
+        from ..services.encryption import decrypt
+
+        cfg_result = await db.execute(
+            _select(AgentConfig).where(
+                AgentConfig.user_id == user_id, AgentConfig.name == agent_config_name,
+            )
+        )
+        cfg = cfg_result.scalar_one_or_none()
+        if cfg:
+            env_vars = config_to_env(cfg)
+            settings = {"env": env_vars}
+            settings_json = _json.dumps(settings, indent=2)
+            encoded = base64.b64encode(settings_json.encode()).decode()
+            script = (
+                f"mkdir -p /root/.claude /work/.claude && "
+                f"echo {encoded} | base64 -d > /root/.claude/settings.json && "
+                f"cp /root/.claude/settings.json /work/.claude/settings.json"
+            )
+            try:
+                exec_id = client.api.exec_create(
+                    container_id, ["/bin/sh", "-c", script], workdir="/work",
+                )["Id"]
+                client.api.exec_start(exec_id)
+            except Exception:
+                pass
+
+        # 2. Inject env vars from env group
+        from ..models.env_group import EnvGroup
+
+        e_result = await db.execute(
+            _select(EnvGroup).where(
+                EnvGroup.user_id == user_id, EnvGroup.name == env_group_name,
+            )
+        )
+        env_group = e_result.scalar_one_or_none()
+        if env_group:
+            vars_dict = _json.loads(env_group.vars_json) if env_group.vars_json else {}
+            if vars_dict:
+                export_cmd = " && ".join(
+                    f"export {k}={shlex_quote(v)}" for k, v in vars_dict.items()
+                )
+                try:
+                    # Write env vars to /work/.env for sourcing
+                    env_file = "\n".join(f"export {k}={shlex_quote(v)}" for k, v in vars_dict.items())
+                    encoded_env = base64.b64encode(env_file.encode()).decode()
+                    script = (
+                        f"echo {encoded_env} | base64 -d > /work/.env && "
+                        f"echo {encoded_env} | base64 -d >> /root/.bashrc"
+                    )
+                    exec_id = client.api.exec_create(
+                        container_id, ["/bin/sh", "-c", script], workdir="/work",
+                    )["Id"]
+                    client.api.exec_start(exec_id)
+                except Exception:
+                    pass
+
+        # 3. Deploy skills to ~/.claude/skills/
+        if skill_group_name:
+            from ..models.skill import Skill, SkillGroup
+
+            sg_result = await db.execute(
+                _select(SkillGroup).where(
+                    SkillGroup.user_id == user_id, SkillGroup.name == skill_group_name,
+                )
+            )
+            skill_group = sg_result.scalar_one_or_none()
+            if skill_group:
+                skill_ids = _json.loads(skill_group.skill_ids) if skill_group.skill_ids else []
+                if skill_ids:
+                    s_result = await db.execute(_select(Skill).where(Skill.id.in_(skill_ids)))
+                    skills = s_result.scalars().all()
+                    skills_dir = Path(os.environ.get("DATA_DIR", "./data")) / "skills"
+                    for skill in skills:
+                        src = skills_dir / skill.sha256[:2] / skill.sha256
+                        if not src.exists():
+                            continue
+                        encoded = base64.b64encode(src.read_bytes()).decode()
+                        script = (
+                            f"mkdir -p /work/.claude/skills/{skill.name} /root/.claude/skills/{skill.name} && "
+                            f"echo {encoded} | base64 -d | tar xz -C /work/.claude/skills/{skill.name} && "
+                            f"cp -r /work/.claude/skills/{skill.name}/* /root/.claude/skills/{skill.name}/"
+                        )
+                        try:
+                            exec_id = client.api.exec_create(
+                                container_id, ["/bin/sh", "-c", script], workdir="/work",
+                            )["Id"]
+                            client.api.exec_start(exec_id)
+                        except Exception:
+                            pass
+
+        # 4. Clone repos to /work/<repo_name>
+        if repo_ids:
+            from ..models.repo import Repo, RepoAuth
+
+            for repo_id in repo_ids:
+                r_result = await db.execute(
+                    _select(Repo).where(Repo.id == repo_id, Repo.user_id == user_id)
+                )
+                repo = r_result.scalar_one_or_none()
+                if not repo or repo.status not in ("ok", "readonly"):
+                    continue
+
+                clone_cmd = f"git clone --depth {repo.clone_depth} --branch {repo.branch}"
+                if repo.auth_id:
+                    a_result = await db.execute(_select(RepoAuth).where(RepoAuth.id == repo.auth_id))
+                    auth = a_result.scalar_one_or_none()
+                    if auth and auth.auth_type == "ssh" and auth.ssh_private_key:
+                        key_encoded = base64.b64encode(auth.ssh_private_key.encode()).decode()
+                        setup_script = (
+                            f"mkdir -p /root/.ssh && "
+                            f"echo {key_encoded} | base64 -d > /root/.ssh/deploy_key && "
+                            f"chmod 600 /root/.ssh/deploy_key && "
+                            f"GIT_SSH_COMMAND='ssh -i /root/.ssh/deploy_key -o StrictHostKeyChecking=accept-new' "
+                            f"{clone_cmd} {repo.url} /work/{repo.name}"
+                        )
+                    elif auth and auth.auth_type == "http_token" and auth.http_token:
+                        token_encoded = base64.b64encode(auth.http_token.encode()).decode()
+                        setup_script = (
+                            f"git clone --depth {repo.clone_depth} --branch {repo.branch} "
+                            f"https://$(echo {token_encoded} | base64 -d)@$(echo '{repo.url}' | sed 's|https://||') /work/{repo.name}"
+                        )
+                    else:
+                        setup_script = f"{clone_cmd} {repo.url} /work/{repo.name}"
+                else:
+                    setup_script = f"{clone_cmd} {repo.url} /work/{repo.name}"
+
+                try:
+                    exec_id = client.api.exec_create(
+                        container_id, ["/bin/sh", "-c", setup_script], workdir="/work",
+                    )["Id"]
+                    client.api.exec_start(exec_id)
+                except Exception:
+                    pass
+
+
+def shlex_quote(s: str) -> str:
+    """Simple shell quoting."""
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+
+
 async def _count_user_running(db: AsyncSession, user_id: str) -> int:
     result = await db.execute(
         select(func.count()).select_from(Container).where(
@@ -40,7 +198,11 @@ async def get_container_by_id(db: AsyncSession, container_id: str) -> Container 
     return result.scalar_one_or_none()
 
 
-async def create_container(db: AsyncSession, user_id: str, name: str = "default") -> Container:
+async def create_container(
+    db: AsyncSession, user_id: str, name: str = "default",
+    agent_config_name: str = "default", env_group_name: str = "default",
+    skill_group_name: str = "default", repo_ids: list[str] | None = None,
+) -> Container:
     # Check per-user quota
     running_count = await _count_user_running(db, user_id)
     if running_count >= MAX_USER_CONTAINERS:
@@ -100,6 +262,16 @@ async def create_container(db: AsyncSession, user_id: str, name: str = "default"
         db.add(container)
         await db.commit()
         await db.refresh(container)
+
+        # Post-start injection: settings.json + skills + env
+        try:
+            await _inject_startup_config(
+                client, dk_container.id, user_id, agent_config_name,
+                env_group_name, skill_group_name, repo_ids or [],
+            )
+        except Exception:
+            pass  # Non-fatal: worker is running even if injection fails
+
         return container
     except DockerException as e:
         container = Container(user_id=user_id, name=name, status="error")
