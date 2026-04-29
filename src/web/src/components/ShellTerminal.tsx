@@ -159,15 +159,15 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   }, [key, fontSize]);
 
   const statusTag = {
-    connecting: <Tag color="orange" style={{ margin: "4px 8px" }}>Connecting...</Tag>,
-    connected: <Tag color="green" style={{ margin: "4px 8px" }}>Connected</Tag>,
-    disconnected: <Tag color="red" style={{ margin: "4px 8px" }}>Disconnected</Tag>,
+    connecting: <Tag color="orange" style={{ margin: "2px 6px" }}>Connecting...</Tag>,
+    connected: <Tag color="green" style={{ margin: "2px 6px" }}>Connected</Tag>,
+    disconnected: <Tag color="red" style={{ margin: "2px 6px" }}>Disconnected</Tag>,
   };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#252526", borderBottom: "1px solid #333", flexShrink: 0 }}>
-        <Space size={4} style={{ margin: "4px 8px" }}>
+        <Space size={4} style={{ margin: "2px 6px" }}>
           {statusTag[status]}
           {status === "disconnected" && (
             <Tooltip title="Reconnect">
@@ -175,7 +175,7 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
             </Tooltip>
           )}
         </Space>
-        <Space size={4} style={{ margin: "4px 8px" }}>
+        <Space size={4} style={{ margin: "2px 6px" }}>
           <Tooltip title="Decrease font">
             <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
           </Tooltip>
