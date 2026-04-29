@@ -15,6 +15,17 @@ const statusColor: Record<string, string> = {
   running: "green", stopped: "red", error: "orange", creating: "blue",
 };
 
+function relativeTime(d: string | null): string {
+  if (!d) return "-";
+  const diff = Date.now() - new Date(d).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
 export default function WorkerListPage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(false);
@@ -179,7 +190,7 @@ export default function WorkerListPage() {
           { title: "Last Active", dataIndex: "last_active", key: "last_active",
             render: (d: string | undefined) => d ? new Date(d).toLocaleString() : "-" },
           { title: "Created", dataIndex: "created_at", key: "created",
-            render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
+            render: (d: string) => <span title={d ? new Date(d).toLocaleString() : ""}>{relativeTime(d)}</span> },
           {
             title: "Actions", key: "actions",
             render: (_: unknown, record: Worker) => (
