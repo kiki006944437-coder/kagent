@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown } from "antd";
+import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip } from "antd";
 import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -185,7 +185,11 @@ export default function WorkerListPage() {
               </div>
             )},
           { title: "Status", dataIndex: "status", key: "status",
-            render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag> },
+            render: (s: string, r: Worker) => (
+              <Tooltip title={r.uptime ? `Running since ${r.uptime}` : (r.last_active ? `Last active: ${new Date(r.last_active).toLocaleString()}` : "")}>
+                <Tag color={statusColor[s] || "default"}>{s}</Tag>
+              </Tooltip>
+            )},
           { title: "Container", dataIndex: "container_id", key: "container",
             render: (id: string | null) => id ? <code style={{ fontSize: 10 }}>{id.slice(0, 12)}</code> : "-" },
           { title: "Port", dataIndex: "port", key: "port",
