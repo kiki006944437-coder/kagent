@@ -22,21 +22,25 @@ export default function WorkerListPage() {
   const [newName, setNewName] = useState("default");
   const [configs, setConfigs] = useState<AgentConfig[]>([]);
   const [envGroups, setEnvGroups] = useState<EnvGroup[]>([]);
+  const [skillGroups, setSkillGroups] = useState<{name:string; skill_ids?:string[]; description?:string|null}[]>([]);
   const [selectedConfig, setSelectedConfig] = useState("default");
   const [selectedEnv, setSelectedEnv] = useState("default");
+  const [selectedSkills, setSelectedSkills] = useState("default");
   const navigate = useNavigate();
 
   async function fetchAll() {
     setLoading(true);
     try {
-      const [wRes, cRes, eRes] = await Promise.all([
+      const [wRes, cRes, eRes, sRes] = await Promise.all([
         api.get("/containers/workers"),
         api.get("/users/me/agent-configs"),
         api.get("/env/groups"),
+        api.get("/skills/groups"),
       ]);
       setWorkers(wRes.data.data?.workers || []);
       setConfigs(cRes.data.data?.configs || []);
       setEnvGroups(eRes.data.data?.groups || []);
+      setSkillGroups(sRes.data.data?.groups || []);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   }
@@ -140,6 +144,11 @@ export default function WorkerListPage() {
             <label>Env Group</label>
             <Select value={selectedEnv} onChange={setSelectedEnv} style={{ width: "100%" }}
               options={envGroups.map((g) => ({ value: g.name, label: g.name + (g.description ? ` — ${g.description}` : "") }))} />
+          </div>
+          <div>
+            <label>Skills Group</label>
+            <Select value={selectedSkills} onChange={setSelectedSkills} style={{ width: "100%" }}
+              options={skillGroups.map((g) => ({ value: g.name, label: `${g.name} (${g.skill_ids?.length || 0} skills)` }))} />
           </div>
           <div style={{ fontSize: 11, color: "#999" }}>
             Each worker is an isolated container. Config, env, and skills are injected at startup.
