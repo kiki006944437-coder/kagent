@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Tabs, Button } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { Tabs, Button, Space, Tooltip } from "antd";
+import { PlusOutlined, ExpandOutlined } from "@ant-design/icons";
 import ShellTerminal from "./ShellTerminal";
 
 export default function MultiTerminal() {
@@ -24,6 +24,8 @@ export default function MultiTerminal() {
     }
   }
 
+  const terminalHeight = "calc(100vh - 320px)";
+
   return (
     <div>
       <Tabs
@@ -37,13 +39,21 @@ export default function MultiTerminal() {
         items={terms.map((t) => ({
           key: t.key,
           label: t.label,
-          children: activeKey === t.key ? <ShellTerminal /> : <div style={{ height: "calc(100vh - 320px)" }} />,
+          children: activeKey === t.key
+            ? <ShellTerminal key={t.key} />
+            : <div style={{ height: terminalHeight, background: "#1e1e1e" }} />,
           closable: terms.length > 1,
         }))}
         tabBarExtraContent={
-          <Button size="small" type="text" icon={<PlusOutlined />} onClick={addTerminal}>
-            New Terminal
-          </Button>
+          <Space size={0}>
+            <Tooltip title="Open in fullscreen">
+              <Button size="small" type="text" icon={<ExpandOutlined />}
+                onClick={() => window.open("/terminal", "_blank")} />
+            </Tooltip>
+            <Button size="small" type="text" icon={<PlusOutlined />} onClick={addTerminal}>
+              New Terminal
+            </Button>
+          </Space>
         }
       />
     </div>

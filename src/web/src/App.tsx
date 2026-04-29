@@ -17,6 +17,7 @@ const GlobalMonitor = lazy(() => import("./pages/admin/GlobalMonitor"));
 const AuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
 const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
 const ContainerList = lazy(() => import("./pages/admin/ContainerList"));
+const TerminalPage = lazy(() => import("./pages/TerminalPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -37,6 +38,11 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/terminal" element={
+          <ProtectedRoute>
+            <Lazy><TerminalPage /></Lazy>
+          </ProtectedRoute>
+        } />
         <Route
           element={
             <ProtectedRoute>

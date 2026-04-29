@@ -7,7 +7,7 @@ import { Tag, Button, Space, Tooltip } from "antd";
 import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
-export default function ShellTerminal() {
+export default function ShellTerminal({ fullscreen }: { fullscreen?: boolean }) {
   const termRef = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fitAddon = useRef<FitAddon | null>(null);
@@ -197,7 +197,11 @@ export default function ShellTerminal() {
       </div>
       <div
         ref={termRef}
-        style={{ width: "100%", height: "calc(100vh - 320px)", background: "#1e1e1e" }}
+        style={{
+          width: "100%",
+          height: fullscreen ? "calc(100vh - 90px)" : "calc(100vh - 320px)",
+          background: "#1e1e1e",
+        }}
       />
     </div>
   );
