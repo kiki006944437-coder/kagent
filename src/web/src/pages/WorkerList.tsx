@@ -6,7 +6,7 @@ import api from "../api/client";
 
 interface Worker {
   id: string; name: string; status: string; container_id: string | null;
-  port: number | null; created_at: string | null; uptime?: string; last_active?: string;
+  port: number | null; image_tag?: string; created_at: string | null; uptime?: string; last_active?: string;
 }
 interface AgentConfig { id: string; name: string; driver: string; model: string; }
 interface EnvGroup { id: string; name: string; description: string | null; }
@@ -124,6 +124,8 @@ export default function WorkerListPage() {
           { title: "Name", dataIndex: "name", key: "name" },
           { title: "Status", dataIndex: "status", key: "status",
             render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag> },
+          { title: "Image", dataIndex: "image_tag", key: "image",
+            render: (t: string | undefined) => t ? <code style={{ fontSize: 10 }}>{t}</code> : "-" },
           { title: "Port", dataIndex: "port", key: "port",
             render: (p: number | null) => p || "-" },
           { title: "Uptime", dataIndex: "uptime", key: "uptime",

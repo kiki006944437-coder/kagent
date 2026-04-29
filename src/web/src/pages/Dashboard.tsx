@@ -5,12 +5,8 @@ import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, 
 import api from "../api/client";
 
 interface Worker {
-  id: string;
-  name: string;
-  status: string;
-  container_id: string | null;
-  port: number | null;
-  created_at: string | null;
+  id: string; name: string; status: string; container_id: string | null;
+  port: number | null; image_tag?: string; created_at: string | null;
 }
 
 const statusColor: Record<string, string> = {

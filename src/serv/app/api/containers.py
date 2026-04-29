@@ -41,6 +41,7 @@ def _container_to_dict(c) -> dict | None:
         "status": c.status,
         "container_id": c.container_id,
         "port": c.port,
+        "image_tag": c.image_tag,
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "last_active": c.last_active_at.isoformat() if getattr(c, "last_active_at", None) else None,
         "working_dir": "/work",
