@@ -67,17 +67,37 @@ app.include_router(conversation_router)
 app.include_router(terminal_router)
 
 
+import time as _time
+_start_time = _time.time()
+
+
 @app.get("/api/health")
 async def health():
-    from .database import _get_engine
+    from .database import _get_engine, _get_sessionmaker
+    from sqlalchemy import func as _func, select as _sel
+
+    db_status = "connected"
+    worker_count = 0
     try:
         engine = _get_engine()
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
-        db_status = "connected"
+        sm = _get_sessionmaker()
+        async with sm() as db:
+            from .models.container import Container
+            result = await db.execute(_sel(_func.count()).select_from(Container).where(Container.status == "running"))
+            worker_count = result.scalar() or 0
     except Exception:
         db_status = "disconnected"
-    return {"code": 0, "message": "ok", "version": "0.1.1", "db": db_status}
+
+    uptime_seconds = int(_time.time() - _start_time)
+    uptime_str = f"{uptime_seconds // 3600}h {(uptime_seconds % 3600) // 60}m"
+
+    return {
+        "code": 0, "message": "ok", "version": "0.1.4",
+        "db": db_status, "workers_running": worker_count,
+        "uptime": uptime_str,
+    }
 
 
 # ── Production mode: serve built frontend ─────────────────────────────
