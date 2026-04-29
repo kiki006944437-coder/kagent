@@ -228,7 +228,8 @@ export default function DashboardPage() {
             size="small"
             scroll={{ x: 800 }}
             columns={[
-              { title: "Name", dataIndex: "name", key: "name" },
+              { title: "Name", dataIndex: "name", key: "name",
+                render: (n: string, r: Worker) => <span title={r.container_id || ""}>{n}</span> },
               {
                 title: "Status", dataIndex: "status", key: "status",
                 render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag>,
