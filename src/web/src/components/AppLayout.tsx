@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select } from "antd";
+import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select, Tooltip } from "antd";
 import {
   DashboardOutlined,
   SettingOutlined,
@@ -125,7 +125,9 @@ export default function AppLayout() {
   const menuItems = [
     { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
     { key: "/workers", icon: <CloudServerOutlined />, label: (
-      <Space>{`Workers`}{runningWorkers > 0 && <Badge count={runningWorkers} size="small" style={{ backgroundColor: "#52c41a" }} />}</Space>
+      <Tooltip title={workerList.filter(w => w.status === "running").map(w => w.name).join(", ") || ""}>
+        <Space>{`Workers`}{runningWorkers > 0 && <Badge count={runningWorkers} size="small" style={{ backgroundColor: "#52c41a" }} />}</Space>
+      </Tooltip>
     )},
     { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
