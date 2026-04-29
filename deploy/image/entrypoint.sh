@@ -4,7 +4,7 @@ set -euo pipefail
 
 echo "Running database migrations..."
 cd /app
-pdm run alembic upgrade head
+PYTHONPATH=src pdm run alembic upgrade head || echo "Migration skipped"
 
-echo "Starting FastAPI server..."
-exec pdm run uvicorn backend.app.main:app --host 0.0.0.0 --port 80
+echo "Starting K-Agent server..."
+exec pdm run uvicorn serv.app.main:app --host 0.0.0.0 --port 80
