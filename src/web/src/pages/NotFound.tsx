@@ -16,7 +16,7 @@ export default function NotFound() {
             <Button onClick={() => navigate("/workspace")}>Workspace</Button>
           </Space>
           <div style={{ fontSize: 12, color: "#999" }}>
-            K-Agent v0.1.3 · <a href="/agent-config">Agent Config</a> · <a href="/env">Env</a> · <a href="/skills">Skills</a>
+            K-Agent v0.1.5 · <a href="/agent-config">Agent Config</a> · <a href="/env">Env</a> · <a href="/skills">Skills</a>
           </div>
         </Space>
       }

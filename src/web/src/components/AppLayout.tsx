@@ -159,7 +159,7 @@ export default function AppLayout() {
           />
           {!collapsed && (
             <div style={{ padding: "8px 16px", fontSize: 11, color: "#999", borderTop: "1px solid #f0f0f0", textAlign: "center" }}>
-              K-Agent v0.0.1
+              K-Agent v0.1.5
             </div>
           )}
         </div>

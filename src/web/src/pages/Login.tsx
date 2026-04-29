@@ -70,7 +70,7 @@ export default function LoginPage() {
                     {t("forgotPassword")}
                   </div>
                   <div style={{ textAlign: "center", fontSize: 11, color: "#bbb", marginTop: 16 }}>
-                    K-Agent v0.0.1
+                    K-Agent v0.1.5
                   </div>
                 </Form>
               ),

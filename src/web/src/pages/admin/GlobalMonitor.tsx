@@ -108,7 +108,7 @@ export default function GlobalMonitor() {
       </Card>
 
       <div style={{ textAlign: "center", marginTop: 16, color: "#999", fontSize: 12 }}>
-        K-Agent v0.0.1
+        K-Agent v0.1.5
       </div>
     </Spin>
   );
