@@ -79,24 +79,17 @@ export default function AgentConfigPage() {
           <Form.Item name="auth_token" label="Auth Token">
             <Input.Password placeholder="sk-... (unchanged if empty)" addonAfter={
               <Button size="small" type="text" onClick={async () => {
-                const token = form.getFieldValue("auth_token");
-                if (!token) { message.warning("Enter a token first"); return; }
                 const key = "test-conn";
-                message.loading({ content: "Testing...", key, duration: 0 });
+                message.loading({ content: "Testing via server...", key, duration: 0 });
                 try {
-                  const baseUrl = form.getFieldValue("base_url") || "https://api.deepseek.com/anthropic";
-                  const resp = await fetch(baseUrl + "/v1/messages", {
-                    method: "POST",
-                    headers: { "x-api-key": token, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-                    body: JSON.stringify({ model: form.getFieldValue("model") || "claude-3", max_tokens: 1, messages: [{ role: "user", content: "hi" }] }),
-                  });
-                  if (resp.ok) message.success({ content: "Connection OK", key });
-                  else {
-                    const err = await resp.text();
-                    message.error({ content: `Failed: ${resp.status} — ${err.slice(0, 100)}`, key, duration: 5 });
-                  }
+                  // Save current values first, then test
+                  const values = form.getFieldsValue();
+                  await api.put("/users/me/agent-config", values);
+                  const { data } = await api.post("/users/me/agent-config/test");
+                  if (data.data?.ok) message.success({ content: data.data.message, key, duration: 5 });
+                  else message.error({ content: data.data?.message || "Test failed", key, duration: 5 });
                 } catch {
-                  message.error({ content: "Network error — check Base URL", key });
+                  message.error({ content: "Test failed — check config and server", key });
                 }
               }}>Test</Button>
             } />

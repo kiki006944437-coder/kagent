@@ -108,3 +108,50 @@ async def create_agent_config(
         raise HTTPException(status_code=400, detail="Config with this name already exists")
     config = await get_or_create_config(db, user.id, name)
     return {"code": 0, "data": config_to_response(config)}
+
+
+@router.post("/users/me/agent-config/test")
+async def test_agent_config(
+    name: str = "default",
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Test the agent config by calling the API with a simple prompt."""
+    config = await get_config(db, user.id, name)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Config not found")
+
+    from ..services.agent_service import config_to_env
+
+    env_vars = config_to_env(config)
+    base_url = env_vars.get("ANTHROPIC_BASE_URL", "https://api.deepseek.com/anthropic")
+    auth_token = env_vars.get("ANTHROPIC_AUTH_TOKEN", "")
+    model = env_vars.get("ANTHROPIC_MODEL", "claude-3")
+
+    if not auth_token:
+        return {"code": 1, "data": {"ok": False, "message": "No auth token configured"}}
+
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.post(
+                f"{base_url}/v1/messages",
+                headers={
+                    "x-api-key": auth_token,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": model,
+                    "max_tokens": 50,
+                    "messages": [{"role": "user", "content": "Reply with just: OK"}],
+                },
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                content = data.get("content", [{}])[0].get("text", "")
+                return {"code": 0, "data": {"ok": True, "message": f"API OK — {content[:100]}"}}
+            else:
+                return {"code": 1, "data": {"ok": False, "message": f"HTTP {resp.status_code}: {resp.text[:200]}"}}
+    except Exception as e:
+        return {"code": 1, "data": {"ok": False, "message": f"Connection error: {str(e)[:200]}"}}
