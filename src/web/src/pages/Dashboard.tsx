@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const [health, setHealth] = useState<{ db: string; version: string; api_latency_ms: number } | null>(null);
   const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
   const [workerStats, setWorkerStats] = useState<Record<string, { cpu_percent: number; mem_usage_mb: number }>>({});
+  const [quickStarting, setQuickStarting] = useState(false);
   const navigate = useNavigate();
 
   async function checkHealth() {
@@ -92,13 +93,20 @@ export default function DashboardPage() {
   }
 
   async function handleQuickStart() {
+    setQuickStarting(true);
     try {
+      const { data: cfg } = await api.get("/users/me/agent-config");
+      if (!cfg.data?.auth_token_set) {
+        message.warning("Set up your Agent Config with API credentials first.", 5);
+        navigate("/agent-config");
+        return;
+      }
       const { data } = await api.post("/containers/workers", { name: "default" });
       message.success("Worker created! Opening workspace...");
       navigate(`/workers/${data.data.id}/workspace/qa`);
     } catch (e: any) {
       message.error(e.response?.data?.detail || "Failed to create worker");
-    }
+    } finally { setQuickStarting(false); }
   }
 
   const runningCount = workers.filter((w) => w.status === "running").length;
@@ -135,6 +143,7 @@ export default function DashboardPage() {
             </span>
             <Button size="small" icon={<ReloadOutlined />} onClick={fetchWorkers}>Refresh</Button>
             <Button size="small" icon={<ThunderboltOutlined />} onClick={handleQuickStart}
+              loading={quickStarting}
               title="Create a default worker and jump to workspace">Quick Start</Button>
             <Button type="primary" size="small" icon={<PlusOutlined />}
               onClick={() => navigate("/workers")}>
