@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Table, Modal, Input, Space, message, Popconfirm, Tag, Form, Tooltip } from "antd";
 import { PlusOutlined, DeleteOutlined, CopyOutlined, ReloadOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import api from "../api/client";
+import { loadDraft, clearDraft } from "../hooks/useDraft";
 
 interface EnvGroup {
   id: string;
@@ -38,8 +39,13 @@ export default function EnvEditorPage() {
 
   function handleNew() {
     setEditing(null);
+    const draft = loadDraft("env-form");
     form.resetFields();
-    form.setFieldsValue({ name: "", description: "", vars: [{ key: "", value: "" }] });
+    if (draft) {
+      form.setFieldsValue(draft);
+    } else {
+      form.setFieldsValue({ name: "", description: "", vars: [{ key: "", value: "" }] });
+    }
     setOpen(true);
   }
 
@@ -51,6 +57,7 @@ export default function EnvEditorPage() {
         vars: (values.vars || []).filter((v) => v.key.trim()),
       });
       message.success(editing ? "Updated" : "Created");
+      clearDraft("env-form");
       setOpen(false);
       fetchGroups();
     } catch (e: any) {
@@ -126,7 +133,11 @@ export default function EnvEditorPage() {
         onOk={() => form.submit()}
         width={600}
       >
-        <Form form={form} layout="vertical" onFinish={handleSave}>
+        <Form form={form} layout="vertical" onFinish={handleSave}
+          onValuesChange={(_, all) => {
+            if (all.name || all.description || all.vars?.length)
+              localStorage.setItem("draft:env-form", JSON.stringify(all));
+          }}>
           <Form.Item name="name" label="Group Name" rules={[{ required: true }]}>
             <Input placeholder="e.g. production, staging, dev" disabled={!!editing} />
           </Form.Item>
