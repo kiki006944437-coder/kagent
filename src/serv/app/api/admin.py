@@ -271,7 +271,8 @@ async def user_stats(
 
         # Token total (all time)
         t_result = await db.execute(
-            select(func.sum(TokenUsage.total_tokens)).where(TokenUsage.user_id == u.id)
+            select(func.sum(TokenUsage.input_tokens + TokenUsage.output_tokens))
+            .where(TokenUsage.user_id == u.id)
         )
         token_total = t_result.scalar() or 0
 
