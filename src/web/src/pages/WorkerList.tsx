@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -87,6 +87,22 @@ export default function WorkerListPage() {
     } catch { message.error("Failed to stop"); }
   }
 
+  async function handleClone(worker: Worker) {
+    const cloneName = prompt("Clone worker name:", worker.name + "-clone");
+    if (!cloneName) return;
+    try {
+      await api.post("/containers/workers", {
+        name: cloneName,
+        agent_config_id: selectedConfig,
+        env_group: selectedEnv,
+        skill_group: selectedSkills,
+        repo_ids: selectedRepos,
+      });
+      message.success(`Worker "${cloneName}" created`);
+      fetchAll();
+    } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
+  }
+
   async function handleDelete(worker: Worker) {
     try {
       await api.delete(`/containers/workers/${worker.id}`);
@@ -127,6 +143,8 @@ export default function WorkerListPage() {
                   <Button size="small" icon={<PlayCircleOutlined />}
                     onClick={() => handleStart(record)}>Start</Button>
                 )}
+                <Button size="small" icon={<CopyOutlined />}
+                  onClick={() => handleClone(record)} title="Clone worker config" />
                 <Popconfirm title="Delete?" onConfirm={() => handleDelete(record)}>
                   <Button size="small" danger icon={<DeleteOutlined />} />
                 </Popconfirm>
