@@ -166,7 +166,7 @@ export default function WorkerListPage() {
           onChange={handleImportFile} />
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>Create Worker</Button>
         <Button icon={<ImportOutlined />} onClick={() => fileInputRef.current?.click()}>Import</Button>
-        <Button icon={<ReloadOutlined />} onClick={fetchAll}>Refresh</Button>
+        <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchAll}>Refresh</Button>
       </Space>
       <Table
         dataSource={workers} rowKey="id" loading={loading} size="small"
