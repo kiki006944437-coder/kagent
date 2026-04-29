@@ -34,6 +34,7 @@ export default function DocumentMode() {
   const [fileLoading, setFileLoading] = useState(false);
   const [scrolledUp, setScrolledUp] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [compressing, setCompressing] = useState(false);
   const chatContainer = useRef<HTMLDivElement>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -140,11 +141,12 @@ export default function DocumentMode() {
   }
 
   async function handleCompress() {
-    message.info("Compressing context...");
+    setCompressing(true);
     try {
       await api.post("/conversation/send", { prompt: "/compress" });
       message.success("Context compressed");
     } catch { message.error("Compress failed"); }
+    finally { setCompressing(false); }
     setFileRefresh((k) => k + 1);
   }
 
@@ -251,7 +253,7 @@ export default function DocumentMode() {
           )}
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
-          <Button icon={<CompressOutlined />} onClick={handleCompress}>Compress</Button>
+          <Button icon={<CompressOutlined />} onClick={handleCompress} loading={compressing}>Compress</Button>
           <Input.TextArea value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
             placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />
