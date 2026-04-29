@@ -59,6 +59,7 @@ export default function AppLayout() {
     { key: "/workers", icon: <CloudServerOutlined />, label: "Workers" },
     { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
+    { key: "/env", icon: <ToolOutlined />, label: "Env" },
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
     { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
     ...(user.is_admin && viewAsAdmin
