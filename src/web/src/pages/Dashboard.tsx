@@ -71,25 +71,29 @@ export default function DashboardPage() {
     checkHealth(); fetchWorkers(); fetchMyTokens();
     const interval = setInterval(() => { checkHealth(); fetchWorkers(); fetchWorkerStats(); }, 10000);
     return () => clearInterval(interval);
-    return () => clearInterval(interval);
   }, []);
 
+  const [actingWorker, setActingWorker] = useState<string | null>(null);
+
   async function handleStart(worker: Worker) {
+    setActingWorker(worker.id);
     try {
       await api.post("/containers/start", null, { params: { worker_id: worker.id } });
       message.success("Worker starting...");
       fetchWorkers();
     } catch (e: any) {
       message.error(e.response?.data?.detail || "Failed to start");
-    }
+    } finally { setActingWorker(null); }
   }
 
   async function handleStop(worker: Worker) {
+    setActingWorker(worker.id);
     try {
       await api.post("/containers/stop", null, { params: { worker_id: worker.id } });
       message.success("Worker stopped");
       fetchWorkers();
     } catch { message.error("Failed to stop"); }
+    setActingWorker(null);
   }
 
   async function handleQuickStart() {
@@ -216,13 +220,15 @@ export default function DashboardPage() {
                           Terminal
                         </Button>
                         <Button size="small" icon={<PauseCircleOutlined />}
-                          onClick={() => handleStop(record)}>
+                          onClick={() => handleStop(record)}
+                          loading={actingWorker === record.id}>
                           Stop
                         </Button>
                       </>
                     ) : (
                       <Button size="small" icon={<PlayCircleOutlined />}
-                        onClick={() => handleStart(record)}>
+                        onClick={() => handleStart(record)}
+                        loading={actingWorker === record.id}>
                         Start
                       </Button>
                     )}
