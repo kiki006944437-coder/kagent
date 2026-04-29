@@ -6,11 +6,27 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ["react", "react-dom", "react-router-dom"],
-          antd: ["antd", "@ant-design/icons"],
-          charts: ["recharts"],
-          xterm: ["@xterm/xterm", "@xterm/addon-fit"],
+        manualChunks(id) {
+          // Core framework
+          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") ||
+              id.includes("node_modules/react-router")) return "vendor";
+          // Ant Design (large, split from vendor)
+          if (id.includes("node_modules/antd") || id.includes("node_modules/@ant-design"))
+            return "antd";
+          // Charts
+          if (id.includes("node_modules/recharts")) return "charts";
+          // Terminal
+          if (id.includes("node_modules/@xterm")) return "xterm";
+          // Syntax highlighting
+          if (id.includes("node_modules/react-syntax-highlighter") ||
+              id.includes("node_modules/prismjs") || id.includes("node_modules/refractor"))
+            return "syntax";
+          // Markdown
+          if (id.includes("node_modules/react-markdown") ||
+              id.includes("node_modules/mdast") || id.includes("node_modules/unified"))
+            return "markdown";
+          // Other node_modules → common vendor
+          if (id.includes("node_modules")) return "libs";
         },
       },
     },
