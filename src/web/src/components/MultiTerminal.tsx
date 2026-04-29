@@ -16,7 +16,7 @@ function newUUID(): string {
   return "term-" + Math.random().toString(36).slice(2, 10);
 }
 
-export default function MultiTerminal() {
+export default function MultiTerminal({ workerId }: { workerId?: string }) {
   const [terms, setTerms] = useState<TermTab[]>([
     { key: "term-1", label: "Terminal 1", uuid: newUUID() },
   ]);
@@ -56,7 +56,7 @@ export default function MultiTerminal() {
           key: t.key,
           label: t.label,
           children: activeKey === t.key
-            ? <ShellTerminal key={t.key} sessionId={t.uuid} />
+            ? <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
             : <div style={{ height: terminalHeight, background: "#1e1e1e" }} />,
           closable: terms.length > 1,
         }))}

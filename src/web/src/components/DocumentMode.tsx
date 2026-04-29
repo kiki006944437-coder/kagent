@@ -22,7 +22,7 @@ function relativeTime(d: string | null): string {
 
 interface Session { id: string; title: string; created_at: string | null; message_count?: number }
 
-export default function DocumentMode() {
+export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -125,7 +125,7 @@ export default function DocumentMode() {
     try {
       const recent = messages.slice(-20).map((m) => ({ role: m.role, content: m.content }));
       const { data } = await api.post("/conversation/send", {
-        prompt: msg.content, history: recent, conversation_id: sessionId,
+        prompt: msg.content, history: recent, conversation_id: sessionId, worker_id: workerId || undefined,
       });
       const reply: ChatMessage = { role: "assistant", content: data.data.response, timestamp: Date.now() };
       setMessages((m) => [...m, reply]);
@@ -143,7 +143,7 @@ export default function DocumentMode() {
   async function handleCompress() {
     setCompressing(true);
     try {
-      await api.post("/conversation/send", { prompt: "/compress" });
+      await api.post("/conversation/send", { prompt: "/compress", worker_id: workerId || undefined });
       message.success("Context compressed");
     } catch { message.error("Compress failed"); }
     finally { setCompressing(false); }

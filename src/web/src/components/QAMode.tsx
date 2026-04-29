@@ -21,7 +21,7 @@ function relativeTime(d: string | null): string {
   return `${Math.floor(hrs / 24)}d`;
 }
 
-export default function QAMode() {
+export default function QAMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -126,6 +126,7 @@ export default function QAMode() {
         body: JSON.stringify({
           prompt,
           conversation_id: sessionId || undefined,
+          worker_id: workerId || undefined,
         }),
         signal: controller.signal,
       });
@@ -161,6 +162,7 @@ export default function QAMode() {
         const { data } = await api.post("/conversation/send", {
           prompt,
           conversation_id: sessionId || undefined,
+          worker_id: workerId || undefined,
         });
         setMessages((m) => m.map((msg2, i) =>
           i === m.length - 1 ? { ...msg2, content: data.data.response } : msg2

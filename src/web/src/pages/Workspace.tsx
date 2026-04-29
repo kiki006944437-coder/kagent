@@ -18,57 +18,94 @@ function tabToRoute(tab: string): string {
   return r[tab] || "qa";
 }
 
+interface WorkerInfo {
+  id: string;
+  name: string;
+  status: string;
+  port: number | null;
+  container_id: string | null;
+}
+
 export default function WorkspacePage() {
-  const { tab } = useParams();
+  const { tab, workerId } = useParams();
   const activeKey = TAB_MAP[tab || ""] || localStorage.getItem("workspaceTab") || "qa";
-  const [containerRunning, setContainerRunning] = useState<boolean | null>(null);
-  const [containerPort, setContainerPort] = useState<number | null>(null);
+  const [worker, setWorker] = useState<WorkerInfo | null>(null);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const checkStatus = async () => {
+    const checkWorker = async () => {
+      setLoading(true);
       try {
-        const { data } = await api.get("/containers/status");
-        setContainerRunning(data.data?.status === "running");
-        setContainerPort(data.data?.port || null);
-      } catch { setContainerRunning(false); }
+        // If we have a workerId, check that specific worker
+        if (workerId) {
+          const { data } = await api.get("/containers/status", {
+            params: { worker_id: workerId },
+          });
+          if (data.data) setWorker(data.data);
+        } else {
+          // Auto-select first running worker
+          const { data } = await api.get("/containers/workers");
+          const workers = data.data?.workers || [];
+          const running = workers.find((w: WorkerInfo) => w.status === "running");
+          if (running) {
+            setWorker(running);
+            // Redirect to canonical URL
+            navigate(`/workers/${running.id}/workspace/${tabToRoute(activeKey)}`, { replace: true });
+          } else {
+            setWorker(null);
+          }
+        }
+      } catch {
+        setWorker(null);
+      } finally {
+        setLoading(false);
+      }
     };
-    checkStatus();
-    const interval = setInterval(checkStatus, 15000);
+    checkWorker();
+    const interval = setInterval(checkWorker, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [workerId]);
 
   // Keyboard shortcuts: Ctrl+1/2/3 for QA/Dev/Terminal
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       const map: Record<string, string> = { "1": "qa", "2": "dev", "3": "terminal" };
-      const tab = map[e.key];
-      if (tab) { e.preventDefault(); navigate(`/workspace/${tab}`, { replace: true }); }
+      const t = map[e.key];
+      if (t) {
+        e.preventDefault();
+        const base = workerId ? `/workers/${workerId}/workspace` : "/workspace";
+        navigate(`${base}/${t}`, { replace: true });
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [navigate]);
+  }, [navigate, workerId]);
 
-  if (containerRunning === false) {
+  if (loading) return null;
+
+  if (!worker || worker.status !== "running") {
     return (
       <Alert
         type="warning" showIcon
-        message="Container Not Running"
+        message="No Running Worker"
         description={
           <Space direction="vertical" style={{ marginTop: 8 }}>
-            <span>Start your container before using the Workspace.</span>
+            <span>Create or start a worker before using the Workspace.</span>
             <Space>
               <Button type="primary" onClick={async () => {
-                try {
-                  await api.post("/containers/start");
-                  message.success("Container starting...");
-                  setContainerRunning(null);
-                } catch (e: any) {
-                  message.error(e.response?.data?.detail || "Failed to start");
+                if (workerId) {
+                  try {
+                    await api.post("/containers/start", null, { params: { worker_id: workerId } });
+                    message.success("Worker starting...");
+                    window.location.reload();
+                  } catch (e: any) {
+                    message.error(e.response?.data?.detail || "Failed to start");
+                  }
                 }
-              }}>Start Container</Button>
-              <Button onClick={() => navigate("/")}>Go to Dashboard</Button>
+              }}>Start Worker</Button>
+              <Button onClick={() => navigate("/workers")}>Go to Workers</Button>
             </Space>
           </Space>
         }
@@ -78,23 +115,24 @@ export default function WorkspacePage() {
 
   return (
     <div>
-      {containerPort && (
+      {worker.port && (
         <div style={{ padding: "4px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0" }}>
-          Container port: {containerPort} | Work dir: /work | Ctrl+1/2/3 to switch tabs
+          Worker: {worker.name} | Port: {worker.port} | Work dir: /work | Ctrl+1/2/3 to switch tabs
         </div>
       )}
-    <Tabs
-      activeKey={activeKey}
-      onChange={(key) => {
-        localStorage.setItem("workspaceTab", key);
-        navigate(`/workspace/${tabToRoute(key)}`, { replace: true });
-      }}
-      items={[
-        { key: "qa", label: <span><CommentOutlined /> Q&amp;A</span>, children: <QAMode /> },
-        { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode /> },
-        { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <MultiTerminal /> },
-      ]}
-    />
+      <Tabs
+        activeKey={activeKey}
+        onChange={(key) => {
+          localStorage.setItem("workspaceTab", key);
+          const base = workerId ? `/workers/${workerId}/workspace` : "/workspace";
+          navigate(`${base}/${tabToRoute(key)}`, { replace: true });
+        }}
+        items={[
+          { key: "qa", label: <span><CommentOutlined /> Q&A</span>, children: <QAMode workerId={worker.id} /> },
+          { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode workerId={worker.id} /> },
+          { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <MultiTerminal workerId={worker.id} /> },
+        ]}
+      />
     </div>
   );
 }
