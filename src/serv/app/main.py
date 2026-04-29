@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="K-Agent",
-    version="0.1.5",
+    version="0.3.4",
     description="Multi-tenant cloud agent platform — isolated Claude Code environments per user",
     lifespan=lifespan,
 )
@@ -103,7 +103,7 @@ async def health():
     uptime_str = f"{uptime_seconds // 3600}h {(uptime_seconds % 3600) // 60}m"
 
     return {
-        "code": 0, "message": "ok", "version": "0.2.1",
+        "code": 0, "message": "ok", "version": "0.3.4",
         "db": db_status, "workers_running": worker_count,
         "uptime": uptime_str, "requests": _request_count,
     }
