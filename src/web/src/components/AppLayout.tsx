@@ -55,6 +55,28 @@ export default function AppLayout() {
 
   useEffect(() => { fetchUser(); }, []);
 
+  // Update page title based on route
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      "/": "Dashboard",
+      "/workers": "Workers",
+      "/workspace": "Workspace",
+      "/agent-config": "Agent Config",
+      "/env": "Environment",
+      "/skills": "Skills",
+      "/ext": "Extensions",
+      "/repo": "Repositories",
+      "/profile": "Profile",
+      "/stats": "Token Stats",
+      "/admin/users": "Admin · Users",
+      "/admin/monitoring": "Admin · Monitoring",
+      "/admin/containers": "Admin · Containers",
+      "/admin/settings": "Admin · Settings",
+    };
+    const title = titles[location.pathname] || "K-Agent";
+    document.title = `${title} — K-Agent`;
+  }, [location.pathname]);
+
   // Keyboard shortcut: ? to open help
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
