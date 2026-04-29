@@ -1,6 +1,8 @@
 from .agent_config import AgentConfig as AgentConfig  # noqa: F401
 from .audit_log import AuditLog as AuditLog  # noqa: F401
 from .env_group import EnvGroup as EnvGroup  # noqa: F401
+from .repo import Repo as Repo  # noqa: F401
+from .repo import RepoAuth as RepoAuth  # noqa: F401
 from .skill import Skill as Skill  # noqa: F401
 from .skill import SkillGroup as SkillGroup  # noqa: F401
 from .base import Base as Base  # noqa: F401
