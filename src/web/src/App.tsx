@@ -16,6 +16,7 @@ const AgentConfigPage = lazy(() => import("./pages/AgentConfig"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const EnvEditorPage = lazy(() => import("./pages/EnvEditor"));
 const SkillsPage = lazy(() => import("./pages/SkillsPage"));
+const ExtPage = lazy(() => import("./pages/ExtPage"));
 const RepoPage = lazy(() => import("./pages/RepoPage"));
 const TokenStatsPage = lazy(() => import("./pages/TokenStats"));
 const UserManager = lazy(() => import("./pages/admin/UserManager"));
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />
           <Route path="/env" element={<Lazy><EnvEditorPage /></Lazy>} />
           <Route path="/skills" element={<Lazy><SkillsPage /></Lazy>} />
+          <Route path="/ext" element={<Lazy><ExtPage /></Lazy>} />
           <Route path="/repo" element={<Lazy><RepoPage /></Lazy>} />
           <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />

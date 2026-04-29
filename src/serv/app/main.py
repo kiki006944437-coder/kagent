@@ -11,6 +11,7 @@ from .api.auth import router as auth_router
 from .api.containers import router as containers_router
 from .api.conversation import router as conversation_router
 from .api.env import router as env_router
+from .api.ext import router as ext_router
 from .api.repo import router as repo_router
 from .api.skills import router as skills_router
 from .api.stats import router as stats_router
@@ -56,6 +57,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(containers_router)
 app.include_router(env_router)
+app.include_router(ext_router)
 app.include_router(repo_router)
 app.include_router(skills_router)
 app.include_router(agents_router)
