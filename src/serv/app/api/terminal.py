@@ -41,55 +41,63 @@ async def terminal_ws(ws: WebSocket):
     await ws.accept()
 
     client = docker.from_env()
-    env = {
-        "TERM": "xterm-256color",
-        "HOME": "/work",
-    }
-    # Use tmux for session persistence when available, fallback to bash -i
+    env = {"TERM": "xterm-256color", "HOME": "/work", "SHELL": "/bin/bash"}
     cmd = "tmux new-session -A -s main 2>/dev/null || /bin/bash -i"
-    exec_result = client.api.exec_create(
-        container.container_id,
-        cmd,
-        stdin=True,
-        tty=True,
-        environment=env,
-    )
 
-    sock = client.api.exec_start(exec_result["Id"], detach=False, tty=True)
-    # Set a nice PS1 prompt: green user@stock-agent, blue path
-    ps1 = b"export PS1='\\[\\e[32m\\]\\u@stock-agent\\[\\e[0m\\]"
-    ps1 += b":\\[\\e[34m\\]\\w\\[\\e[0m\\]\\$ '\n"
-    sock.write(ps1)
+    exec_id = client.api.exec_create(
+        container.container_id, cmd, stdin=True, tty=True, environment=env
+    )["Id"]
+
+    # Use socket=True for real bidirectional TTY — does NOT block
+    sock = client.api.exec_start(exec_id, socket=True)
+    # Get the underlying raw socket
+    raw_sock = sock._sock
+    raw_sock.setblocking(False)
+
+    # Resize terminal to match xterm.js
+    try:
+        client.api.exec_resize(exec_id, height=40, width=120)
+    except Exception:
+        pass
+
     loop = asyncio.get_event_loop()
+    stop_event = asyncio.Event()
 
     async def read_from_container():
-        while True:
+        while not stop_event.is_set():
             try:
-                data = await loop.run_in_executor(None, sock.read, 4096)
+                data = await loop.sock_recv(raw_sock, 4096)
                 if data:
                     await ws.send_bytes(data)
                 else:
                     break
+            except OSError:
+                await asyncio.sleep(0.01)
             except Exception:
                 break
 
     async def write_to_container():
         try:
-            while True:
-                data = await ws.receive_bytes()
-                sock.write(data)
-        except WebSocketDisconnect:
-            pass
+            while not stop_event.is_set():
+                try:
+                    data = await asyncio.wait_for(ws.receive_bytes(), timeout=0.1)
+                    await loop.sock_sendall(raw_sock, data)
+                except TimeoutError:
+                    continue
+                except WebSocketDisconnect:
+                    break
         except Exception:
             pass
+        finally:
+            stop_event.set()
 
     try:
         read_task = asyncio.create_task(read_from_container())
         write_task = asyncio.create_task(write_to_container())
         done, _ = await asyncio.wait(
-            [read_task, write_task],
-            return_when=asyncio.FIRST_COMPLETED,
+            [read_task, write_task], return_when=asyncio.FIRST_COMPLETED,
         )
+        stop_event.set()
         for task in [read_task, write_task]:
             if not task.done():
                 task.cancel()
