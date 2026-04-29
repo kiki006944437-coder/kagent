@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Table, Tag, Space, Spin, message } from "antd";
-import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ApiOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ThunderboltOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -181,9 +181,13 @@ export default function DashboardPage() {
                   <Space size="small">
                     {record.status === "running" ? (
                       <>
-                        <Button size="small" type="primary" icon={<ApiOutlined />}
+                        <Button size="small" type="primary" icon={<CommentOutlined />}
                           onClick={() => navigate(`/workers/${record.id}/workspace/qa`)}>
-                          Open
+                          QA
+                        </Button>
+                        <Button size="small" icon={<CodeOutlined />}
+                          onClick={() => navigate(`/workers/${record.id}/workspace/terminal`)}>
+                          Terminal
                         </Button>
                         <Button size="small" icon={<PauseCircleOutlined />}
                           onClick={() => handleStop(record)}>
