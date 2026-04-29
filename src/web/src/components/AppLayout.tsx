@@ -41,6 +41,7 @@ export default function AppLayout() {
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(!localStorage.getItem("welcomeDismissed"));
+  const [backendOnline, setBackendOnline] = useState(true);
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
   // set a data attr on the root and let the theme store handle it
@@ -98,10 +99,11 @@ export default function AppLayout() {
       try {
         const { default: api } = await import("../api/client");
         const { data } = await api.get("/containers/workers");
+        setBackendOnline(true);
         const workers = data.data?.workers || [];
         setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
         setWorkerList(workers.map((w: { id: string; name: string; status: string }) => ({ id: w.id, name: w.name, status: w.status })));
-      } catch { /* ignore */ }
+      } catch { setBackendOnline(false); }
     };
     update();
     const interval = setInterval(update, 30000);
@@ -201,7 +203,7 @@ export default function AppLayout() {
                 {lang === "en" ? "EN" : "中文"}
               </Button>
             </Dropdown>
-            <span>{user.username}</span>
+            <Badge status={backendOnline ? "success" : "error"} /> <span>{user.username}</span>
             {user.is_admin && (
               <Button size="small" onClick={() => {
                 const next = !viewAsAdmin;
