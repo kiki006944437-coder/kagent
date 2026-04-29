@@ -126,6 +126,8 @@ async def terminal_ws(ws: WebSocket):
 
     # Worker ID: which worker container to connect to
     worker_id = ws.query_params.get("worker_id")
+    # Optional: env group name for injecting environment variables
+    env_group = ws.query_params.get("env_group") or "default"
 
     sessionmaker = _get_sessionmaker()
     async with sessionmaker() as db:
@@ -166,6 +168,27 @@ async def terminal_ws(ws: WebSocket):
 
     # Ensure .bashrc with PS1 exists in /work
     _ensure_bashrc(client, container.container_id)
+
+    # Build environment: base + env group vars
+    import json as _json
+    from ..models.env_group import EnvGroup
+    term_env = {
+        "TERM": "xterm-256color",
+        "HOME": "/work",
+        "SHELL": "/bin/bash",
+    }
+    # Inject env group vars into the terminal process
+    env_result = await db.execute(
+        select(EnvGroup).where(EnvGroup.user_id == user.id, EnvGroup.name == env_group)
+    )
+    env_row = env_result.scalar_one_or_none()
+    if env_row and env_row.vars_json:
+        try:
+            vars_dict = _json.loads(env_row.vars_json)
+            term_env.update(vars_dict)
+        except Exception:
+            pass
+
     try:
         exec_id = client.api.exec_create(
             container.container_id,
@@ -173,11 +196,7 @@ async def terminal_ws(ws: WebSocket):
             stdin=True,
             tty=True,
             workdir="/work",
-            environment={
-                "TERM": "xterm-256color",
-                "HOME": "/work",
-                "SHELL": "/bin/bash",
-            },
+            environment=term_env,
         )["Id"]
         use_tmux = True
         logger.info(f"Using tmux session '{session_name}' for user={user.id}")
@@ -188,11 +207,7 @@ async def terminal_ws(ws: WebSocket):
             stdin=True,
             tty=True,
             workdir="/work",
-            environment={
-                "TERM": "xterm-256color",
-                "HOME": "/work",
-                "SHELL": "/bin/bash",
-            },
+            environment=term_env,
         )["Id"]
         use_tmux = False
         logger.info(f"Using plain bash for user={user.id} (tmux not available)")

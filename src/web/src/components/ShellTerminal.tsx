@@ -84,7 +84,8 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     const token = getToken();
     const sessionParam = sessionId ? `&session=${encodeURIComponent(sessionId)}` : "";
     const workerParam = workerId ? `&worker_id=${encodeURIComponent(workerId)}` : "";
-    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}`;
+    const envParam = `&env_group=${localStorage.getItem("activeEnvGroup") || "default"}`;
+    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}${envParam}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     // Use binary for better performance with PTY data
