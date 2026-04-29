@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Tabs, message, Card, Empty } from "antd";
+import { Button, Table, Tag, Space, Tabs, message, Card, Empty, Input } from "antd";
 import { ReloadOutlined, ImportOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -18,6 +18,7 @@ export default function ExtPage() {
   const [tab, setTab] = useState<string | undefined>(undefined);
   const [importing, setImporting] = useState<string | null>(null);
   const [myMode, setMyMode] = useState(false);
+  const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
   async function fetchItems() {
@@ -58,6 +59,8 @@ export default function ExtPage() {
             <CloudUploadOutlined /> {myMode ? "My Publications" : "Community Extensions"}
           </span>
           <Space>
+            <Input.Search size="small" placeholder="Search..." value={search}
+              onChange={(e) => setSearch(e.target.value)} style={{ width: 180 }} allowClear />
             <Button size="small" onClick={() => setMyMode(!myMode)}>
               {myMode ? "Browse All" : "My Publications"}
             </Button>
@@ -78,7 +81,13 @@ export default function ExtPage() {
           { key: "env", label: "Env Groups" },
         ]} />
 
-      <Table dataSource={items} rowKey="id" loading={loading} size="small"
+      <Table dataSource={items.filter((i) => {
+        if (!search) return true;
+        const q = search.toLowerCase();
+        return (i.title || "").toLowerCase().includes(q) ||
+               (i.description || "").toLowerCase().includes(q) ||
+               (i.username || "").toLowerCase().includes(q);
+      })} rowKey="id" loading={loading} size="small"
         columns={[
           { title: "Title", dataIndex: "title", key: "title" },
           { title: "Type", dataIndex: "item_type", key: "type",
