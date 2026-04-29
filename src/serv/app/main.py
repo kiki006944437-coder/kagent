@@ -67,9 +67,24 @@ app.include_router(conversation_router)
 app.include_router(terminal_router)
 
 
+import subprocess as _subprocess
 import time as _time
+
 _start_time = _time.time()
 _request_count = 0
+
+def _get_version() -> str:
+    """Get version from git tag or fallback to hardcoded."""
+    try:
+        result = _subprocess.run(
+            ["git", "describe", "--tags", "--abbrev=0"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip().lstrip("v")
+    except Exception:
+        pass
+    return "0.3.5"
 
 
 @app.middleware("http")
@@ -103,7 +118,7 @@ async def health():
     uptime_str = f"{uptime_seconds // 3600}h {(uptime_seconds % 3600) // 60}m"
 
     return {
-        "code": 0, "message": "ok", "version": "0.3.4",
+        "code": 0, "message": "ok", "version": _get_version(),
         "db": db_status, "workers_running": worker_count,
         "uptime": uptime_str, "requests": _request_count,
     }
