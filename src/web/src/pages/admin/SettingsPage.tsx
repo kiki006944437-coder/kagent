@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Card, Form, Input, Button, InputNumber, message, Spin } from "antd";
+import { Card, Form, Input, Button, InputNumber, message, Spin, Divider } from "antd";
 import api from "../../api/client";
 
 export default function SettingsPage() {
@@ -10,12 +10,18 @@ export default function SettingsPage() {
     (async () => {
       setLoading(true);
       try {
-        const { data } = await api.get("/admin/settings");
-        const s = data.data.settings || {};
+        const [sRes, qRes] = await Promise.all([
+          api.get("/admin/settings"),
+          api.get("/admin/quotas"),
+        ]);
+        const s = sRes.data?.data?.settings || sRes.data?.settings || {};
+        const q = qRes.data?.data || {};
         form.setFieldsValue({
-          container_cpu: s.container_cpu || "1.0",
-          container_mem: s.container_mem || "2g",
-          idle_timeout: s.idle_timeout ? parseInt(s.idle_timeout) : 3600,
+          max_global_workers: q.max_global_workers || 8,
+          max_user_workers: q.max_user_workers || 3,
+          default_cpu_limit: q.default_cpu_limit || "",
+          default_mem_limit: q.default_mem_limit || "",
+          idle_timeout: s.idle_timeout ? parseInt(s.idle_timeout as string) : 3600,
           default_model: s.default_model || "deepseek-v4-pro[1m]",
           default_base_url: s.default_base_url || "https://api.deepseek.com/anthropic",
         });
@@ -24,12 +30,19 @@ export default function SettingsPage() {
   }, []);
 
   async function handleSave(values: Record<string, string | number>) {
-    const payload: Record<string, string> = {};
+    // Split into quotas and general settings
+    const quotaKeys = ["max_global_workers", "max_user_workers", "default_cpu_limit", "default_mem_limit"];
+    const quotas: Record<string, string> = {};
+    const settings: Record<string, string> = {};
     for (const [k, v] of Object.entries(values)) {
-      payload[k] = String(v);
+      if (quotaKeys.includes(k)) quotas[k] = String(v);
+      else settings[k] = String(v);
     }
     try {
-      await api.post("/admin/settings", payload);
+      await Promise.all([
+        api.put("/admin/quotas", quotas),
+        api.post("/admin/settings", settings),
+      ]);
       message.success("Settings saved");
     } catch { message.error("Failed to save"); }
   }
@@ -38,21 +51,37 @@ export default function SettingsPage() {
     <Spin spinning={loading}>
       <Card title="System Settings" style={{ maxWidth: 600 }}>
         <Form form={form} layout="vertical" onFinish={handleSave}>
-          <Form.Item name="container_cpu" label="Default CPU Limit (cores)">
-            <Input placeholder="1.0" />
+          <Divider plain style={{ fontSize: 13 }}>Worker Quotas</Divider>
+          <Form.Item name="max_global_workers" label="Max Global Workers"
+            extra="Total concurrent workers across all users">
+            <InputNumber min={1} max={100} style={{ width: "100%" }} />
           </Form.Item>
-          <Form.Item name="container_mem" label="Default Memory Limit">
-            <Input placeholder="2g" />
+          <Form.Item name="max_user_workers" label="Max Workers Per User"
+            extra="Maximum workers a single user can run simultaneously">
+            <InputNumber min={1} max={50} style={{ width: "100%" }} />
           </Form.Item>
-          <Form.Item name="idle_timeout" label="Idle Timeout (seconds)">
-            <InputNumber min={60} style={{ width: "100%" }} />
+
+          <Divider plain style={{ fontSize: 13 }}>Default Resource Limits</Divider>
+          <Form.Item name="default_cpu_limit" label="Default CPU Limit (cores)"
+            extra="e.g. 1.0 = 1 core, 0.5 = half core. Leave empty for unlimited">
+            <Input placeholder="e.g. 1.0" />
           </Form.Item>
+          <Form.Item name="default_mem_limit" label="Default Memory Limit"
+            extra="e.g. 512m, 1g, 2g. Leave empty for unlimited">
+            <Input placeholder="e.g. 2g" />
+          </Form.Item>
+
+          <Divider plain style={{ fontSize: 13 }}>Defaults</Divider>
           <Form.Item name="default_model" label="Default Model">
             <Input placeholder="deepseek-v4-pro[1m]" />
           </Form.Item>
           <Form.Item name="default_base_url" label="Default API Base URL">
             <Input placeholder="https://api.deepseek.com/anthropic" />
           </Form.Item>
+          <Form.Item name="idle_timeout" label="Idle Timeout (seconds)">
+            <InputNumber min={60} style={{ width: "100%" }} />
+          </Form.Item>
+
           <Button type="primary" htmlType="submit">Save</Button>
         </Form>
       </Card>
