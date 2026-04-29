@@ -136,7 +136,7 @@ export default function AppLayout() {
           </Space>
         </Header>
         {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
-        <Content style={{ padding: 24, overflow: "auto" }}>
+        <Content style={{ padding: "8px 16px", overflow: "auto" }}>
           <Outlet />
         </Content>
       </Layout>

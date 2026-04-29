@@ -38,7 +38,10 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
       cursorBlink: true,
       cursorStyle: "bar",
       fontSize,
-      fontFamily: "Menlo, Monaco, 'Courier New', monospace",
+      fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace",
+      lineHeight: 1.2,
+      letterSpacing: 0,
+      allowTransparency: false,
       theme: {
         background: "#1e1e1e",
         foreground: "#d4d4d4",
@@ -201,7 +204,7 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
         ref={termRef}
         style={{
           width: "100%",
-          height: fullscreen ? "calc(100vh - 50px)" : "calc(100vh - 240px)",
+          height: fullscreen ? "calc(100vh - 50px)" : "calc(100vh - 200px)",
           background: "#1e1e1e",
         }}
       />

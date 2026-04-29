@@ -39,7 +39,7 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
     }
   }
 
-  const terminalHeight = "calc(100vh - 240px)";
+  const terminalHeight = "calc(100vh - 200px)";
   const activeSession = terms.find((t) => t.key === activeKey)?.uuid;
 
   return (
