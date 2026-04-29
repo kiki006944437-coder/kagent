@@ -69,6 +69,15 @@ app.include_router(terminal_router)
 
 import time as _time
 _start_time = _time.time()
+_request_count = 0
+
+
+@app.middleware("http")
+async def count_requests(request: Request, call_next):
+    global _request_count
+    _request_count += 1
+    response = await call_next(request)
+    return response
 
 
 @app.get("/api/health")
@@ -94,9 +103,9 @@ async def health():
     uptime_str = f"{uptime_seconds // 3600}h {(uptime_seconds % 3600) // 60}m"
 
     return {
-        "code": 0, "message": "ok", "version": "0.1.5",
+        "code": 0, "message": "ok", "version": "0.2.1",
         "db": db_status, "workers_running": worker_count,
-        "uptime": uptime_str,
+        "uptime": uptime_str, "requests": _request_count,
     }
 
 
