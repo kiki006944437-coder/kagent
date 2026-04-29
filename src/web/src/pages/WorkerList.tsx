@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined } from "@ant-design/icons";
+import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown } from "antd";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -187,16 +187,16 @@ export default function WorkerListPage() {
                   <Button size="small" icon={<PlayCircleOutlined />}
                     onClick={() => handleStart(record)}>Start</Button>
                 )}
-                <Button size="small" icon={<CopyOutlined />}
-                  onClick={() => handleClone(record)} title="Clone worker config" />
-                <Button size="small" icon={<DownloadOutlined />}
-                  onClick={() => handleExport(record)} title="Export config as JSON" />
-                <Button size="small" icon={<LinkOutlined />}
-                  onClick={() => {
-                    const url = `${window.location.origin}/workers/${record.id}/workspace/qa`;
-                    navigator.clipboard.writeText(url);
+                <Dropdown menu={{ items: [
+                  { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
+                  { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
+                  { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {
+                    navigator.clipboard.writeText(`${window.location.origin}/workers/${record.id}/workspace/qa`);
                     message.success("URL copied");
-                  }} title="Copy workspace URL" />
+                  }},
+                ] }}>
+                  <Button size="small" icon={<MoreOutlined />} />
+                </Dropdown>
                 <Popconfirm title="Delete?" onConfirm={() => handleDelete(record)}>
                   <Button size="small" danger icon={<DeleteOutlined />} />
                 </Popconfirm>
