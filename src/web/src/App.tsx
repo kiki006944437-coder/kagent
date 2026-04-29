@@ -15,6 +15,7 @@ const WorkerListPage = lazy(() => import("./pages/WorkerList"));
 const AgentConfigPage = lazy(() => import("./pages/AgentConfig"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const EnvEditorPage = lazy(() => import("./pages/EnvEditor"));
+const SkillsPage = lazy(() => import("./pages/SkillsPage"));
 const TokenStatsPage = lazy(() => import("./pages/TokenStats"));
 const UserManager = lazy(() => import("./pages/admin/UserManager"));
 const GlobalMonitor = lazy(() => import("./pages/admin/GlobalMonitor"));
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
           <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />
           <Route path="/env" element={<Lazy><EnvEditorPage /></Lazy>} />
+          <Route path="/skills" element={<Lazy><SkillsPage /></Lazy>} />
           <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
           <Route path="/admin/users" element={<Lazy><UserManager /></Lazy>} />

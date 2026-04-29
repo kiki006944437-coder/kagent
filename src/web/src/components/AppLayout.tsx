@@ -17,6 +17,7 @@ import {
   ToolOutlined,
   CloudServerOutlined,
   GlobalOutlined,
+  CodeOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
@@ -60,6 +61,7 @@ export default function AppLayout() {
     { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
     { key: "/env", icon: <ToolOutlined />, label: "Env" },
+    { key: "/skills", icon: <CodeOutlined />, label: "Skills" },
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
     { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
     ...(user.is_admin && viewAsAdmin
