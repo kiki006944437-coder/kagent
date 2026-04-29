@@ -1,3 +1,4 @@
+import json as _json
 import os
 import shutil
 import tarfile
@@ -7,14 +8,21 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 from ..database import get_db
+from ..models.agent_config import AgentConfig
 from ..models.user import User
+from ..services.agent_service import config_to_env
 from ..services.auth_service import get_current_user
 from ..services.container_service import (
+    create_container,
+    get_container_by_id,
     get_container_status,
+    list_user_containers,
+    remove_container,
     restart_container,
     start_container,
     stop_container,
@@ -24,12 +32,89 @@ from ..services.container_service import (
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
 
-@router.get("/stats")
-async def container_stats(
+def _container_to_dict(c) -> dict | None:
+    if c is None:
+        return None
+    return {
+        "id": c.id,
+        "name": getattr(c, "name", "default"),
+        "status": c.status,
+        "container_id": c.container_id,
+        "port": c.port,
+        "created_at": c.created_at.isoformat() if c.created_at else None,
+        "max_containers": int(os.environ.get("MAX_USER_CONTAINERS", "5")),
+        "working_dir": "/work",
+    }
+
+
+# ── Worker list / management ──────────────────────────────────────────
+
+
+@router.get("/workers")
+async def list_workers(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    c = await get_container_status(db, user.id)
+    containers = await list_user_containers(db, user.id)
+    return {"code": 0, "data": {"workers": [_container_to_dict(c) for c in containers]}}
+
+
+class CreateWorkerRequest(BaseModel):
+    name: str = "default"
+    agent_config_id: str | None = None
+    env_group: str = "default"
+
+
+@router.post("/workers")
+async def create_worker(
+    req: CreateWorkerRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        c = await create_container(db, user.id, name=req.name)
+        return {"code": 0, "data": _container_to_dict(c)}
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/workers/{worker_id}")
+async def delete_worker(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await _resolve_worker(db, user.id, worker_id)
+    if c is None:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    await remove_container(db, worker_id)
+    return {"code": 0, "message": "Worker deleted"}
+
+
+async def _resolve_worker(db: AsyncSession, user_id: str, worker_id: str | None):
+    """Resolve worker_id or pick the first running worker."""
+    if worker_id:
+        c = await get_container_by_id(db, worker_id)
+        if c is None or c.user_id != user_id:
+            raise HTTPException(status_code=404, detail="Worker not found")
+        return c
+    workers = await list_user_containers(db, user_id)
+    for w in workers:
+        if w.status == "running":
+            return w
+    return None
+
+
+# ── Container operations (worker_id optional, auto-selects first) ─────
+
+
+@router.get("/stats")
+async def container_stats(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await _resolve_worker(db, user.id, worker_id)
     if c is None or c.status != "running" or not c.container_id:
         return {"code": 0, "data": None}
     try:
@@ -61,11 +146,12 @@ async def container_stats(
 
 @router.get("/logs")
 async def container_logs(
+    worker_id: str | None = None,
     lines: int = 100,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    c = await get_container_status(db, user.id)
+    c = await _resolve_worker(db, user.id, worker_id)
     if c is None or c.status != "running" or not c.container_id:
         return {"code": 0, "data": {"logs": "Container not running"}}
     try:
@@ -79,125 +165,108 @@ async def container_logs(
         return {"code": 0, "data": {"logs": f"Error: {e}"}}
 
 
-@router.post("/write-settings-json")
-async def write_settings_json(
+@router.get("/status")
+async def status(
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Write agent config env vars to ~/.claude/settings.json in the user's container."""
-    c = await get_container_status(db, user.id)
-    if c is None or c.status != "running" or not c.container_id:
-        raise HTTPException(status_code=400, detail="Container not running")
-
-    from ..models.agent_config import AgentConfig
-    from ..services.agent_service import config_to_env
-    from ..services.encryption import decrypt
-    from sqlalchemy import select
-
-    cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user.id))
-    cfg = cfg_result.scalar_one_or_none()
-
-    env_vars = config_to_env(cfg) if cfg else {}
-
-    # Build settings.json content
-    import json as _json
-    settings = {
-        "env": env_vars,
-    }
-    settings_json = _json.dumps(settings, indent=2)
-
-    # Write via docker exec
-    import docker
-    import base64
-    client = docker.from_env()
-    # Base64-encode to safely pass JSON through shell
-    encoded = base64.b64encode(settings_json.encode()).decode()
-    script = f"mkdir -p /root/.claude /work/.claude && echo {encoded} | base64 -d > /root/.claude/settings.json && cp /root/.claude/settings.json /work/.claude/settings.json"
-    try:
-        exec_id = client.api.exec_create(
-            c.container_id,
-            ["/bin/sh", "-c", script],
-            workdir="/work",
-        )["Id"]
-        client.api.exec_start(exec_id)
-        return {"code": 0, "data": {"written": True, "env_count": len(env_vars)}}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-def _container_to_dict(c) -> dict | None:
-    if c is None:
-        return None
-    return {
-        "status": c.status,
-        "container_id": c.container_id,
-        "port": c.port,
-        "created_at": c.created_at.isoformat() if c.created_at else None,
-        "max_containers": int(os.environ.get("MAX_USER_CONTAINERS", "2")),
-        "working_dir": "/work",
-    }
-
-
-@router.get("/status")
-async def status(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    c = await get_container_status(db, user.id)
+    c = await _resolve_worker(db, user.id, worker_id)
     if c and c.status == "running":
         await touch_container(user.id)
     return {"code": 0, "data": _container_to_dict(c)}
 
 
 @router.post("/start")
-async def start(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def start(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await _resolve_worker(db, user.id, worker_id)
+    if c is None:
+        try:
+            c = await create_container(db, user.id)
+            return {"code": 0, "data": _container_to_dict(c)}
+        except RuntimeError as e:
+            raise HTTPException(status_code=500, detail=str(e))
     try:
-        c = await start_container(db, user.id)
+        c = await start_container(db, c.id)
         return {"code": 0, "data": _container_to_dict(c)}
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/stop")
-async def stop(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def stop(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await _resolve_worker(db, user.id, worker_id)
+    if c is None:
+        raise HTTPException(status_code=404, detail="No worker found")
     try:
-        c = await stop_container(db, user.id)
+        c = await stop_container(db, c.id)
         return {"code": 0, "data": _container_to_dict(c)}
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/restart")
-async def restart(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def restart(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await _resolve_worker(db, user.id, worker_id)
+    if c is None:
+        raise HTTPException(status_code=404, detail="No worker found")
     try:
-        c = await restart_container(db, user.id)
+        c = await restart_container(db, c.id)
         return {"code": 0, "data": _container_to_dict(c)}
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ── File operations (by worker_id) ────────────────────────────────────
+
+
+def _get_worker_base(user_id: str, worker_name: str = "default") -> Path:
+    return Path(f"./data/{user_id}/{worker_name}")
+
+
+def _resolve_worker_path(base: Path, path: str) -> Path | None:
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())):
+        return None
+    return target
+
+
 @router.get("/files")
 async def list_files(
+    worker_id: str | None = None,
     path: str = "/",
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    # Use ./data/{user_id} as base
-    base = Path(f"./data/{user.id}")
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
     base.mkdir(parents=True, exist_ok=True)
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    target = _resolve_worker_path(base, path)
+    if target is None:
         return {"code": 0, "data": {"path": path, "entries": []}}
     try:
         entries = []
         for entry in sorted(target.iterdir()):
             try:
                 stat = entry.stat()
-                entries.append(
-                    {
-                        "name": entry.name,
-                        "type": "directory" if entry.is_dir() else "file",
-                        "size": stat.st_size if entry.is_file() else 0,
-                        "modified": stat.st_mtime,
-                    }
-                )
+                entries.append({
+                    "name": entry.name,
+                    "type": "directory" if entry.is_dir() else "file",
+                    "size": stat.st_size if entry.is_file() else 0,
+                    "modified": stat.st_mtime,
+                })
             except OSError:
                 pass
         return {"code": 0, "data": {"path": path, "entries": entries}}
@@ -208,12 +277,14 @@ async def list_files(
 @router.get("/files/read")
 async def read_file(
     path: str,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    base = Path(f"./data/{user.id}")
-    base.mkdir(parents=True, exist_ok=True)
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
+    target = _resolve_worker_path(base, path)
+    if target is None:
         return {"code": 1003, "message": "Path traversal blocked"}
     if not target.is_file():
         return {"code": 1003, "message": "Not a file"}
@@ -221,8 +292,7 @@ async def read_file(
         content = target.read_text(encoding="utf-8", errors="replace")
         if len(content) > 50000:
             content = content[:50000] + "\n... (truncated)"
-        sz = target.stat().st_size
-        return {"code": 0, "data": {"path": path, "content": content, "size": sz}}
+        return {"code": 0, "data": {"path": path, "content": content, "size": target.stat().st_size}}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
 
@@ -235,19 +305,19 @@ class WriteFileRequest(BaseModel):
 @router.post("/files/write")
 async def write_file(
     req: WriteFileRequest,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    path = req.path
-    content = req.content
-    base = Path(f"./data/{user.id}")
-    base.mkdir(parents=True, exist_ok=True)
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
+    target = _resolve_worker_path(base, req.path)
+    if target is None:
         return {"code": 1003, "message": "Path traversal blocked"}
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
-        return {"code": 0, "data": {"path": path, "size": target.stat().st_size}}
+        target.write_text(req.content, encoding="utf-8")
+        return {"code": 0, "data": {"path": req.path, "size": target.stat().st_size}}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
 
@@ -255,15 +325,17 @@ async def write_file(
 @router.post("/files/upload")
 async def upload_file(
     file: UploadFile,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
     path: str = "/",
 ):
-    base = Path(f"./data/{user.id}")
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
     fname = file.filename or "uploaded_file"
     target = base / path.lstrip("/") / fname
     resolved = target.resolve()
     if not str(resolved).startswith(str(base.resolve())):
-        raise HTTPException(status_code=403)
+        raise HTTPException(status_code=403, detail="Path traversal blocked")
     resolved.parent.mkdir(parents=True, exist_ok=True)
     content = await file.read()
     resolved.write_bytes(content)
@@ -275,15 +347,17 @@ async def upload_file(
 async def rename_file(
     path: str,
     new_name: str,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    base = Path(f"./data/{user.id}")
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
+    target = _resolve_worker_path(base, path)
+    if target is None:
         return {"code": 1003, "message": "Path traversal blocked"}
-    new_target = target.parent / new_name
     try:
-        target.rename(new_target)
+        target.rename(target.parent / new_name)
         return {"code": 0, "message": "Renamed"}
     except OSError as e:
         return {"code": 5000, "message": str(e)}
@@ -292,11 +366,14 @@ async def rename_file(
 @router.delete("/files/delete")
 async def delete_file(
     path: str,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    base = Path(f"./data/{user.id}")
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
+    target = _resolve_worker_path(base, path)
+    if target is None:
         return {"code": 1003, "message": "Path traversal blocked"}
     try:
         if target.is_dir():
@@ -311,27 +388,63 @@ async def delete_file(
 @router.get("/files/download")
 async def download_file(
     path: str,
+    worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    base = Path(f"./data/{user.id}")
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    c = await _resolve_worker(db, user.id, worker_id)
+    base = _get_worker_base(user.id, c.name if c else "default")
+    target = _resolve_worker_path(base, path)
+    if target is None:
         raise HTTPException(status_code=403, detail="Path traversal blocked")
     if not target.exists():
         raise HTTPException(status_code=404, detail="Not found")
-
     if target.is_file():
-        return FileResponse(
-            str(target), filename=target.name, media_type="application/octet-stream"
-        )
+        return FileResponse(str(target), filename=target.name, media_type="application/octet-stream")
 
     tmp = tempfile.mktemp(suffix=".tar.gz")
     with tarfile.open(tmp, "w:gz") as tar:
         tar.add(str(target), arcname=target.name)
-
     return FileResponse(
-        tmp,
-        filename=f"{target.name}.tar.gz",
-        media_type="application/gzip",
+        tmp, filename=f"{target.name}.tar.gz", media_type="application/gzip",
         background=BackgroundTask(os.unlink, tmp),
     )
+
+
+# ── Settings sync ─────────────────────────────────────────────────────
+
+
+@router.post("/write-settings-json")
+async def write_settings_json(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Write agent config env vars to ~/.claude/settings.json in the worker container."""
+    c = await get_container_status(db, worker_id)
+    if c is None or c.user_id != user.id or c.status != "running" or not c.container_id:
+        raise HTTPException(status_code=400, detail="Worker container not running")
+
+    cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user.id))
+    cfg = cfg_result.scalar_one_or_none()
+    env_vars = config_to_env(cfg) if cfg else {}
+    settings = {"env": env_vars}
+    settings_json = _json.dumps(settings, indent=2)
+
+    import base64
+    import docker
+    client = docker.from_env()
+    encoded = base64.b64encode(settings_json.encode()).decode()
+    script = (
+        f"mkdir -p /root/.claude /work/.claude && "
+        f"echo {encoded} | base64 -d > /root/.claude/settings.json && "
+        f"cp /root/.claude/settings.json /work/.claude/settings.json"
+    )
+    try:
+        exec_id = client.api.exec_create(
+            c.container_id, ["/bin/sh", "-c", script], workdir="/work",
+        )["Id"]
+        client.api.exec_start(exec_id)
+        return {"code": 0, "data": {"written": True, "env_count": len(env_vars)}}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

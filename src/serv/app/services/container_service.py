@@ -12,37 +12,51 @@ from ..models.container import Container
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "k-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
-MAX_USER_CONTAINERS = int(os.environ.get("MAX_USER_CONTAINERS", "2"))
+MAX_USER_CONTAINERS = int(os.environ.get("MAX_USER_CONTAINERS", "5"))
 
 
 def _get_docker() -> docker.DockerClient:
     return docker.from_env()
 
 
-async def _count_running(db: AsyncSession) -> int:
+async def _count_user_running(db: AsyncSession, user_id: str) -> int:
     result = await db.execute(
-        select(func.count()).select_from(Container).where(Container.status == "running")
+        select(func.count()).select_from(Container).where(
+            Container.user_id == user_id, Container.status == "running"
+        )
     )
     return result.scalar() or 0
 
 
-async def create_container(db: AsyncSession, user_id: str) -> Container:
-    # Check quota
-    running_count = await _count_running(db)
+async def list_user_containers(db: AsyncSession, user_id: str) -> list[Container]:
+    result = await db.execute(
+        select(Container).where(Container.user_id == user_id).order_by(Container.created_at.desc())
+    )
+    return list(result.scalars().all())
+
+
+async def get_container_by_id(db: AsyncSession, container_id: str) -> Container | None:
+    result = await db.execute(select(Container).where(Container.id == container_id))
+    return result.scalar_one_or_none()
+
+
+async def create_container(db: AsyncSession, user_id: str, name: str = "default") -> Container:
+    # Check per-user quota
+    running_count = await _count_user_running(db, user_id)
     if running_count >= MAX_USER_CONTAINERS:
         raise RuntimeError(
-            f"Resource insufficient — {running_count} container(s) already running "
-            f"(max {MAX_USER_CONTAINERS}). Please wait for a slot."
+            f"Worker limit reached — {running_count} worker(s) already running "
+            f"(max {MAX_USER_CONTAINERS}). Stop an existing worker first."
         )
 
     client = _get_docker()
-    work_dir = DATA_BASE / user_id / "work"
+    work_dir = DATA_BASE / user_id / name / "work"
     work_dir.mkdir(parents=True, exist_ok=True)
-    # Create welcome README if not exists
     readme = work_dir / "README.md"
     if not readme.exists():
         readme.write_text(
             "# Welcome to K-Agent\n\n"
+            f"Worker: {name}\n\n"
             "Your workspace is ready.\n\n"
             "- Files persist across restarts.\n"
             "- Q&A tab: chat with Claude.\n"
@@ -64,6 +78,7 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
             },
             labels={
                 "k-agent-user": user_id,
+                "k-agent-worker": name,
                 "k-agent-last-active": str(int(time.time())),
             },
             ports={"8000/tcp": None},
@@ -76,6 +91,7 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
 
         container = Container(
             user_id=user_id,
+            name=name,
             container_id=dk_container.id,
             status="running",
             port=port,
@@ -86,51 +102,51 @@ async def create_container(db: AsyncSession, user_id: str) -> Container:
         await db.refresh(container)
         return container
     except DockerException as e:
-        container = Container(user_id=user_id, status="error")
+        container = Container(user_id=user_id, name=name, status="error")
         db.add(container)
         await db.commit()
         raise RuntimeError(f"Docker error: {e}")
 
 
-async def start_container(db: AsyncSession, user_id: str) -> Container:
-    result = await db.execute(select(Container).where(Container.user_id == user_id))
-    container = result.scalar_one_or_none()
-
-    if container is None or container.status == "error" or not container.container_id:
-        if container:
-            await db.delete(container)
-            await db.commit()
-        return await create_container(db, user_id)
+async def start_container(db: AsyncSession, container_id: str) -> Container:
+    container = await get_container_by_id(db, container_id)
+    if container is None:
+        raise RuntimeError("Worker not found")
 
     if container.status == "running":
         return container
 
     client = _get_docker()
     try:
-        dk_container = client.containers.get(container.container_id)
-        dk_container.start()
-        dk_container.reload()
-        container.status = "running"
-        container.port = (
-            dk_container.attrs.get("NetworkSettings", {})
-            .get("Ports", {})
-            .get("8000/tcp", [{}])[0]
-            .get("HostPort")
-        )
+        if container.container_id:
+            dk_container = client.containers.get(container.container_id)
+            dk_container.start()
+            dk_container.reload()
+            container.status = "running"
+            container.port = (
+                dk_container.attrs.get("NetworkSettings", {})
+                .get("Ports", {})
+                .get("8000/tcp", [{}])[0]
+                .get("HostPort")
+            )
+        else:
+            # Re-create if Docker container is gone
+            return await create_container(db, container.user_id, container.name)
         await db.commit()
         await db.refresh(container)
         return container
     except NotFound:
-        return await create_container(db, user_id)
+        return await create_container(db, container.user_id, container.name)
     except DockerException as e:
         raise RuntimeError(f"Docker error: {e}")
 
 
-async def stop_container(db: AsyncSession, user_id: str) -> Container:
-    result = await db.execute(select(Container).where(Container.user_id == user_id))
-    container = result.scalar_one_or_none()
-    if container is None or container.status != "running":
-        return container or Container(user_id=user_id, status="stopped")
+async def stop_container(db: AsyncSession, container_id: str) -> Container:
+    container = await get_container_by_id(db, container_id)
+    if container is None:
+        raise RuntimeError("Worker not found")
+    if container.status != "running":
+        return container
 
     client = _get_docker()
     try:
@@ -150,14 +166,13 @@ async def stop_container(db: AsyncSession, user_id: str) -> Container:
         raise RuntimeError(f"Docker error: {e}")
 
 
-async def restart_container(db: AsyncSession, user_id: str) -> Container:
-    await stop_container(db, user_id)
-    return await start_container(db, user_id)
+async def restart_container(db: AsyncSession, container_id: str) -> Container:
+    await stop_container(db, container_id)
+    return await start_container(db, container_id)
 
 
-async def get_container_status(db: AsyncSession, user_id: str) -> Container | None:
-    result = await db.execute(select(Container).where(Container.user_id == user_id))
-    return result.scalar_one_or_none()
+async def get_container_status(db: AsyncSession, container_id: str) -> Container | None:
+    return await get_container_by_id(db, container_id)
 
 
 async def get_all_containers(db: AsyncSession) -> list[dict]:
@@ -170,7 +185,6 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
     for c in containers:
         u_result = await db.execute(select(User).where(User.id == c.user_id))
         user = u_result.scalar_one_or_none()
-        # Calculate uptime for running containers
         uptime = None
         if c.status == "running" and c.container_id:
             try:
@@ -182,7 +196,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
 
                     st = datetime.fromisoformat(started.replace("Z", "+00:00"))
                     delta = datetime.now(UTC) - st
-                    uptime = str(delta).split(".")[0]  # HH:MM:SS
+                    uptime = str(delta).split(".")[0]
             except Exception:
                 pass
         data.append(
@@ -190,6 +204,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
                 "id": c.id,
                 "user_id": c.user_id,
                 "username": user.username if user else "unknown",
+                "name": c.name,
                 "status": c.status,
                 "container_id": c.container_id,
                 "port": c.port,
@@ -225,7 +240,12 @@ async def health_check_containers(db: AsyncSession) -> int:
                 c.start()
                 restarted += 1
                 user_id = c.labels.get("k-agent-user", "")
-                result = await db.execute(select(Container).where(Container.user_id == user_id))
+                worker_name = c.labels.get("k-agent-worker", "default")
+                result = await db.execute(
+                    select(Container).where(
+                        Container.user_id == user_id, Container.name == worker_name
+                    )
+                )
                 container = result.scalar_one_or_none()
                 if container:
                     container.status = "running"
@@ -235,9 +255,8 @@ async def health_check_containers(db: AsyncSession) -> int:
     return restarted
 
 
-async def remove_container(db: AsyncSession, user_id: str) -> None:
-    result = await db.execute(select(Container).where(Container.user_id == user_id))
-    container = result.scalar_one_or_none()
+async def remove_container(db: AsyncSession, worker_id: str) -> None:
+    container = await get_container_by_id(db, worker_id)
     if container is None:
         return
 

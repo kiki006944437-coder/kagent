@@ -9,7 +9,7 @@ from ..models.agent_config import AgentConfig
 from ..models.conversation import Conversation, Message
 from ..models.user import User
 from ..services.auth_service import get_current_user
-from ..services.container_service import get_container_status
+from ..services.container_service import get_container_by_id, list_user_containers
 from ..services.conversation_service import send_message
 from ..services.stats_service import record_usage
 
@@ -20,10 +20,24 @@ class SendMessageRequest(BaseModel):
     prompt: str
     history: list[dict] | None = None
     conversation_id: str | None = None
+    worker_id: str | None = None
 
 
 def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 3)
+
+
+async def _resolve_container(db: AsyncSession, user_id: str, worker_id: str | None):
+    if worker_id:
+        c = await get_container_by_id(db, worker_id)
+        if c is None or c.user_id != user_id:
+            raise HTTPException(status_code=404, detail="Worker not found")
+        return c
+    workers = await list_user_containers(db, user_id)
+    for w in workers:
+        if w.status == "running":
+            return w
+    raise HTTPException(status_code=400, detail="No running worker")
 
 
 @router.post("/send")
@@ -32,9 +46,7 @@ async def send(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    container = await get_container_status(db, user.id)
-    if container is None or container.status != "running":
-        raise HTTPException(status_code=400, detail="Container not running")
+    container = await _resolve_container(db, user.id, req.worker_id)
     try:
         response = await send_message(db, container, req.prompt, history=req.history)
         # Record token usage
@@ -144,9 +156,7 @@ async def stream_send(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    container = await get_container_status(db, user.id)
-    if container is None or container.status != "running":
-        raise HTTPException(status_code=400, detail="Container not running")
+    container = await _resolve_container(db, user.id, req.worker_id)
 
     async def generate():
         import shlex

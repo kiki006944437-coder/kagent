@@ -10,7 +10,7 @@ from sqlalchemy import select
 from ..database import _get_sessionmaker
 from ..models.user import User
 from ..services.auth_service import decode_token
-from ..services.container_service import get_container_status
+from ..services.container_service import get_container_by_id, list_user_containers
 
 logger = logging.getLogger("terminal")
 router = APIRouter()
@@ -122,8 +122,10 @@ async def terminal_ws(ws: WebSocket):
 
     # Optional: per-tab session name for URL-addressable terminals
     session_name = ws.query_params.get("session") or "main"
-    # Sanitize: only allow alphanumeric + dash + underscore to prevent injection
     session_name = "".join(c for c in session_name if c.isalnum() or c in "-_")[:64] or "main"
+
+    # Worker ID: which worker container to connect to
+    worker_id = ws.query_params.get("worker_id")
 
     sessionmaker = _get_sessionmaker()
     async with sessionmaker() as db:
@@ -137,10 +139,23 @@ async def terminal_ws(ws: WebSocket):
             await ws.close(code=4001, reason="Invalid token")
             return
 
-        container = await get_container_status(db, user.id)
+        # Resolve worker: use provided id or pick first running
+        container = None
+        if worker_id:
+            container = await get_container_by_id(db, worker_id)
+            if container is None or container.user_id != user.id:
+                await ws.close(code=4004, reason="Worker not found")
+                return
+        else:
+            workers = await list_user_containers(db, user.id)
+            for w in workers:
+                if w.status == "running":
+                    container = w
+                    break
+
         if container is None or container.status != "running":
             await ws.accept()
-            await ws.send_text("\r\nContainer not running. Start it from the Dashboard.\r\n")
+            await ws.send_text("\r\nNo running worker. Create one from the Dashboard.\r\n")
             await ws.close()
             return
 
