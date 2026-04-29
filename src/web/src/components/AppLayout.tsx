@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge } from "antd";
+import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select } from "antd";
 import {
   DashboardOutlined,
   SettingOutlined,
@@ -36,6 +36,7 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(localStorage.getItem("sidebarCollapsed") === "true");
   const [offline, setOffline] = useState(!navigator.onLine);
   const [runningWorkers, setRunningWorkers] = useState(0);
+  const [workerList, setWorkerList] = useState<{ id: string; name: string; status: string }[]>([]);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -97,6 +98,7 @@ export default function AppLayout() {
         const { data } = await api.get("/containers/workers");
         const workers = data.data?.workers || [];
         setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
+        setWorkerList(workers.map((w: { id: string; name: string; status: string }) => ({ id: w.id, name: w.name, status: w.status })));
       } catch { /* ignore */ }
     };
     update();
@@ -168,6 +170,22 @@ export default function AppLayout() {
         <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: mode === "dark" ? "#141414" : "#fff", borderBottom: "1px solid #f0f0f0" }}>
           <Button type="text" icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             onClick={() => setCollapsed(!collapsed)} />
+          {workerList.length > 0 && (
+            <Select
+              size="small"
+              placeholder="Jump to worker..."
+              style={{ width: 180 }}
+              options={workerList.map((w) => ({
+                value: w.id,
+                label: `${w.name} (${w.status})`,
+              }))}
+              onChange={(id) => navigate(`/workers/${id}/workspace/qa`)}
+              filterOption={(input, option) =>
+                (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
+              }
+              showSearch
+            />
+          )}
           <Space size={8}>
             <Dropdown
               menu={{
