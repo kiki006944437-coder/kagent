@@ -24,6 +24,7 @@ interface WorkerInfo {
   status: string;
   port: number | null;
   container_id: string | null;
+  description?: string | null;
 }
 
 export default function WorkspacePage() {
@@ -122,6 +123,7 @@ export default function WorkspacePage() {
           { title: worker.name },
         ]} />
       <div style={{ padding: "2px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center", flexShrink: 0 }}>
+        {worker.description && <span style={{ color: "#666" }}>{worker.description}</span>}
         {worker.port && <span>Port: {worker.port}</span>}
         <span>Dir: /work</span>
         <span style={{ marginLeft: "auto", color: "#bbb" }}>Ctrl+1/2/3 switch tabs</span>
