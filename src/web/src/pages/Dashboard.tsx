@@ -1,147 +1,148 @@
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Descriptions, Tag, Space, Spin, notification, Progress, Popconfirm, Tooltip } from "antd";
-import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined } from "@ant-design/icons";
-import { useContainerStore } from "../stores/containerStore";
+import { Card, Button, Table, Tag, Space, Spin, message } from "antd";
+import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ApiOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
-interface ResourceStats { cpu_percent: number; mem_percent: number; mem_usage_mb: number; mem_limit_mb: number }
+interface Worker {
+  id: string;
+  name: string;
+  status: string;
+  container_id: string | null;
+  port: number | null;
+  created_at: string | null;
+}
+
+const statusColor: Record<string, string> = {
+  running: "green", stopped: "red", error: "orange", creating: "blue",
+};
 
 export default function DashboardPage() {
-  const { status, loading, fetchStatus, start, stop, restart } = useContainerStore();
-  const [resources, setResources] = useState<ResourceStats | null>(null);
-  const [logs, setLogs] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState(10);
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState("");
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const t = setInterval(() => setCountdown((c) => (c <= 1 ? 10 : c - 1)), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    setLastRefresh(new Date().toLocaleTimeString());
-    document.title = status?.status === "running" ? "● K-Agent" : "○ K-Agent";
-  }, [status?.status, status?.port]);
-
-  async function showLogs() {
+  async function fetchWorkers() {
+    setLoading(true);
     try {
-      const { data } = await api.get("/containers/logs");
-      setLogs(data.data?.logs || "No logs");
-    } catch { setLogs("Failed to fetch logs"); }
+      const { data } = await api.get("/containers/workers");
+      setWorkers(data.data?.workers || []);
+      setLastRefresh(new Date().toLocaleTimeString());
+      const running = data.data?.workers?.filter((w: Worker) => w.status === "running").length || 0;
+      document.title = running > 0 ? `● K-Agent (${running})` : "○ K-Agent";
+    } catch {
+      setWorkers([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
+  useEffect(() => { fetchUsers(); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 10000);
+    fetchWorkers();
+    const interval = setInterval(fetchWorkers, 10000);
     return () => clearInterval(interval);
-  }, [fetchStatus]);
+  }, []);
 
-  useEffect(() => {
-    if (status?.status !== "running") { setResources(null); return; }
-    const fetchStats = async () => {
-      try {
-        const { data } = await api.get("/containers/stats");
-        if (data.data) setResources(data.data);
-      } catch { /* ignore */ }
-    };
-    fetchStats();
-    const interval = setInterval(fetchStats, 5000);
-    return () => clearInterval(interval);
-  }, [status?.status]);
+  async function fetchUsers() {} // keep authStore fetch if needed
 
-  const handleStart = useCallback(async () => {
+  async function handleStart(worker: Worker) {
     try {
-      await start();
-      notification.success({ message: "Container started", placement: "bottomRight" });
-      setTimeout(() => navigate("/workspace/qa"), 1000);
+      await api.post("/containers/start", null, { params: { worker_id: worker.id } });
+      message.success("Worker starting...");
+      fetchWorkers();
     } catch (e: any) {
-      notification.error({ message: "Start failed", description: e.response?.data?.detail || String(e), placement: "bottomRight" });
+      message.error(e.response?.data?.detail || "Failed to start");
     }
-  }, [start, navigate]);
+  }
 
-  const handleStop = useCallback(async () => {
-    await stop();
-    notification.info({ message: "Container stopped", placement: "bottomRight" });
-  }, [stop]);
+  async function handleStop(worker: Worker) {
+    try {
+      await api.post("/containers/stop", null, { params: { worker_id: worker.id } });
+      message.success("Worker stopped");
+      fetchWorkers();
+    } catch { message.error("Failed to stop"); }
+  }
 
-  const statusColor: Record<string, string> = {
-    running: "green", stopped: "red", error: "orange", creating: "blue",
-  };
+  const runningCount = workers.filter((w) => w.status === "running").length;
 
   return (
     <Spin spinning={loading}>
-      <Card title="Container Status" extra={
-        <span style={{ fontSize: 12, color: "#999" }}>
-          {lastRefresh && `Updated: ${lastRefresh}`}
-          <Button icon={<ReloadOutlined />} onClick={fetchStatus} size="small" type="text">({countdown}s)</Button>
-        </span>
-      }>
-        {status ? (
-          <>
-            <Descriptions bordered column={2}>
-              <Descriptions.Item label="Status">
-                <Tag color={statusColor[status.status] || "default"}>{status.status}</Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label="Port">{status.port || "-"}</Descriptions.Item>
-              <Descriptions.Item label="Working Dir">
-                <Tooltip title={`Host: ./data/{user_id}/work → Container: /work`}>
-                  <span style={{ cursor: "help", borderBottom: "1px dotted #999" }}>{(status as any).working_dir || "/work"}</span>
-                </Tooltip>
-              </Descriptions.Item>
-              <Descriptions.Item label="Max Containers">{(status as any).max_containers || "2"}</Descriptions.Item>
-              <Descriptions.Item label="Container ID" span={2}>{status.container_id || "-"}</Descriptions.Item>
-            </Descriptions>
-
-            {resources && (
-              <div style={{ marginTop: 16, display: "flex", gap: 24 }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ marginBottom: 4 }}>CPU: {resources.cpu_percent}%</div>
-                  <Progress percent={resources.cpu_percent} size="small" strokeColor="#1677ff" showInfo={false} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ marginBottom: 4 }}>Memory: {resources.mem_usage_mb} / {resources.mem_limit_mb} MB</div>
-                  <Progress percent={resources.mem_percent} size="small" strokeColor="#52c41a" showInfo={false} />
-                </div>
-              </div>
-            )}
-
-            {status.status === "creating" && (
-              <div style={{ marginTop: 12 }}>
-                <Progress percent={99} status="active" size="small" />
-                <span style={{ color: "#1677ff", fontSize: 13 }}>Container is being created, please wait...</span>
-              </div>
-            )}
-            <Space style={{ marginTop: 16 }}>
-              {status.status !== "running" ? (
-                <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start</Button>
-              ) : (
-                <>
-                  <Popconfirm title="Stop container?" onConfirm={handleStop}>
-                    <Button icon={<PauseCircleOutlined />} loading={loading}>Stop</Button>
-                  </Popconfirm>
-                  <Popconfirm title="Restart container?" onConfirm={restart}>
-                    <Button icon={<ReloadOutlined />} loading={loading}>Restart</Button>
-                  </Popconfirm>
-                  <Button onClick={showLogs}>View Logs</Button>
-                  <Button type="primary" onClick={() => navigate("/workspace")}>Open Workspace</Button>
-                </>
-              )}
-            </Space>
-          </>
+      <Card
+        title={
+          <Space>
+            <span>Workers</span>
+            <Tag color={runningCount > 0 ? "green" : "default"}>{runningCount} running</Tag>
+          </Space>
+        }
+        extra={
+          <Space size={8}>
+            <span style={{ fontSize: 12, color: "#999" }}>
+              {lastRefresh && `Updated: ${lastRefresh}`}
+            </span>
+            <Button size="small" icon={<ReloadOutlined />} onClick={fetchWorkers}>Refresh</Button>
+            <Button type="primary" size="small" icon={<PlusOutlined />}
+              onClick={() => navigate("/workers")}>
+              Manage Workers
+            </Button>
+          </Space>
+        }
+      >
+        {workers.length === 0 ? (
+          <div style={{ textAlign: "center", padding: 40 }}>
+            <p style={{ color: "#999" }}>No workers yet. Create one to get started.</p>
+            <Button type="primary" icon={<PlusOutlined />}
+              onClick={() => navigate("/workers")}>
+              Create Worker
+            </Button>
+          </div>
         ) : (
-          <>
-            <p>No container yet. Start one to begin.</p>
-            <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleStart} loading={loading}>Start Container</Button>
-          </>
+          <Table
+            dataSource={workers}
+            rowKey="id"
+            pagination={false}
+            size="small"
+            columns={[
+              { title: "Name", dataIndex: "name", key: "name" },
+              {
+                title: "Status", dataIndex: "status", key: "status",
+                render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag>,
+              },
+              { title: "Port", dataIndex: "port", key: "port", render: (p: number | null) => p || "-" },
+              {
+                title: "Created", dataIndex: "created_at", key: "created",
+                render: (d: string) => d ? new Date(d).toLocaleDateString() : "-",
+              },
+              {
+                title: "Actions", key: "actions",
+                render: (_: unknown, record: Worker) => (
+                  <Space size="small">
+                    {record.status === "running" ? (
+                      <>
+                        <Button size="small" type="primary" icon={<ApiOutlined />}
+                          onClick={() => navigate(`/workers/${record.id}/workspace/qa`)}>
+                          Open
+                        </Button>
+                        <Button size="small" icon={<PauseCircleOutlined />}
+                          onClick={() => handleStop(record)}>
+                          Stop
+                        </Button>
+                      </>
+                    ) : (
+                      <Button size="small" icon={<PlayCircleOutlined />}
+                        onClick={() => handleStart(record)}>
+                        Start
+                      </Button>
+                    )}
+                  </Space>
+                ),
+              },
+            ]}
+          />
         )}
       </Card>
-      {logs && (
-        <Card title="Container Logs" style={{ marginTop: 16 }} extra={<Button size="small" onClick={() => setLogs(null)}>Close</Button>}>
-          <pre style={{ maxHeight: 300, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{logs}</pre>
-        </Card>
-      )}
     </Spin>
   );
 }

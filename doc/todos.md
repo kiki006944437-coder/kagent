@@ -4,6 +4,13 @@
 
 ---
 
+http://192.168.31.101:5173/workers/b630cc05-1487-4132-a8ca-62e1cb69b252/workspace/terminal
+- 修复终端显示范围太小，没有占满整个空间的问题
+- 修复terminal 默认布局狭小问题，优化各种 外部的父元素空间占用，确保 terminal 占用默认就可以占用较大空间，并且 terminal 内置的显示和换行高度 与 距离 都设置与 web 一致
+
+
+---
+
 ## 平台状态
 
 ```
@@ -52,8 +59,8 @@ Auth | Container | QA(streaming+sidebar) | Dev | Terminal(tmux+fullscreen) | Adm
 | # | 任务 | 状态 | 依赖 | 验证 |
 |---|------|------|------|------|
 | 1.1 | **WorkerList 页面** — `/workers` 展示用户所有worker，支持创建/启动/停止/删除 | ✅ done | 1.2 | TSC clean |
-| 1.2 | **Workspace 适配 workerId** — `WorkspacePage` 从 URL 读取 `workerId`，API调用携带 `worker_id` 参数 | 🔲 | — | 见测试1 |
-| 1.3 | **AppLayout 菜单更新** — Dashboard→Workers→Workspace 导航流，worker列表作为入口 | 🔲 | 1.1 | 见测试1 |
+| 1.2 | **Workspace 适配 workerId** — `WorkspacePage` 从 URL 读取 `workerId`，API调用携带 `worker_id` 参数 | ✅ done | — | TSC clean |
+| 1.3 | **AppLayout 菜单更新** — Dashboard→Workers→Workspace 导航流，worker列表作为入口 | ✅ done | 1.1 | TSC clean |
 | 1.4 | **Dashboard 适配多worker** — 展示所有worker状态列表，而非单一容器 | 🔲 | 1.1 | 见测试1 |
 
 **测试步骤 — Worker体系:**

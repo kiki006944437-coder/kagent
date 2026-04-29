@@ -167,7 +167,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   }
 
   return (
-    <Layout style={{ background: "#fff", height: "calc(100vh - 280px)" }}>
+    <Layout style={{ background: "#fff", height: "calc(100vh - 240px)" }}>
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
         <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
           <Space style={{ width: "100%", justifyContent: "space-between" }}>

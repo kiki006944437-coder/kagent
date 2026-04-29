@@ -201,7 +201,7 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
         ref={termRef}
         style={{
           width: "100%",
-          height: fullscreen ? "calc(100vh - 90px)" : "calc(100vh - 320px)",
+          height: fullscreen ? "calc(100vh - 50px)" : "calc(100vh - 240px)",
           background: "#1e1e1e",
         }}
       />
