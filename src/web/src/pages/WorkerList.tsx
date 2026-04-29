@@ -118,7 +118,8 @@ export default function WorkerListPage() {
         <Button icon={<ReloadOutlined />} onClick={fetchAll}>Refresh</Button>
       </Space>
       <Table
-        dataSource={workers} rowKey="id" loading={loading}
+        dataSource={workers} rowKey="id" loading={loading} size="small"
+        scroll={{ x: 900 }}
         columns={[
           { title: "Name", dataIndex: "name", key: "name" },
           { title: "Status", dataIndex: "status", key: "status",

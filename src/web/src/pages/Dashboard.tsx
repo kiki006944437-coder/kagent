@@ -186,6 +186,7 @@ export default function DashboardPage() {
             rowKey="id"
             pagination={false}
             size="small"
+            scroll={{ x: 800 }}
             columns={[
               { title: "Name", dataIndex: "name", key: "name" },
               {
