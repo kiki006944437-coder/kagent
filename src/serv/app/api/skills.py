@@ -256,6 +256,7 @@ async def deploy_skills(
     skills = s_result.scalars().all()
 
     import base64
+
     import docker
     client = docker.from_env()
 

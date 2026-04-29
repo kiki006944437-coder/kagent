@@ -1,4 +1,3 @@
-import re
 import tempfile
 import time
 from pathlib import Path
@@ -180,7 +179,8 @@ async def verify_repo(
     can_push = False
     msg = ""
 
-    import subprocess, os
+    import os
+    import subprocess
 
     with tempfile.TemporaryDirectory() as tmpdir:
         # Prepare git env with credentials

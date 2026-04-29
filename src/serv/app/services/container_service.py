@@ -37,7 +37,6 @@ async def _inject_startup_config(
         # 1. Write ~/.claude/settings.json from agent config
         from ..models.agent_config import AgentConfig
         from ..services.agent_service import config_to_env
-        from ..services.encryption import decrypt
 
         cfg_result = await db.execute(
             _select(AgentConfig).where(
@@ -204,8 +203,9 @@ async def create_container(
     skill_group_name: str = "default", repo_ids: list[str] | None = None,
 ) -> Container:
     # Check quotas from admin settings
-    from ..models.settings import SystemSetting
     from sqlalchemy import select as _sel
+
+    from ..models.settings import SystemSetting
 
     # Per-user quota
     user_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "max_user_workers"))

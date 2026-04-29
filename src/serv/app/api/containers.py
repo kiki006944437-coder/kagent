@@ -335,6 +335,7 @@ async def upload_file(
     file: UploadFile,
     worker_id: str | None = None,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     path: str = "/",
 ):
     c = await _resolve_worker(db, user.id, worker_id)
@@ -440,6 +441,7 @@ async def write_settings_json(
     settings_json = _json.dumps(settings, indent=2)
 
     import base64
+
     import docker
     client = docker.from_env()
     encoded = base64.b64encode(settings_json.encode()).decode()
