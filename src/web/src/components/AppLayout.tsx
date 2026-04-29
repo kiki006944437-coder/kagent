@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin, Alert, Dropdown, Space } from "antd";
+import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge } from "antd";
 import {
   DashboardOutlined,
   SettingOutlined,
@@ -34,6 +34,7 @@ export default function AppLayout() {
   const { lang, t, setLang } = useTranslation();
   const [collapsed, setCollapsed] = useState(localStorage.getItem("sidebarCollapsed") === "true");
   const [offline, setOffline] = useState(!navigator.onLine);
+  const [runningWorkers, setRunningWorkers] = useState(0);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
@@ -52,12 +53,29 @@ export default function AppLayout() {
 
   useEffect(() => { fetchUser(); }, []);
 
+  // Poll running worker count for sidebar badge
+  useEffect(() => {
+    const update = async () => {
+      try {
+        const { default: api } = await import("../api/client");
+        const { data } = await api.get("/containers/workers");
+        const workers = data.data?.workers || [];
+        setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
+      } catch { /* ignore */ }
+    };
+    update();
+    const interval = setInterval(update, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   if (loading) return <Spin size="large" style={{ display: "block", margin: "200px auto" }} />;
   if (!user) { navigate("/login"); return null; }
 
   const menuItems = [
     { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
-    { key: "/workers", icon: <CloudServerOutlined />, label: "Workers" },
+    { key: "/workers", icon: <CloudServerOutlined />, label: (
+      <Space>{`Workers`}{runningWorkers > 0 && <Badge count={runningWorkers} size="small" style={{ backgroundColor: "#52c41a" }} />}</Space>
+    )},
     { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
     { key: "/env", icon: <ToolOutlined />, label: "Env" },
