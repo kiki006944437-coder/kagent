@@ -56,7 +56,25 @@ async def list_workers(
     db: AsyncSession = Depends(get_db),
 ):
     containers = await list_user_containers(db, user.id)
-    return {"code": 0, "data": {"workers": [_container_to_dict(c) for c in containers]}}
+    workers = []
+    for c in containers:
+        d = _container_to_dict(c)
+        if c.status == "running" and c.container_id:
+            try:
+                import docker as _dk
+                cl = _dk.from_env()
+                dk = cl.containers.get(c.container_id)
+                started = dk.attrs.get("State", {}).get("StartedAt", "")
+                if started:
+                    from datetime import datetime, UTC, timedelta
+                    st = datetime.fromisoformat(started.replace("Z", "+00:00"))
+                    delta = datetime.now(UTC) - st
+                    if delta > timedelta(0):
+                        d["uptime"] = str(delta).split(".")[0]
+            except Exception:
+                pass
+        workers.append(d)
+    return {"code": 0, "data": {"workers": workers}}
 
 
 class CreateWorkerRequest(BaseModel):
