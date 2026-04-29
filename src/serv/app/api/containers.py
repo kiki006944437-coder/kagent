@@ -123,6 +123,24 @@ class CreateWorkerRequest(BaseModel):
     repo_ids: list[str] | None = None
 
 
+@router.put("/workers/{worker_id}/rename")
+async def rename_worker(
+    worker_id: str,
+    data: dict[str, str],
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await get_container_by_id(db, worker_id)
+    if c is None or c.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    new_name = data.get("name", "").strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="Name required")
+    c.name = new_name
+    await db.commit()
+    return {"code": 0, "data": {"name": new_name}}
+
+
 @router.get("/workers/{worker_id}/export")
 async def export_worker_config(
     worker_id: str,

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -104,6 +104,16 @@ export default function WorkerListPage() {
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
   }
 
+  async function handleRename(worker: Worker) {
+    const newName = prompt("New name:", worker.name);
+    if (!newName || newName === worker.name) return;
+    try {
+      await api.put(`/containers/workers/${worker.id}/rename`, { name: newName });
+      message.success(`Renamed to "${newName}"`);
+      fetchAll();
+    } catch (e: any) { message.error(e.response?.data?.detail || "Rename failed"); }
+  }
+
   async function handleExport(worker: Worker) {
     try {
       const { data } = await api.get(`/containers/workers/${worker.id}/export`);
@@ -188,6 +198,7 @@ export default function WorkerListPage() {
                     onClick={() => handleStart(record)}>Start</Button>
                 )}
                 <Dropdown menu={{ items: [
+                  { key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => handleRename(record) },
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
                   { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {
