@@ -220,6 +220,120 @@ async def delete_group(
     return {"code": 0, "message": "Deleted"}
 
 
+# ── Back-upload skills from worker ────────────────────────────────────
+
+
+@router.get("/worker/{worker_id}/list")
+async def list_worker_skills(
+    worker_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List skills installed in a worker's ~/.claude/skills/ directory."""
+    from ..services.container_service import get_container_by_id
+    import base64
+
+    worker = await get_container_by_id(db, worker_id)
+    if worker is None or worker.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    if worker.status != "running" or not worker.container_id:
+        raise HTTPException(status_code=400, detail="Worker not running")
+
+    import docker as _dk
+    client = _dk.from_env()
+    exec_id = client.api.exec_create(
+        worker.container_id,
+        ["/bin/sh", "-c", "ls -1 /work/.claude/skills/ 2>/dev/null || echo ''"],
+        workdir="/work",
+    )["Id"]
+    output = client.api.exec_start(exec_id).decode("utf-8", errors="replace").strip()
+    skill_names = [n for n in output.split("\n") if n]
+
+    return {"code": 0, "data": {"skills": skill_names}}
+
+
+@router.post("/worker/{worker_id}/upload")
+async def upload_worker_skill(
+    worker_id: str,
+    skill_name: str,
+    group_name: str = "default",
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Upload a skill from a worker back to the CAS store and add to a group."""
+    from ..services.container_service import get_container_by_id
+
+    worker = await get_container_by_id(db, worker_id)
+    if worker is None or worker.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    if worker.status != "running" or not worker.container_id:
+        raise HTTPException(status_code=400, detail="Worker not running")
+
+    # Tar the skill directory in the worker and pipe it out
+    import base64
+    import docker as _dk
+    from ..models.skill import SkillGroup
+
+    client = _dk.from_env()
+    script = (
+        f"cd /work/.claude/skills && tar czf - {skill_name} 2>/dev/null | base64"
+    )
+    exec_id = client.api.exec_create(
+        worker.container_id, ["/bin/sh", "-c", script], workdir="/work",
+    )["Id"]
+    output = client.api.exec_start(exec_id)
+
+    if not output or len(output) < 100:
+        raise HTTPException(status_code=404, detail=f"Skill '{skill_name}' not found in worker")
+
+    import re
+    # Strip possible Docker stream headers from output
+    cleaned = re.sub(rb'\x01\x00\x00\x00\x00\x00\x00.', b'', output)
+    cleaned = re.sub(rb'\x02\x00\x00\x00\x00\x00\x00.', b'', cleaned)
+
+    try:
+        content = base64.b64decode(cleaned.strip())
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to decode skill archive")
+
+    if not content or len(content) < 10:
+        raise HTTPException(status_code=404, detail=f"Empty skill: {skill_name}")
+
+    # Store in CAS
+    sha, _, file_count = _store_cas(content, f"{skill_name}.tar.gz")
+
+    # Check if skill already exists
+    existing = await db.execute(select(Skill).where(Skill.sha256 == sha))
+    skill = existing.scalar_one_or_none()
+    if skill is None:
+        skill = Skill(
+            name=skill_name, sha256=sha, uploaded_by=user.id,
+            description=f"Uploaded from worker: {worker.name}", file_count=file_count,
+        )
+        db.add(skill)
+        await db.commit()
+        await db.refresh(skill)
+
+    # Add to group
+    g_result = await db.execute(
+        select(SkillGroup).where(SkillGroup.user_id == user.id, SkillGroup.name == group_name)
+    )
+    group = g_result.scalar_one_or_none()
+    if group is None:
+        group = SkillGroup(user_id=user.id, name=group_name, skill_ids="[]")
+        db.add(group)
+        await db.commit()
+        await db.refresh(group)
+
+    ids = json.loads(group.skill_ids)
+    if skill.id not in ids:
+        ids.append(skill.id)
+        group.skill_ids = json.dumps(ids)
+        await db.commit()
+
+    return {"code": 0, "data": {"skill_id": skill.id, "name": skill_name, "sha256": sha, "group": group_name}}
+
+
 # ── Deploy skills to worker ───────────────────────────────────────────
 
 
