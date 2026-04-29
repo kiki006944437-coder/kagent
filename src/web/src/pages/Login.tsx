@@ -62,6 +62,9 @@ export default function LoginPage() {
                   <div style={{ textAlign: "center", fontSize: 12, color: "#999" }}>
                     Forgot password? Contact admin to reset.
                   </div>
+                  <div style={{ textAlign: "center", fontSize: 11, color: "#bbb", marginTop: 16 }}>
+                    Stock Agent v0.0.1
+                  </div>
                 </Form>
               ),
             },
