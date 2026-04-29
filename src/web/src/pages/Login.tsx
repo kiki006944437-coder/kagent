@@ -1,23 +1,25 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, Input, Button, Card, Tabs, Checkbox, message } from "antd";
-import { UserOutlined, LockOutlined } from "@ant-design/icons";
+import { Form, Input, Button, Card, Tabs, Checkbox, message, Dropdown } from "antd";
+import { UserOutlined, LockOutlined, GlobalOutlined } from "@ant-design/icons";
 import { login, register } from "../api/auth";
+import { useTranslation } from "../i18n";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const savedUser = localStorage.getItem("remembered_username") || "";
   const navigate = useNavigate();
+  const { lang, t, setLang } = useTranslation();
 
   async function handleLogin(values: { username: string; password: string; remember?: boolean }) {
     setLoading(true);
     try {
       await login(values.username, values.password);
       if (values.remember) localStorage.setItem("remembered_username", values.username);
-      message.success("Login successful");
+      message.success(t("loginSuccess"));
       navigate("/");
     } catch {
-      message.error("Invalid username or password");
+      message.error(t("invalidCredentials"));
     } finally {
       setLoading(false);
     }
@@ -27,7 +29,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await register(values.username, values.password);
-      message.success("Account created");
+      message.success(t("accountCreated"));
       navigate("/");
     } catch (e: any) {
       message.error(e.response?.data?.detail || "Registration failed");
@@ -36,31 +38,36 @@ export default function LoginPage() {
     }
   }
 
+  const langItems = [
+    { key: "en", label: "English" },
+    { key: "zh", label: "中文" },
+  ];
+
   return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#f0f2f5" }}>
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#f0f2f5", flexDirection: "column" }}>
       <Card style={{ width: 400 }}>
         <Tabs
           centered
           items={[
             {
               key: "login",
-              label: "Log In",
+              label: t("logIn"),
               children: (
                 <Form onFinish={handleLogin} size="large" initialValues={{ username: savedUser }}>
-                  <Form.Item name="username" rules={[{ required: true, message: "Please input username" }]}>
-                    <Input prefix={<UserOutlined />} placeholder="Username" />
+                  <Form.Item name="username" rules={[{ required: true, message: t("invalidCredentials") }]}>
+                    <Input prefix={<UserOutlined />} placeholder={t("username")} />
                   </Form.Item>
-                  <Form.Item name="password" rules={[{ required: true, message: "Please input password" }]}>
-                    <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                  <Form.Item name="password" rules={[{ required: true, message: t("invalidCredentials") }]}>
+                    <Input.Password prefix={<LockOutlined />} placeholder={t("password")} />
                   </Form.Item>
                   <Form.Item name="remember" valuePropName="checked">
-                    <Checkbox>Remember me</Checkbox>
+                    <Checkbox>{t("rememberMe")}</Checkbox>
                   </Form.Item>
                   <Form.Item>
-                    <Button type="primary" htmlType="submit" loading={loading} block>Log In</Button>
+                    <Button type="primary" htmlType="submit" loading={loading} block>{t("logIn")}</Button>
                   </Form.Item>
                   <div style={{ textAlign: "center", fontSize: 12, color: "#999" }}>
-                    Forgot password? Contact admin to reset.
+                    {t("forgotPassword")}
                   </div>
                   <div style={{ textAlign: "center", fontSize: 11, color: "#bbb", marginTop: 16 }}>
                     K-Agent v0.0.1
@@ -70,23 +77,23 @@ export default function LoginPage() {
             },
             {
               key: "register",
-              label: "Register",
+              label: t("register"),
               children: (
                 <Form onFinish={handleRegister} size="large">
                   <Form.Item name="username" rules={[
-                    { required: true, message: "Please input username" },
+                    { required: true, message: t("invalidCredentials") },
                     { min: 3, message: "At least 3 characters" },
                   ]}>
-                    <Input prefix={<UserOutlined />} placeholder="Username" />
+                    <Input prefix={<UserOutlined />} placeholder={t("username")} />
                   </Form.Item>
                   <Form.Item name="password" rules={[
-                    { required: true, message: "Please input password" },
+                    { required: true, message: t("invalidCredentials") },
                     { min: 6, message: "At least 6 characters" },
                   ]}>
-                    <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+                    <Input.Password prefix={<LockOutlined />} placeholder={t("password")} />
                   </Form.Item>
                   <Form.Item>
-                    <Button type="primary" htmlType="submit" loading={loading} block>Register</Button>
+                    <Button type="primary" htmlType="submit" loading={loading} block>{t("register")}</Button>
                   </Form.Item>
                 </Form>
               ),
@@ -94,6 +101,20 @@ export default function LoginPage() {
           ]}
         />
       </Card>
+      <div style={{ marginTop: 16 }}>
+        <Dropdown
+          menu={{
+            items: langItems,
+            selectable: true,
+            defaultSelectedKeys: [lang],
+            onClick: ({ key }) => setLang(key as "en" | "zh"),
+          }}
+        >
+          <Button size="small" type="text" icon={<GlobalOutlined />} style={{ color: "#999" }}>
+            {lang === "en" ? "English" : "中文"}
+          </Button>
+        </Dropdown>
+      </div>
     </div>
   );
 }

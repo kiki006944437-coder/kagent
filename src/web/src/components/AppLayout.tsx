@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin, Alert } from "antd";
+import { Layout, Menu, Button, Spin, Alert, Dropdown, Space } from "antd";
 import {
   DashboardOutlined,
   SettingOutlined,
@@ -16,10 +16,12 @@ import {
   HistoryOutlined,
   ToolOutlined,
   CloudServerOutlined,
+  GlobalOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
+import { useTranslation } from "../i18n";
 
 const { Sider, Header, Content } = Layout;
 
@@ -28,9 +30,16 @@ export default function AppLayout() {
   const { mode } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const { lang, t, setLang } = useTranslation();
   const [collapsed, setCollapsed] = useState(localStorage.getItem("sidebarCollapsed") === "true");
   const [offline, setOffline] = useState(!navigator.onLine);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
+
+  // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
+  // set a data attr on the root and let the theme store handle it
+  useEffect(() => {
+    document.documentElement.setAttribute("data-lang", lang);
+  }, [lang]);
 
   useEffect(() => {
     const go = () => setOffline(true);
@@ -46,20 +55,25 @@ export default function AppLayout() {
   if (!user) { navigate("/login"); return null; }
 
   const menuItems = [
-    { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
-    { key: "/workspace", icon: <ApiOutlined />, label: "Workspace" },
-    { key: "/agent-config", icon: <SettingOutlined />, label: "Agent Config" },
-    { key: "/profile", icon: <ProfileOutlined />, label: "Profile" },
-    { key: "/stats", icon: <BarChartOutlined />, label: "Token Stats" },
+    { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
+    { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
+    { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
+    { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
+    { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
     ...(user.is_admin && viewAsAdmin
       ? [
-          { key: "/admin/users", icon: <UserOutlined />, label: "Users" },
-          { key: "/admin/monitoring", icon: <MonitorOutlined />, label: "Monitoring" },
-          { key: "/admin/audit-logs", icon: <HistoryOutlined />, label: "Audit Logs" },
-          { key: "/admin/containers", icon: <CloudServerOutlined />, label: "Containers" },
-          { key: "/admin/settings", icon: <ToolOutlined />, label: "Settings" },
+          { key: "/admin/users", icon: <UserOutlined />, label: t("users") },
+          { key: "/admin/monitoring", icon: <MonitorOutlined />, label: t("monitoring") },
+          { key: "/admin/audit-logs", icon: <HistoryOutlined />, label: t("auditLogs") },
+          { key: "/admin/containers", icon: <CloudServerOutlined />, label: t("containers") },
+          { key: "/admin/settings", icon: <ToolOutlined />, label: t("settings") },
         ]
       : []),
+  ];
+
+  const langItems = [
+    { key: "en", label: "English" },
+    { key: "zh", label: "中文" },
   ];
 
   return (
@@ -94,20 +108,32 @@ export default function AppLayout() {
         <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: mode === "dark" ? "#141414" : "#fff", borderBottom: "1px solid #f0f0f0" }}>
           <Button type="text" icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             onClick={() => setCollapsed(!collapsed)} />
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Space size={8}>
+            <Dropdown
+              menu={{
+                items: langItems,
+                selectable: true,
+                defaultSelectedKeys: [lang],
+                onClick: ({ key }) => setLang(key as "en" | "zh"),
+              }}
+            >
+              <Button size="small" type="text" icon={<GlobalOutlined />}>
+                {lang === "en" ? "EN" : "中文"}
+              </Button>
+            </Dropdown>
             <span>{user.username}</span>
             {user.is_admin && (
               <Button size="small" onClick={() => {
                 const next = !viewAsAdmin;
                 setViewAsAdmin(next);
                 localStorage.setItem("viewAsAdmin", String(next));
-              }}>{viewAsAdmin ? "Admin" : "User"}</Button>
+              }}>{viewAsAdmin ? t("admin") : t("user")}</Button>
             )}
             <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} />
-            <Button type="text" icon={<LogoutOutlined />} onClick={logout}>Logout</Button>
-          </div>
+            <Button type="text" icon={<LogoutOutlined />} onClick={logout}>{t("logout")}</Button>
+          </Space>
         </Header>
-        {offline && <Alert type="error" message="Network disconnected — some features unavailable" banner />}
+        {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
         <Content style={{ padding: 24, overflow: "auto" }}>
           <Outlet />
         </Content>
