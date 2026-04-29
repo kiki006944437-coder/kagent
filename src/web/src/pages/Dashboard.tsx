@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Button, Table, Tag, Space, Spin, message } from "antd";
-import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ApiOutlined } from "@ant-design/icons";
+import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ApiOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -66,6 +66,16 @@ export default function DashboardPage() {
     } catch { message.error("Failed to stop"); }
   }
 
+  async function handleQuickStart() {
+    try {
+      const { data } = await api.post("/containers/workers", { name: "default" });
+      message.success("Worker created! Opening workspace...");
+      navigate(`/workers/${data.data.id}/workspace/qa`);
+    } catch (e: any) {
+      message.error(e.response?.data?.detail || "Failed to create worker");
+    }
+  }
+
   const runningCount = workers.filter((w) => w.status === "running").length;
 
   return (
@@ -83,6 +93,8 @@ export default function DashboardPage() {
               {lastRefresh && `Updated: ${lastRefresh}`}
             </span>
             <Button size="small" icon={<ReloadOutlined />} onClick={fetchWorkers}>Refresh</Button>
+            <Button size="small" icon={<ThunderboltOutlined />} onClick={handleQuickStart}
+              title="Create a default worker and jump to workspace">Quick Start</Button>
             <Button type="primary" size="small" icon={<PlusOutlined />}
               onClick={() => navigate("/workers")}>
               Manage Workers
