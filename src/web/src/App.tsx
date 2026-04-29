@@ -11,6 +11,7 @@ import { useTranslation } from "./i18n";
 
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
 const WorkspacePage = lazy(() => import("./pages/Workspace"));
+const WorkerListPage = lazy(() => import("./pages/WorkerList"));
 const AgentConfigPage = lazy(() => import("./pages/AgentConfig"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const TokenStatsPage = lazy(() => import("./pages/TokenStats"));
@@ -61,6 +62,11 @@ export default function App() {
           }
         >
           <Route path="/" element={<Lazy><DashboardPage /></Lazy>} />
+          {/* Worker-based routes */}
+          <Route path="/workers" element={<Lazy><WorkerListPage /></Lazy>} />
+          <Route path="/workers/:workerId/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
+          <Route path="/workers/:workerId/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
+          {/* Legacy workspace routes (backward compat) */}
           <Route path="/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
           <Route path="/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
           <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />

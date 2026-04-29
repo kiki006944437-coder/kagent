@@ -56,6 +56,7 @@ export default function AppLayout() {
 
   const menuItems = [
     { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
+    { key: "/workers", icon: <CloudServerOutlined />, label: "Workers" },
     { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
