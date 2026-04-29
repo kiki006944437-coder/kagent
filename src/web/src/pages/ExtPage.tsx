@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Table, Tag, Space, Tabs, message, Card } from "antd";
+import { useNavigate } from "react-router-dom";
+import { Button, Table, Tag, Space, Tabs, message, Card, Empty } from "antd";
 import { ReloadOutlined, ImportOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -16,6 +17,7 @@ export default function ExtPage() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<string | undefined>(undefined);
   const [importing, setImporting] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   async function fetchItems() {
     setLoading(true);
@@ -82,7 +84,20 @@ export default function ExtPage() {
             ),
           },
         ]}
-        locale={{ emptyText: "No extensions published yet. Publish from Skills, Env, or Agent Config pages." }}
+        locale={{
+          emptyText: (
+            <Empty description="No extensions yet">
+              <Space>
+                <Button onClick={() => navigate("/skills")}>Go to Skills</Button>
+                <Button onClick={() => navigate("/env")}>Go to Env</Button>
+                <Button onClick={() => navigate("/agent-config")}>Agent Config</Button>
+              </Space>
+              <div style={{ fontSize: 11, color: "#999", marginTop: 8 }}>
+                Publish your skills, env groups, or agent configs to share with other users.
+              </div>
+            </Empty>
+          ),
+        }}
       />
     </div>
   );
