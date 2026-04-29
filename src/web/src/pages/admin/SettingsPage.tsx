@@ -21,6 +21,7 @@ export default function SettingsPage() {
           max_user_workers: q.max_user_workers || 3,
           default_cpu_limit: q.default_cpu_limit || "",
           default_mem_limit: q.default_mem_limit || "",
+          announcement: s.announcement || "",
           idle_timeout: s.idle_timeout ? parseInt(s.idle_timeout as string) : 3600,
           default_model: s.default_model || "deepseek-v4-pro[1m]",
           default_base_url: s.default_base_url || "https://api.deepseek.com/anthropic",
@@ -77,6 +78,10 @@ export default function SettingsPage() {
           </Form.Item>
           <Form.Item name="default_base_url" label="Default API Base URL">
             <Input placeholder="https://api.deepseek.com/anthropic" />
+          </Form.Item>
+          <Form.Item name="announcement" label="Announcement Banner"
+            extra="Shown to all users at top of every page">
+            <Input placeholder="e.g. Maintenance at 10PM..." />
           </Form.Item>
           <Form.Item name="idle_timeout" label="Idle Timeout (seconds)">
             <InputNumber min={60} style={{ width: "100%" }} />

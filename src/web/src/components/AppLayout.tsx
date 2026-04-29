@@ -42,6 +42,8 @@ export default function AppLayout() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(!localStorage.getItem("welcomeDismissed"));
   const [backendOnline, setBackendOnline] = useState(true);
+  const [announcement, setAnnouncement] = useState("");
+  const [announceDismissed, setAnnounceDismissed] = useState(false);
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
   // set a data attr on the root and let the theme store handle it
@@ -104,6 +106,12 @@ export default function AppLayout() {
         const workers = data.data?.workers || [];
         setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
         setWorkerList(workers.map((w: { id: string; name: string; status: string }) => ({ id: w.id, name: w.name, status: w.status })));
+        // Fetch announcement
+        try {
+          const aRes = await api.get("/admin/settings");
+          const settings = aRes.data?.data?.settings || aRes.data?.settings || {};
+          setAnnouncement(settings.announcement || "");
+        } catch { /* ignore */ }
       } catch { setBackendOnline(false); }
     };
     update();
@@ -217,6 +225,10 @@ export default function AppLayout() {
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>{t("logout")}</Button>
           </Space>
         </Header>
+        {announcement && !announceDismissed && (
+          <Alert type="info" message={announcement} banner closable
+            onClose={() => setAnnounceDismissed(true)} />
+        )}
         {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
         <Content style={{ padding: "8px 16px", overflow: "auto" }}>
           <Outlet />
