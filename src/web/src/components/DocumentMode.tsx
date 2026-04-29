@@ -261,7 +261,15 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         </div>
       </Content>
       <Modal title={fileName} open={!!filePath} onCancel={() => setFilePath("")}
-        footer={<Space><Button onClick={() => setFilePath("")}>Close</Button><Button type="primary" onClick={handleFileSave}>Save</Button></Space>}
+        footer={
+          <Space>
+            <Button onClick={() => setFilePath("")}>Close</Button>
+            <Button onClick={() => window.open(`/file-view?path=${encodeURIComponent(filePath)}&worker_id=${workerId || ""}`, "_blank")}>
+              Open in Viewer
+            </Button>
+            <Button type="primary" onClick={handleFileSave}>Save</Button>
+          </Space>
+        }
         width={700} styles={{ body: { maxHeight: "60vh", overflow: "auto" } }}>
         {fileLoading ? <Spin /> : (
           <>

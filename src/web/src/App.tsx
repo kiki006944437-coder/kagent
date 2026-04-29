@@ -25,6 +25,7 @@ const AuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
 const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
 const ContainerList = lazy(() => import("./pages/admin/ContainerList"));
 const TerminalPage = lazy(() => import("./pages/TerminalPage"));
+const FileViewPage = lazy(() => import("./pages/FileView"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -56,6 +57,11 @@ export default function App() {
         <Route path="/terminal/:sessionId" element={
           <ProtectedRoute>
             <Lazy><TerminalPage /></Lazy>
+          </ProtectedRoute>
+        } />
+        <Route path="/file-view" element={
+          <ProtectedRoute>
+            <Lazy><FileViewPage /></Lazy>
           </ProtectedRoute>
         } />
         <Route
