@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from .api.admin import router as admin_router
 from .api.agents import router as agents_router
@@ -60,4 +61,12 @@ app.include_router(terminal_router)
 
 @app.get("/api/health")
 async def health():
-    return {"code": 0, "message": "ok"}
+    from .database import _get_engine
+    try:
+        engine = _get_engine()
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        db_status = "connected"
+    except Exception:
+        db_status = "disconnected"
+    return {"code": 0, "message": "ok", "version": "0.0.1", "db": db_status}
