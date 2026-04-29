@@ -1,12 +1,70 @@
 # doc/todos.md
 
-当前上下文消耗接近 70% 时，执行 `/compact`。
+开发准则
+- 当前上下文消耗接近 70% 时，执行 `/compact`, 确保任务聚焦
+- 确保 doc/todos.md 不超过 500 行, 优先归档已经实现的功能到， doc/vN.M.M 目录中
+- 自主迭代版本号, 切开发分支 dev_vx.x.x , 并且 tag 经过验证的分支到 vN.X.Y, X Y都属于0-9，N可以不断增加
+- 每次开发完独立新功能都commit 并提交
+- 每10次 commit / 所有已有新功能开发完成后, 进行一次实际的部署，和问题修复，并提交改进 commit
+- 没有新需求时, 循环执行以下步骤
+   - 根据项目目标README.md 思考其他能够优化用户体验的功能与需求
+   - review 代码，进行全局优化
+   - e2e 验证功能，确保功能都正常
 
 ---
 
+项目目标 README.md
+支持多人贡献的 web agent 平台, 让用户可以便捷的使用到云端 claude
+
+---
+## 新需求
+请重新梳理并管理以下需求
+
+增加
+
+/user/repo/auth
+- list 管理用户 repo 拉取凭证
+- 新增 http token or   ssh key
+
+/user/repo/
+- repo list管理
+- 新增 repo 填写代码仓库地址， 选择 /user/repo/auth， 或者新建 auth , 用于下载代码 到 /work/<repo_name>, 默认分支 main 或者用户填写分支
+- 验证 repo 信息是否可以在临时用于 拉取 depth=1 repo， 并且 push tmp_testpush_时间戳 分支， 没有拉取，直接禁止保存
+   - 没有推送权限，进行警告， 并且 list 表示 readonly repo
+- 创建 worker 时, 可以选择多个 repo 下载到 /work/<repo> 目录，
+
+
+
+/user/ext/skills
+/user/ext/agent/config
+/user/ext/env
+支持用户发布, skills, 
+自动隐藏敏感信息的 env，agent config
+支持其他用户，在 skills 界面， env 界面， config 界面从 ext 中导入对应的类型
+
+
+admin 增加各种 user 的监控机制，user 消耗的存储总空间
+- worker 个数，消耗空间
+- skills 个数，消耗空间
+- user 消耗的 token 数目总和
+- 各种便于对比的 折现图， 按照小时， 天为单位， 支持常用日期下拉框，1d 3d 30d 90d 180d 360d
+
+各种文件预览支持浏览器新 tab 打开，并且支持 
+  - 浏览 md 渲染， raw 格式, 
+  - 美化的 json  jsonl
+  - csv raw, 表格
+
+所有web复杂表单创建编辑界面，支持自动草稿保存服务器
+
+---
+
+## 待修复缺陷
+修复后请自动更新状态
 http://192.168.31.101:5173/workers/b630cc05-1487-4132-a8ca-62e1cb69b252/workspace/terminal
 - 修复终端显示范围太小，没有占满整个空间的问题
 - 修复terminal 默认布局狭小问题，优化各种 外部的父元素空间占用，确保 terminal 占用默认就可以占用较大空间，并且 terminal 内置的显示和换行高度 与 距离 都设置与 web 一致
+
+worker 容器中，默认支持中文 utf8, 并且默认容器时区，系统时区， 都设置为上海
 
 
 ---
@@ -61,7 +119,7 @@ Auth | Container | QA(streaming+sidebar) | Dev | Terminal(tmux+fullscreen) | Adm
 | 1.1 | **WorkerList 页面** — `/workers` 展示用户所有worker，支持创建/启动/停止/删除 | ✅ done | 1.2 | TSC clean |
 | 1.2 | **Workspace 适配 workerId** — `WorkspacePage` 从 URL 读取 `workerId`，API调用携带 `worker_id` 参数 | ✅ done | — | TSC clean |
 | 1.3 | **AppLayout 菜单更新** — Dashboard→Workers→Workspace 导航流，worker列表作为入口 | ✅ done | 1.1 | TSC clean |
-| 1.4 | **Dashboard 适配多worker** — 展示所有worker状态列表，而非单一容器 | 🔲 | 1.1 | 见测试1 |
+| 1.4 | **Dashboard 适配多worker** — 展示所有worker状态列表，而非单一容器 | ✅ done | 1.1 | TSC clean |
 
 **测试步骤 — Worker体系:**
 ```
@@ -91,8 +149,8 @@ Auth | Container | QA(streaming+sidebar) | Dev | Terminal(tmux+fullscreen) | Adm
 
 | # | 任务 | 状态 | 依赖 | 验证 |
 |---|------|------|------|------|
-| 3.1 | **创建时选择 agent-config** — WorkerList 创建对话框增加下拉选择已有的 agent-config | 🔲 | 1.1 | 见测试3 |
-| 3.2 | **创建时选择 env group** — 下拉选择 env 分组 (默认 default) | 🔲 | 四、Env体系 | 见测试3 |
+| 3.1 | **创建时选择 agent-config** — WorkerList 创建对话框增加下拉选择已有的 agent-config | ✅ done | 1.1 | TSC clean |
+| 3.2 | **创建时选择 env group** — 下拉选择 env 分组 (默认 default) | ✅ done | 四、Env体系 | TSC clean |
 | 3.3 | **创建时选择 skills group** — 下拉选择 skills 分组 (默认 default) | 🔲 | 五、Skills体系 | 见测试3 |
 | 3.4 | **Worker 启动时注入** — 启动容器时: 写入 `~/.claude/settings.json`、解压 skills 到 `~/.claude/skills/`、注入 env vars | 🔲 | 3.1,3.2,3.3 | 见测试3 |
 
@@ -113,11 +171,11 @@ Auth | Container | QA(streaming+sidebar) | Dev | Terminal(tmux+fullscreen) | Adm
 
 | # | 任务 | 状态 | 依赖 | 验证 |
 |---|------|------|------|------|
-| 4.1 | **EnvGroup 模型 & 迁移** — 数据库表 `env_groups(user_id, name, vars_json, created_at)` | 🔲 | — | pytest |
-| 4.2 | **Env API CRUD** — `GET/POST/PUT/DELETE /user/api/env/groups` + `GET /user/api/env/groups/:id/vars` | 🔲 | 4.1 | pytest |
-| 4.3 | **EnvEditor 页面** — `/user/env` 展示分组列表，编辑 key=value 变量，支持复制分组 | 🔲 | 4.2 | TSC clean |
+| 4.1 | **EnvGroup 模型 & 迁移** — 数据库表 `env_groups(user_id, name, vars_json, created_at)` | ✅ done | — | pytest |
+| 4.2 | **Env API CRUD** — `GET/POST/PUT/DELETE /user/api/env/groups` + `GET /user/api/env/groups/:id/vars` | ✅ done | 4.1 | pytest |
+| 4.3 | **EnvEditor 页面** — `/user/env` 展示分组列表，编辑 key=value 变量，支持复制分组 | ✅ done | 4.2 | TSC clean |
 | 4.4 | **Terminal 新建时注入 env** — 新建 terminal tab 时读取最新 env 分组并设置环境变量 | 🔲 | 4.2 | 见测试4 |
-| 4.5 | **注释生效场景** — 界面提示: "运行中的 terminal 不受 env 变更影响，需新开 tab 生效" | 🔲 | 4.3 | UI Review |
+| 4.5 | **注释生效场景** — 界面提示: "运行中的 terminal 不受 env 变更影响，需新开 tab 生效" | ✅ done | 4.3 | UI Review |
 
 **测试步骤 — Env体系:**
 ```

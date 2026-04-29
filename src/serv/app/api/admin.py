@@ -238,3 +238,64 @@ async def save_settings(
             db.add(SystemSetting(key=key, value=value))
     await db.commit()
     return {"code": 0, "message": "Saved"}
+
+
+@router.get("/user-stats")
+async def user_stats(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Per-user storage/usage stats for admin monitoring."""
+    _require_admin(admin)
+    from pathlib import Path
+
+    from ..models.skill import Skill
+    from ..models.token_usage import TokenUsage
+
+    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    users = result.scalars().all()
+
+    data = []
+    for u in users:
+        # Worker count
+        c_result = await db.execute(
+            select(func.count()).select_from(Container).where(Container.user_id == u.id)
+        )
+        worker_count = c_result.scalar() or 0
+
+        # Skills count
+        s_result = await db.execute(
+            select(func.count()).select_from(Skill).where(Skill.uploaded_by == u.id)
+        )
+        skill_count = s_result.scalar() or 0
+
+        # Token total (all time)
+        t_result = await db.execute(
+            select(func.sum(TokenUsage.total_tokens)).where(TokenUsage.user_id == u.id)
+        )
+        token_total = t_result.scalar() or 0
+
+        # Storage: calculate data directory size
+        data_base = Path(os.environ.get("DATA_DIR", "./data"))
+        user_dir = data_base / u.id
+        storage_bytes = 0
+        if user_dir.exists():
+            try:
+                for f in user_dir.rglob("*"):
+                    if f.is_file():
+                        storage_bytes += f.stat().st_size
+            except OSError:
+                pass
+
+        data.append({
+            "user_id": u.id,
+            "username": u.username,
+            "is_admin": u.is_admin,
+            "is_active": u.is_active,
+            "worker_count": int(worker_count),
+            "skill_count": int(skill_count),
+            "token_total": int(token_total),
+            "storage_bytes": storage_bytes,
+            "storage_mb": round(storage_bytes / 1024 / 1024, 1),
+        })
+    return {"code": 0, "data": {"users": data}}
