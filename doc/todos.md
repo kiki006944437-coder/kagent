@@ -47,9 +47,12 @@ v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 
 ### 优化 (未完成)
 
-- [ ] Docker SDK 调用 → `run_in_executor` (避免阻塞 event loop)
+- [x] Docker SDK 调用 → `run_in_executor` ✅ v0.9.2 (container层完成, conversation/terminal待处理)
+- [x] Repo auth credentials 加密 ✅ v0.9.2
+
+### 优化 (未完成)
+
 - [ ] Rate limiter → Redis (支持多 worker)
-- [ ] Repo auth credentials 加密 (plaintext → Fernet)
 
 ---
 

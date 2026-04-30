@@ -147,7 +147,9 @@ async def _inject_startup_config(
                     a_result = await db.execute(_select(RepoAuth).where(RepoAuth.id == repo.auth_id))
                     auth = a_result.scalar_one_or_none()
                     if auth and auth.auth_type == "ssh" and auth.ssh_private_key:
-                        key_encoded = base64.b64encode(auth.ssh_private_key.encode()).decode()
+                        from ..services.encryption import decrypt
+                        ssh_key = decrypt(auth.ssh_private_key)
+                        key_encoded = base64.b64encode(ssh_key.encode()).decode()
                         setup_script = (
                             f"mkdir -p /root/.ssh && "
                             f"echo {key_encoded} | base64 -d > /root/.ssh/deploy_key && "
@@ -156,7 +158,9 @@ async def _inject_startup_config(
                             f"{clone_cmd} {repo.url} /work/{repo.name}"
                         )
                     elif auth and auth.auth_type == "http_token" and auth.http_token:
-                        token_encoded = base64.b64encode(auth.http_token.encode()).decode()
+                        from ..services.encryption import decrypt
+                        token = decrypt(auth.http_token)
+                        token_encoded = base64.b64encode(token.encode()).decode()
                         setup_script = (
                             f"git clone --depth {repo.clone_depth} --branch {repo.branch} "
                             f"https://$(echo {token_encoded} | base64 -d)@$(echo '{repo.url}' | sed 's|https://||') /work/{repo.name}"

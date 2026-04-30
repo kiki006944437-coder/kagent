@@ -11,6 +11,7 @@ from ..database import get_db
 from ..models.repo import Repo, RepoAuth
 from ..models.user import User
 from ..services.auth_service import get_current_user
+from ..services.encryption import encrypt, decrypt
 
 router = APIRouter(prefix="/api/repo", tags=["repo"])
 
@@ -73,10 +74,12 @@ async def create_auth(
     if req.auth_type == "http_token" and not req.http_token:
         raise HTTPException(status_code=400, detail="http_token required for http_token auth")
 
+    encrypted_ssh = encrypt(req.ssh_private_key) if req.ssh_private_key else None
+    encrypted_token = encrypt(req.http_token) if req.http_token else None
     a = RepoAuth(
         user_id=user.id, name=req.name, auth_type=req.auth_type,
-        ssh_private_key=req.ssh_private_key,
-        http_token=req.http_token, http_username=req.http_username,
+        ssh_private_key=encrypted_ssh,
+        http_token=encrypted_token, http_username=req.http_username,
     )
     db.add(a)
     await db.commit()
@@ -189,9 +192,9 @@ async def verify_repo(
 
         ssh_cmd = None
         if auth and auth.auth_type == "ssh" and auth.ssh_private_key:
-            # Write SSH key to temp file
+            # Decrypt and write SSH key to temp file
             key_path = Path(tmpdir) / "deploy_key"
-            key_path.write_text(auth.ssh_private_key)
+            key_path.write_text(decrypt(auth.ssh_private_key))
             key_path.chmod(0o600)
             ssh_cmd = f"ssh -i {key_path} -o StrictHostKeyChecking=accept-new -o PasswordAuthentication=no"
             env["GIT_SSH_COMMAND"] = ssh_cmd
