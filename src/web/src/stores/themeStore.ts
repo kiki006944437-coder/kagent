@@ -5,6 +5,7 @@ type ThemeMode = "light" | "dark";
 interface ThemeState {
   mode: ThemeMode;
   toggle: () => void;
+  setMode: (m: ThemeMode) => void;
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
@@ -15,4 +16,8 @@ export const useThemeStore = create<ThemeState>((set) => ({
       localStorage.setItem("theme", next);
       return { mode: next };
     }),
+  setMode: (m: ThemeMode) => {
+    localStorage.setItem("theme", m);
+    set({ mode: m });
+  },
 }));

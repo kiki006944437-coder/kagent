@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Card, Form, Input, Button, message, Statistic, Row, Col, Tag } from "antd";
+import { Card, Form, Input, Button, message, Statistic, Row, Col, Tag, Select, Switch } from "antd";
 import { UserOutlined, ThunderboltOutlined, CloudServerOutlined, CalendarOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import { useAuthStore } from "../stores/authStore";
+import { useThemeStore } from "../stores/themeStore";
 import { useTranslation } from "../i18n";
 
 export default function ProfilePage() {
@@ -29,6 +30,12 @@ export default function ProfilePage() {
       finally { setStatsLoading(false); }
     })();
   }, []);
+
+  async function savePrefs(update: Record<string, unknown>) {
+    try {
+      await api.put("/auth/me/preferences", update);
+    } catch { /* best effort */ }
+  }
 
   async function handleChangePassword(values: { old_password: string; new_password: string }) {
     setLoading(true);
@@ -68,9 +75,14 @@ export default function ProfilePage() {
       <Card title="Preferences" style={{ marginBottom: 16 }}>
         <Form layout="vertical">
           <Form.Item label="Language">
-            <Button onClick={() => setLang(lang === "en" ? "zh" : "en")}>
-              {lang === "en" ? "Switch to 中文" : "Switch to English"}
-            </Button>
+            <Select value={lang} onChange={(v) => { setLang(v as "en" | "zh"); savePrefs({ lang: v }); }}
+              options={[{ value: "en", label: "English" }, { value: "zh", label: "中文" }]}
+              style={{ width: 200 }} />
+          </Form.Item>
+          <Form.Item label="Theme">
+            <Select value={useThemeStore.getState().mode} onChange={(v) => { useThemeStore.getState().setMode(v); savePrefs({ theme: v }); }}
+              options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
+              style={{ width: 200 }} />
           </Form.Item>
         </Form>
       </Card>

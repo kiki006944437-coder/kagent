@@ -110,6 +110,27 @@ def _validate_password_strength(password: str) -> str | None:
 _reg_attempts: dict[str, list[float]] = {}
 
 
+@router.get("/me/preferences")
+async def get_preferences(
+    user: User = Depends(get_current_user),
+):
+    import json as _json
+    prefs = _json.loads(user.preferences_json) if user.preferences_json else {}
+    return {"code": 0, "data": {"preferences": prefs}}
+
+
+@router.put("/me/preferences")
+async def update_preferences(
+    prefs: dict,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    import json as _json
+    user.preferences_json = _json.dumps(prefs)
+    await db.commit()
+    return {"code": 0, "data": {"preferences": prefs}}
+
+
 @router.post("/register")
 async def register(req: LoginRequest, db: AsyncSession = Depends(get_db), request: Request = None):
     if len(req.username) < 3:
