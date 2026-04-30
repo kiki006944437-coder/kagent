@@ -3,6 +3,8 @@ import os
 import shutil
 import tarfile
 import tempfile
+import time as _time_mod
+from collections import defaultdict
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
@@ -39,9 +41,6 @@ from ..services.docker_async import (
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
 # ── In-memory resource history cache ──────────────────────────────────
-
-import time as _time_mod
-from collections import defaultdict
 
 _stats_history: dict[str, list[dict]] = defaultdict(list)
 _MAX_HISTORY = 30  # keep last 30 data points per worker

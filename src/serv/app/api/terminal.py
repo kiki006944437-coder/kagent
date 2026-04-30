@@ -199,7 +199,6 @@ async def terminal_ws(ws: WebSocket):
             workdir="/work",
             environment=term_env,
         )["Id"]
-        use_tmux = True
         logger.info(f"Using tmux session '{session_name}' for user={user.id}")
     except Exception:
         exec_id = client.api.exec_create(
