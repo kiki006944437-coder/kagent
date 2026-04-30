@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from .api.activity import router as activity_router
 from .api.admin import router as admin_router
+from .api.notifications import router as notif_router
 from .api.agents import router as agents_router
 from .api.auth import router as auth_router
 from .api.containers import router as containers_router
@@ -74,6 +75,7 @@ app.include_router(agents_router)
 app.include_router(admin_router)
 app.include_router(stats_router)
 app.include_router(conversation_router)
+app.include_router(notif_router)
 app.include_router(terminal_router)
 
 

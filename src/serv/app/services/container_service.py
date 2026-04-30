@@ -315,8 +315,10 @@ async def create_container(
         # Audit log for worker creation
         try:
             from ..services.audit_service import log_action
+            from ..services.event_bus import bus
 
             await log_action(db, user_id, "worker.created", f"Worker {name} created")
+            await bus.publish(user_id, "worker.created", f"Worker {name} created", {"name": name, "status": "running"})
         except Exception:
             pass
 
@@ -365,7 +367,10 @@ async def start_container(db: AsyncSession, container_id: str) -> Container:
         # Audit log
         try:
             from ..services.audit_service import log_action
+            from ..services.event_bus import bus
+
             await log_action(db, container.user_id, "worker.started", f"Worker {container.name} started")
+            await bus.publish(container.user_id, "worker.started", f"Worker {container.name} started", {"name": container.name, "status": "running"})
         except Exception:
             pass
         return container
@@ -392,7 +397,10 @@ async def stop_container(db: AsyncSession, container_id: str) -> Container:
         # Audit log
         try:
             from ..services.audit_service import log_action
+            from ..services.event_bus import bus
+
             await log_action(db, container.user_id, "worker.stopped", f"Worker {container.name} stopped")
+            await bus.publish(container.user_id, "worker.stopped", f"Worker {container.name} stopped", {"name": container.name, "status": "stopped"})
         except Exception:
             pass
         return container

@@ -82,12 +82,12 @@ async def send(
 async def list_sessions(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    q: str = "",
 ):
-    result = await db.execute(
-        select(Conversation)
-        .where(Conversation.user_id == user.id)
-        .order_by(Conversation.created_at.desc())
-    )
+    stmt = select(Conversation).where(Conversation.user_id == user.id)
+    if q:
+        stmt = stmt.where(Conversation.title.ilike(f"%{q}%"))
+    result = await db.execute(stmt.order_by(Conversation.created_at.desc()))
     conversations = result.scalars().all()
     # Batch-fetch message counts in one query to avoid N+1
     conv_ids = [c.id for c in conversations]

@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select, Tooltip } from "antd";
 import {
+  BellOutlined,
   DashboardOutlined,
   SettingOutlined,
   LogoutOutlined,
@@ -23,6 +24,7 @@ import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
 import { useTranslation } from "../i18n";
+import { useNotifications } from "../hooks/useNotifications";
 import HelpModal from "./HelpModal";
 import WelcomeModal from "./WelcomeModal";
 
@@ -47,6 +49,7 @@ export default function AppLayout() {
   const [announceDismissed, setAnnounceDismissed] = useState(false);
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
   const [version, setVersion] = useState("");
+  const { notifications, unread, markAllRead } = useNotifications();
   // Auto-collapse sidebar on narrow screens
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
@@ -231,6 +234,20 @@ export default function AppLayout() {
               <Button size="small" type="text" icon={<GlobalOutlined />}>
                 {lang === "en" ? "EN" : "中文"}
               </Button>
+            </Dropdown>
+            <Dropdown
+              menu={{
+                items: notifications.slice(0, 5).map((n, i) => ({
+                  key: String(i),
+                  label: <span style={{ fontSize: 12 }}><strong>{n.type}:</strong> {n.detail}</span>,
+                })),
+              }}
+              trigger={["click"]}
+              onOpenChange={(open) => open && markAllRead()}
+            >
+              <Badge count={unread} size="small" offset={[-2, 2]}>
+                <Button type="text" icon={<BellOutlined />} />
+              </Badge>
             </Dropdown>
             <Badge status={backendOnline ? "success" : "error"} /> <span>{user.username}</span>
             {user.is_admin && (
