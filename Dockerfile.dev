@@ -3,7 +3,7 @@
 # ═══════════════════════════════════════════════════════════════
 
 # ── Stage 1: system base (stable OS packages, rarely changes) ──
-FROM python:3.13-bookworm AS base
+FROM ccr.ccs.tencentyun.com/kkkk-tcr/python:3.13-bookworm AS base
 
 RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources
 
@@ -33,7 +33,13 @@ RUN cd /tmp && tar xzf git.tar.gz && cd git-2.54.0 \
     && make prefix=/usr/local -j$(nproc) all install \
     && rm -rf /tmp/git*
 
-# ── Stage 3: final dev image ──
+# ── Stage 3: Node.js + Claude Code CLI (isolated from Python base) ──
+FROM ccr.ccs.tencentyun.com/kkkk-tcr/node:22-bookworm AS node-layer
+RUN npm config set registry https://mirrors.tencent.com/npm/
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install -g @anthropic-ai/claude-code
+
+# ── Stage 4: final dev image ──
 FROM base
 
 # Copy compiled git binary tree from builder
@@ -44,16 +50,16 @@ RUN for link in git-receive-pack git-upload-pack git-upload-archive git-shell; d
       test -L "/usr/local/bin/$link" || ln -sf git "/usr/local/bin/$link"; \
     done
 
-# Node.js 22.x + tmux
+# Copy Node.js runtime + Claude Code CLI from node-layer
+COPY --from=node-layer /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-layer /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf /usr/local/lib/node_modules/.bin/claude /usr/local/bin/claude \
+    && ln -sf /usr/local/bin/node /usr/local/bin/nodejs || true
+
+# tmux (no longer needs Node.js from apt)
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs tmux
-
-# npm mirror + Claude Code CLI
-RUN npm config set registry https://mirrors.tencent.com/npm/
-RUN --mount=type=cache,target=/root/.npm,sharing=locked \
-    npm install -g @anthropic-ai/claude-code
+    apt-get update && apt-get install -y tmux
 
 # PDM + PyPI mirror
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
