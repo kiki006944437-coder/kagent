@@ -71,6 +71,16 @@ export default function GlobalMonitor() {
         <Button icon={<ThunderboltOutlined />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
         <Button icon={<HeartOutlined />} onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
         <Button onClick={showLogs}>Server Logs</Button>
+        <Button onClick={async () => {
+          const token = localStorage.getItem("access_token");
+          const resp = await fetch("/api/admin/db-backup", { headers: { Authorization: `Bearer ${token}` } });
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = "k-agent-backup.db"; a.click();
+          URL.revokeObjectURL(url);
+          message.success("Database backup downloaded");
+        }}>Backup DB</Button>
         <Select value={days} onChange={setDays} size="small" style={{ width: 100 }}
           options={[
             { value: 1, label: "1 day" }, { value: 3, label: "3 days" },
