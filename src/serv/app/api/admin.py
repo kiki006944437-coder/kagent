@@ -337,6 +337,42 @@ async def user_stats_csv(
     )
 
 
+# ── Announcement broadcast ────────────────────────────────────────────
+
+
+class AnnouncementRequest(BaseModel):
+    message: str
+
+
+@router.post("/announce")
+async def broadcast_announcement(
+    req: AnnouncementRequest,
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Broadcast an announcement to all connected users via WebSocket."""
+    _require_admin(admin)
+    message = req.message.strip()
+    if not message:
+        raise HTTPException(status_code=400, detail="Message required")
+
+    # Store in system settings
+    existing = await db.execute(select(SystemSetting).where(SystemSetting.key == "announcement"))
+    setting = existing.scalar_one_or_none()
+    if setting:
+        setting.value = message
+    else:
+        db.add(SystemSetting(key="announcement", value=message))
+    await db.commit()
+
+    # Broadcast to all connected users
+    from ..services.event_bus import bus
+
+    await bus.broadcast("announcement", message)
+
+    return {"code": 0, "data": {"message": message, "broadcast": True}}
+
+
 # ── Quota management ──────────────────────────────────────────────────
 
 

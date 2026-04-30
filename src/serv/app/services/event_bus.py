@@ -34,5 +34,22 @@ class EventBus:
         for q in dead:
             self._subscribers[user_id].discard(q)
 
+    async def broadcast(self, event_type: str, detail: str = "", data: dict | None = None):
+        """Publish to ALL connected users."""
+        msg = json.dumps({"type": event_type, "detail": detail, "data": data or {}})
+        all_dead: dict[str, set] = {}
+        for user_id, queues in list(self._subscribers.items()):
+            dead = set()
+            for q in queues:
+                try:
+                    q.put_nowait(msg)
+                except asyncio.QueueFull:
+                    dead.add(q)
+            if dead:
+                all_dead[user_id] = dead
+        for uid, dead_set in all_dead.items():
+            for q in dead_set:
+                self._subscribers[uid].discard(q)
+
 
 bus = EventBus()

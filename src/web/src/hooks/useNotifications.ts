@@ -10,6 +10,7 @@ export interface Notification {
 export function useNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -30,6 +31,11 @@ export function useNotifications() {
         try {
           const msg = JSON.parse(e.data);
           if (msg.type === "ping") return;
+          // Handle broadcast announcements separately
+          if (msg.type === "announcement") {
+            setAnnouncement(msg.detail);
+            return;
+          }
           const notif: Notification = { ...msg, timestamp: Date.now() };
           setNotifications((prev) => [notif, ...prev].slice(0, 50));
           setUnread((n) => n + 1);
@@ -57,5 +63,5 @@ export function useNotifications() {
     setUnread(0);
   }
 
-  return { notifications, unread, markAllRead };
+  return { notifications, unread, announcement, markAllRead };
 }

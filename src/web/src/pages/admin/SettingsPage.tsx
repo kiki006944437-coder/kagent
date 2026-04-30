@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Card, Form, Input, Button, InputNumber, message, Spin, Divider } from "antd";
+import { Card, Form, Input, Button, InputNumber, message, Space, Spin, Divider } from "antd";
 import api from "../../api/client";
 
 export default function SettingsPage() {
@@ -79,9 +79,21 @@ export default function SettingsPage() {
           <Form.Item name="default_base_url" label="Default API Base URL">
             <Input placeholder="https://api.deepseek.com/anthropic" />
           </Form.Item>
-          <Form.Item name="announcement" label="Announcement Banner"
-            extra="Shown to all users at top of every page">
-            <Input placeholder="e.g. Maintenance at 10PM..." />
+          <Form.Item label="Announcement"
+            extra="Save first, then Broadcast to push instantly to all users.">
+            <Space.Compact style={{ width: "100%" }}>
+              <Form.Item name="announcement" noStyle rules={[{ required: false }]}>
+                <Input placeholder="e.g. Maintenance at 10PM..." />
+              </Form.Item>
+              <Button onClick={async () => {
+                const msg = form.getFieldValue("announcement");
+                if (!msg) { message.error("Enter a message first"); return; }
+                try {
+                  await api.post("/admin/announce", { message: msg });
+                  message.success("Broadcast sent!");
+                } catch { message.error("Broadcast failed"); }
+              }}>📢 Broadcast</Button>
+            </Space.Compact>
           </Form.Item>
           <Form.Item name="idle_timeout" label="Idle Timeout (seconds)">
             <InputNumber min={60} style={{ width: "100%" }} />
