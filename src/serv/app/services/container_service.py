@@ -2,24 +2,32 @@ import os
 from datetime import UTC
 from pathlib import Path
 
-import docker
 from docker.errors import DockerException, NotFound
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
+from .docker_async import (
+    exec_create,
+    exec_start,
+    get_client,
+    get_container,
+    get_container_logs,
+    list_containers,
+    reload_container,
+    remove_container as async_remove,
+    run_container,
+    start_container as async_start,
+    stop_container as async_stop,
+)
 
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "k-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
 DOCKER_SOCK = "/var/run/docker.sock"
 
 
-def _get_docker() -> docker.DockerClient:
-    return docker.from_env()
-
-
 async def _inject_startup_config(
-    client, container_id: str, user_id: str,
+    container_id: str, user_id: str,
     agent_config_name: str, env_group_name: str,
     skill_group_name: str, repo_ids: list[str],
 ) -> None:
@@ -54,10 +62,10 @@ async def _inject_startup_config(
                 f"cp /root/.claude/settings.json /work/.claude/settings.json"
             )
             try:
-                exec_id = client.api.exec_create(
-                    container_id, ["/bin/sh", "-c", script], workdir="/work",
-                )["Id"]
-                client.api.exec_start(exec_id)
+                exec_result = await exec_create(
+                    container_id, ["/bin/sh", "-c", script],
+                )
+                await exec_start(exec_result["Id"])
             except Exception:
                 pass
 
@@ -73,9 +81,6 @@ async def _inject_startup_config(
         if env_group:
             vars_dict = _json.loads(env_group.vars_json) if env_group.vars_json else {}
             if vars_dict:
-                export_cmd = " && ".join(
-                    f"export {k}={shlex_quote(v)}" for k, v in vars_dict.items()
-                )
                 try:
                     # Write env vars to /work/.env for sourcing
                     env_file = "\n".join(f"export {k}={shlex_quote(v)}" for k, v in vars_dict.items())
@@ -84,10 +89,10 @@ async def _inject_startup_config(
                         f"echo {encoded_env} | base64 -d > /work/.env && "
                         f"echo {encoded_env} | base64 -d >> /root/.bashrc"
                     )
-                    exec_id = client.api.exec_create(
-                        container_id, ["/bin/sh", "-c", script], workdir="/work",
-                    )["Id"]
-                    client.api.exec_start(exec_id)
+                    exec_result = await exec_create(
+                        container_id, ["/bin/sh", "-c", script],
+                    )
+                    await exec_start(exec_result["Id"])
                 except Exception:
                     pass
 
@@ -118,10 +123,10 @@ async def _inject_startup_config(
                             f"cp -r /work/.claude/skills/{skill.name}/* /root/.claude/skills/{skill.name}/"
                         )
                         try:
-                            exec_id = client.api.exec_create(
-                                container_id, ["/bin/sh", "-c", script], workdir="/work",
-                            )["Id"]
-                            client.api.exec_start(exec_id)
+                            exec_result = await exec_create(
+                                container_id, ["/bin/sh", "-c", script],
+                            )
+                            await exec_start(exec_result["Id"])
                         except Exception:
                             pass
 
@@ -162,10 +167,10 @@ async def _inject_startup_config(
                     setup_script = f"{clone_cmd} {repo.url} /work/{repo.name}"
 
                 try:
-                    exec_id = client.api.exec_create(
-                        container_id, ["/bin/sh", "-c", setup_script], workdir="/work",
-                    )["Id"]
-                    client.api.exec_start(exec_id)
+                    exec_result = await exec_create(
+                        container_id, ["/bin/sh", "-c", setup_script],
+                    )
+                    await exec_start(exec_result["Id"])
                 except Exception:
                     pass
 
@@ -233,7 +238,7 @@ async def create_container(
             f"Contact admin to increase capacity."
         )
 
-    client = _get_docker()
+    client = await get_client()
     work_dir = DATA_BASE / user_id / name / "work"
     work_dir.mkdir(parents=True, exist_ok=True)
     readme = work_dir / "README.md"
@@ -284,8 +289,8 @@ async def create_container(
         if mem_limit:
             run_kwargs["mem_limit"] = mem_limit
 
-        dk_container = client.containers.run(**run_kwargs)
-        dk_container.reload()
+        dk_container = await run_container(**run_kwargs)
+        await reload_container(dk_container)
         port = None
         ports = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {})
         if "8000/tcp" in ports and ports["8000/tcp"]:
@@ -314,7 +319,7 @@ async def create_container(
         # Post-start injection: settings.json + skills + env
         try:
             await _inject_startup_config(
-                client, dk_container.id, user_id, agent_config_name,
+                dk_container.id, user_id, agent_config_name,
                 env_group_name, skill_group_name, repo_ids or [],
             )
         except Exception:
@@ -336,12 +341,11 @@ async def start_container(db: AsyncSession, container_id: str) -> Container:
     if container.status == "running":
         return container
 
-    client = _get_docker()
     try:
         if container.container_id:
-            dk_container = client.containers.get(container.container_id)
-            dk_container.start()
-            dk_container.reload()
+            dk_container = await get_container(container.container_id)
+            await async_start(dk_container)
+            await reload_container(dk_container)
             container.status = "running"
             container.port = (
                 dk_container.attrs.get("NetworkSettings", {})
@@ -374,10 +378,9 @@ async def stop_container(db: AsyncSession, container_id: str) -> Container:
     if container.status != "running":
         return container
 
-    client = _get_docker()
     try:
-        dk_container = client.containers.get(container.container_id)
-        dk_container.stop(timeout=10)
+        dk_container = await get_container(container.container_id)
+        await async_stop(dk_container, timeout=10)
         container.status = "stopped"
         container.port = None
         await db.commit()
@@ -425,8 +428,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
         uptime = None
         if c.status == "running" and c.container_id:
             try:
-                client = _get_docker()
-                dk = client.containers.get(c.container_id)
+                dk = await get_container(c.container_id)
                 started = dk.attrs.get("State", {}).get("StartedAt", "")
                 if started:
                     from datetime import datetime
@@ -468,9 +470,8 @@ async def touch_container(user_id: str, db: AsyncSession | None = None) -> None:
         await db.commit()
 
     # Update Docker labels (best effort)
-    client = _get_docker()
     try:
-        containers = client.containers.list(filters={"label": f"k-agent-user={user_id}"})
+        containers = await list_containers(filters={"label": f"k-agent-user={user_id}"})
         for c in containers:
             try:
                 c.labels["k-agent-last-active"] = str(int(time.time()))
@@ -482,13 +483,12 @@ async def touch_container(user_id: str, db: AsyncSession | None = None) -> None:
 
 async def health_check_containers(db: AsyncSession) -> int:
     """Check all containers, restart crashed ones. Returns count restarted."""
-    client = _get_docker()
     restarted = 0
     try:
-        all_containers = client.containers.list(filters={"label": "k-agent-user"})
+        all_containers = await list_containers(filters={"label": "k-agent-user"})
         for c in all_containers:
             if c.status == "exited" or c.status == "dead":
-                c.start()
+                await async_start(c)
                 restarted += 1
                 user_id = c.labels.get("k-agent-user", "")
                 worker_name = c.labels.get("k-agent-worker", "default")
@@ -512,11 +512,10 @@ async def remove_container(db: AsyncSession, worker_id: str) -> None:
         return
 
     if container.container_id:
-        client = _get_docker()
         try:
-            dk_container = client.containers.get(container.container_id)
-            dk_container.stop(timeout=5)
-            dk_container.remove(force=True)
+            dk_container = await get_container(container.container_id)
+            await async_stop(dk_container, timeout=5)
+            await async_remove(dk_container)
         except (NotFound, DockerException):
             pass
 

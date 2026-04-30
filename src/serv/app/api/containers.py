@@ -28,6 +28,15 @@ from ..services.container_service import (
     stop_container,
     touch_container,
 )
+from ..services.docker_async import (
+    get_client,
+    get_container,
+    get_container_logs,
+    get_container_stats,
+    exec_create,
+    exec_start,
+    reload_container,
+)
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
@@ -64,10 +73,8 @@ async def workers_stats(
         if c.status != "running" or not c.container_id:
             continue
         try:
-            import docker as _dk
-            cl = _dk.from_env()
-            dk = cl.containers.get(c.container_id)
-            stats = dk.stats(stream=False)
+            dk = await get_container(c.container_id)
+            stats = await get_container_stats(dk)
             cs = stats["cpu_stats"]
             ps = stats["precpu_stats"]
             cpu_delta = cs["cpu_usage"]["total_usage"] - ps["cpu_usage"]["total_usage"]
@@ -92,9 +99,7 @@ async def list_workers(
         d = _container_to_dict(c)
         if c.status == "running" and c.container_id:
             try:
-                import docker as _dk
-                cl = _dk.from_env()
-                dk = cl.containers.get(c.container_id)
+                dk = await get_container(c.container_id)
                 started = dk.attrs.get("State", {}).get("StartedAt", "")
                 if started:
                     from datetime import datetime, UTC, timedelta
@@ -225,11 +230,8 @@ async def container_stats(
     if c is None or c.status != "running" or not c.container_id:
         return {"code": 0, "data": None}
     try:
-        import docker
-
-        client = docker.from_env()
-        dk = client.containers.get(c.container_id)
-        stats = dk.stats(stream=False)
+        dk = await get_container(c.container_id)
+        stats = await get_container_stats(dk)
         cs = stats["cpu_stats"]
         ps = stats["precpu_stats"]
         cpu_delta = cs["cpu_usage"]["total_usage"] - ps["cpu_usage"]["total_usage"]
@@ -262,11 +264,8 @@ async def container_logs(
     if c is None or c.status != "running" or not c.container_id:
         return {"code": 0, "data": {"logs": "Container not running"}}
     try:
-        import docker
-
-        client = docker.from_env()
-        dk = client.containers.get(c.container_id)
-        logs = dk.logs(tail=lines, timestamps=True).decode("utf-8", errors="replace")
+        dk = await get_container(c.container_id)
+        logs = await get_container_logs(dk, tail=lines)
         return {"code": 0, "data": {"logs": logs}}
     except Exception as e:
         return {"code": 0, "data": {"logs": f"Error: {e}"}}
@@ -541,8 +540,6 @@ async def write_settings_json(
 
     import base64
 
-    import docker
-    client = docker.from_env()
     encoded = base64.b64encode(settings_json.encode()).decode()
     script = (
         f"mkdir -p /root/.claude /work/.claude && "
@@ -550,10 +547,10 @@ async def write_settings_json(
         f"cp /root/.claude/settings.json /work/.claude/settings.json"
     )
     try:
-        exec_id = client.api.exec_create(
-            c.container_id, ["/bin/sh", "-c", script], workdir="/work",
-        )["Id"]
-        client.api.exec_start(exec_id)
+        exec_result = await exec_create(
+            c.container_id, ["/bin/sh", "-c", script],
+        )
+        await exec_start(exec_result["Id"])
         return {"code": 0, "data": {"written": True, "env_count": len(env_vars)}}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
