@@ -10,7 +10,6 @@ def mock_docker():
     svc = "serv.app.services.container_service"
     api = "serv.app.api.containers"
     with (
-        patch(f"{svc}.get_client", return_value=MagicMock()),
         patch(f"{svc}.run_container") as mock_run,
         patch(f"{svc}.get_container") as mock_get,
         patch(f"{svc}.async_start", new_callable=AsyncMock),

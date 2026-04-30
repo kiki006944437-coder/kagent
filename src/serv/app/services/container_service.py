@@ -11,7 +11,6 @@ from ..models.container import Container
 from .docker_async import (
     exec_create,
     exec_start,
-    get_client,
     get_container,
     list_containers,
     reload_container,
@@ -253,7 +252,6 @@ async def create_container(
             f"Contact admin to increase capacity."
         )
 
-    client = await get_client()
     work_dir = DATA_BASE / user_id / name / "work"
     work_dir.mkdir(parents=True, exist_ok=True)
     readme = work_dir / "README.md"

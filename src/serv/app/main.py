@@ -71,6 +71,7 @@ async def _rate_limit_cleanup():
         await _asyncio.sleep(300)
         try:
             from sqlalchemy import text
+
             from .database import _get_sessionmaker
             sm = _get_sessionmaker()
             async with sm() as db:
