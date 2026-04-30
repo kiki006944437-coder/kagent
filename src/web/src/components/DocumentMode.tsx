@@ -90,14 +90,21 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
     loadMessages(id);
   }, []);
 
+  const [editingTitle, setEditingTitle] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
+
   async function handleRenameSession(id: string) {
-    const title = prompt("New session name:");
-    if (title) {
-      try {
-        await api.put(`/conversation/sessions/${id}/rename`, null, { params: { title } });
-        loadSessions();
-      } catch { message.error("Rename failed"); }
-    }
+    setEditingTitle(id);
+    setEditValue(sessions.find((s) => s.id === id)?.title || "");
+  }
+
+  async function handleRenameSave() {
+    if (!editingTitle || !editValue.trim()) { setEditingTitle(null); return; }
+    try {
+      await api.put(`/conversation/sessions/${editingTitle}/rename`, null, { params: { title: editValue.trim() } });
+      loadSessions();
+    } catch { message.error("Rename failed"); }
+    setEditingTitle(null);
   }
 
   async function handleDeleteSession(id: string) {
@@ -286,9 +293,17 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
                 title={s.pinned ? "Unpin" : "Pin to top"}
               >{s.pinned ? "📌" : "📍"}</span>
               <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
-              <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
-                {s.title || "Chat"}
-              </span>
+              {editingTitle === s.id ? (
+                <Input size="small" value={editValue} autoFocus
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleRenameSave(); if (e.key === "Escape") setEditingTitle(null); }}
+                  onBlur={handleRenameSave}
+                  style={{ flex: 1, fontSize: 12, height: 20 }} />
+              ) : (
+                <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+                  {s.title || "Chat"}
+                </span>
+              )}
               <span style={{ fontSize: 10, color: "#bbb", marginRight: 4 }}>{relativeTime(s.created_at)}</span>
               {s.tags && s.tags.split(",").filter(Boolean).map((t) => (
                 <Tag key={t} color="purple" style={{ fontSize: 9, lineHeight: "14px", padding: "0 2px", margin: "0 2px 0 0" }}
