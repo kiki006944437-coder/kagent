@@ -25,6 +25,10 @@ export default function SettingsPage() {
           idle_timeout: s.idle_timeout ? parseInt(s.idle_timeout as string) : 3600,
           default_model: s.default_model || "deepseek-v4-pro[1m]",
           default_base_url: s.default_base_url || "https://api.deepseek.com/anthropic",
+          oauth_github_client_id: s.oauth_github_client_id || "",
+          oauth_github_client_secret: s.oauth_github_client_secret || "",
+          oauth_google_client_id: s.oauth_google_client_id || "",
+          oauth_google_client_secret: s.oauth_google_client_secret || "",
         });
       } finally { setLoading(false); }
     })();
