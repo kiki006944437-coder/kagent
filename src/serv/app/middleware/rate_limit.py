@@ -30,13 +30,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         async with _rate_lock:
             _clean_old(ip, now)
 
-            if len(_rate_store[ip]) >= RATE_LIMIT_MAX:
+            remaining = max(0, RATE_LIMIT_MAX - len(_rate_store[ip]))
+            if remaining <= 0:
                 from fastapi.responses import JSONResponse
 
-                return JSONResponse(
+                resp = JSONResponse(
                     status_code=429,
                     content={"code": 429, "message": "Too many requests. Slow down."},
                 )
+                resp.headers["X-RateLimit-Limit"] = str(RATE_LIMIT_MAX)
+                resp.headers["X-RateLimit-Remaining"] = "0"
+                resp.headers["Retry-After"] = str(RATE_LIMIT_WINDOW)
+                return resp
 
             _rate_store[ip].append(now)
 
