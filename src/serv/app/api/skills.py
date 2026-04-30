@@ -272,11 +272,12 @@ async def upload_worker_skill(
     # Tar the skill directory in the worker and pipe it out
     import base64
     import docker as _dk
+    import shlex
     from ..models.skill import SkillGroup
 
     client = _dk.from_env()
     script = (
-        f"cd /work/.claude/skills && tar czf - {skill_name} 2>/dev/null | base64"
+        f"cd /work/.claude/skills && tar czf - {shlex.quote(skill_name)} 2>/dev/null | base64"
     )
     exec_id = client.api.exec_create(
         worker.container_id, ["/bin/sh", "-c", script], workdir="/work",
@@ -370,6 +371,7 @@ async def deploy_skills(
     skills = s_result.scalars().all()
 
     import base64
+    import shlex
 
     import docker
     client = docker.from_env()
@@ -381,10 +383,11 @@ async def deploy_skills(
             continue
         encoded = base64.b64encode(src.read_bytes()).decode()
         # Decode and extract to /work/.claude/skills/{skill_name}
+        qname = shlex.quote(skill.name)
         script = (
-            f"mkdir -p /work/.claude/skills/{skill.name} /root/.claude/skills/{skill.name} && "
-            f"echo {encoded} | base64 -d | tar xz -C /work/.claude/skills/{skill.name} && "
-            f"cp -r /work/.claude/skills/{skill.name}/* /root/.claude/skills/{skill.name}/"
+            f"mkdir -p /work/.claude/skills/{qname} /root/.claude/skills/{qname} && "
+            f"echo {encoded} | base64 -d | tar xz -C /work/.claude/skills/{qname} && "
+            f"cp -r /work/.claude/skills/{qname}/* /root/.claude/skills/{qname}/"
         )
         try:
             exec_id = client.api.exec_create(

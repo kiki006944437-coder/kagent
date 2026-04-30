@@ -130,6 +130,9 @@ async def terminal_ws(ws: WebSocket):
     env_group = ws.query_params.get("env_group") or "default"
 
     sessionmaker = _get_sessionmaker()
+    import json as _json
+    from ..models.env_group import EnvGroup
+
     async with sessionmaker() as db:
         try:
             payload = decode_token(token)
@@ -161,6 +164,23 @@ async def terminal_ws(ws: WebSocket):
             await ws.close()
             return
 
+        # Inject env group vars into the terminal process
+        term_env: dict[str, str] = {
+            "TERM": "xterm-256color",
+            "HOME": "/work",
+            "SHELL": "/bin/bash",
+        }
+        env_result = await db.execute(
+            select(EnvGroup).where(EnvGroup.user_id == user.id, EnvGroup.name == env_group)
+        )
+        env_row = env_result.scalar_one_or_none()
+        if env_row and env_row.vars_json:
+            try:
+                vars_dict = _json.loads(env_row.vars_json)
+                term_env.update(vars_dict)
+            except Exception:
+                pass
+
     await ws.accept()
     logger.info(f"Terminal WS connected for user={user.id} container={container.container_id[:12]} session={session_name}")
 
@@ -168,26 +188,6 @@ async def terminal_ws(ws: WebSocket):
 
     # Ensure .bashrc with PS1 exists in /work
     _ensure_bashrc(client, container.container_id)
-
-    # Build environment: base + env group vars
-    import json as _json
-    from ..models.env_group import EnvGroup
-    term_env = {
-        "TERM": "xterm-256color",
-        "HOME": "/work",
-        "SHELL": "/bin/bash",
-    }
-    # Inject env group vars into the terminal process
-    env_result = await db.execute(
-        select(EnvGroup).where(EnvGroup.user_id == user.id, EnvGroup.name == env_group)
-    )
-    env_row = env_result.scalar_one_or_none()
-    if env_row and env_row.vars_json:
-        try:
-            vars_dict = _json.loads(env_row.vars_json)
-            term_env.update(vars_dict)
-        except Exception:
-            pass
 
     try:
         exec_id = client.api.exec_create(
@@ -256,17 +256,18 @@ async def terminal_ws(ws: WebSocket):
                     logger.info("WS disconnected by client")
                     break
 
-                # Try resize message, otherwise treat as terminal input
+                # Try resize/ping message, otherwise treat as terminal input
                 try:
                     obj = json.loads(msg)
-                    if obj.get("type") == "resize":
-                        rows = obj.get("rows")
-                        cols = obj.get("cols")
-                        if rows and cols:
-                            try:
-                                client.api.exec_resize(exec_id, height=rows, width=cols)
-                            except Exception:
-                                pass
+                    if obj.get("type") in ("resize", "ping"):
+                        if obj.get("type") == "resize":
+                            rows = obj.get("rows")
+                            cols = obj.get("cols")
+                            if rows and cols:
+                                try:
+                                    client.api.exec_resize(exec_id, height=rows, width=cols)
+                                except Exception:
+                                    pass
                         continue
                 except (json.JSONDecodeError, TypeError):
                     pass

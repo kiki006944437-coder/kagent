@@ -1,12 +1,12 @@
 import asyncio
 import shlex
 
-import docker
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.agent_config import AgentConfig
 from ..models.container import Container
+from ..services.docker_async import get_container
 from ..services.encryption import decrypt
 
 
@@ -21,8 +21,7 @@ async def send_message(
     cfg_result = await db.execute(select(AgentConfig).where(AgentConfig.user_id == user_id))
     cfg = cfg_result.scalar_one_or_none()
 
-    client = docker.from_env()
-    dk_container = client.containers.get(container.container_id)
+    dk_container = await get_container(container.container_id)
 
     # Build prompt with history context
     full_prompt = prompt

@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import uuid4
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,6 +12,7 @@ class Conversation(Base, UUIDMixin):
 
     user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(256), default="New Chat", nullable=False)
+    share_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
 
 

@@ -1,3 +1,4 @@
+import asyncio
 import time
 from collections import defaultdict
 
@@ -8,29 +9,35 @@ from starlette.middleware.base import BaseHTTPMiddleware
 RATE_LIMIT_MAX = 120  # requests
 RATE_LIMIT_WINDOW = 60  # seconds
 _rate_store: dict[str, list[float]] = defaultdict(list)
+_rate_lock = asyncio.Lock()
 
 
 def _clean_old(ip: str, now: float) -> None:
     cutoff = now - RATE_LIMIT_WINDOW
     _rate_store[ip] = [t for t in _rate_store[ip] if t > cutoff]
+    if not _rate_store[ip]:
+        del _rate_store[ip]
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if request.url.path in ("/api/health", "/ws/terminal"):
+        if request.url.path in ("/api/health", "/ws/terminal", "/ws/notifications"):
             return await call_next(request)
 
         ip = request.client.host if request.client else "unknown"
         now = time.time()
-        _clean_old(ip, now)
 
-        if len(_rate_store[ip]) >= RATE_LIMIT_MAX:
-            from fastapi.responses import JSONResponse
+        async with _rate_lock:
+            _clean_old(ip, now)
 
-            return JSONResponse(
-                status_code=429,
-                content={"code": 429, "message": "Too many requests. Slow down."},
-            )
+            if len(_rate_store[ip]) >= RATE_LIMIT_MAX:
+                from fastapi.responses import JSONResponse
 
-        _rate_store[ip].append(now)
+                return JSONResponse(
+                    status_code=429,
+                    content={"code": 429, "message": "Too many requests. Slow down."},
+                )
+
+            _rate_store[ip].append(now)
+
         return await call_next(request)
