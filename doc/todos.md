@@ -30,7 +30,7 @@
 ## 平台状态
 
 ```
-v0.9.2 | 465 commits | 75 releases | 55 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
+v0.9.2 | 474 commits | 75 releases | 55 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
 ```
 
 ---
