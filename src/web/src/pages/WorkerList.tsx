@@ -39,6 +39,7 @@ export default function WorkerListPage() {
   const [selectedEnv, setSelectedEnv] = useState("default");
   const [selectedSkills, setSelectedSkills] = useState("default");
   const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -167,10 +168,48 @@ export default function WorkerListPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>Create Worker</Button>
         <Button icon={<ImportOutlined />} onClick={() => fileInputRef.current?.click()}>Import</Button>
         <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchAll}>Refresh</Button>
+        {selectedRowKeys.length > 0 && (
+          <>
+            <Popconfirm title={`Start ${selectedRowKeys.length} workers?`} onConfirm={async () => {
+              try {
+                await api.post("/containers/bulk/start", { worker_ids: selectedRowKeys });
+                message.success("Started");
+                setSelectedRowKeys([]);
+                fetchAll();
+              } catch { message.error("Failed"); }
+            }}>
+              <Button size="small" icon={<PlayCircleOutlined />}>Start</Button>
+            </Popconfirm>
+            <Popconfirm title={`Stop ${selectedRowKeys.length} workers?`} onConfirm={async () => {
+              try {
+                await api.post("/containers/bulk/stop", { worker_ids: selectedRowKeys });
+                message.success("Stopped");
+                setSelectedRowKeys([]);
+                fetchAll();
+              } catch { message.error("Failed"); }
+            }}>
+              <Button size="small" icon={<PauseCircleOutlined />}>Stop</Button>
+            </Popconfirm>
+            <Popconfirm title={`Delete ${selectedRowKeys.length} workers?`} onConfirm={async () => {
+              try {
+                await api.post("/containers/bulk/delete", { worker_ids: selectedRowKeys });
+                message.success("Deleted");
+                setSelectedRowKeys([]);
+                fetchAll();
+              } catch { message.error("Failed"); }
+            }}>
+              <Button size="small" danger icon={<DeleteOutlined />}>Delete</Button>
+            </Popconfirm>
+          </>
+        )}
       </Space>
       <Table
         dataSource={workers} rowKey="id" loading={loading} size="small"
         scroll={{ x: 900 }}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys as string[]),
+        }}
         columns={[
           { title: "Name", dataIndex: "name", key: "name",
             render: (n: string, r: Worker) => (

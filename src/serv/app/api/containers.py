@@ -518,6 +518,73 @@ async def download_file(
     )
 
 
+# ── Bulk operations ───────────────────────────────────────────────────
+
+
+class BulkRequest(BaseModel):
+    worker_ids: list[str]
+
+
+@router.post("/bulk/start")
+async def bulk_start(
+    req: BulkRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    results = []
+    for wid in req.worker_ids:
+        try:
+            c = await get_container_by_id(db, wid)
+            if c is None or c.user_id != user.id:
+                results.append({"worker_id": wid, "status": "error", "detail": "Not found"})
+                continue
+            c = await start_container(db, wid)
+            results.append({"worker_id": wid, "status": c.status, "name": c.name})
+        except RuntimeError as e:
+            results.append({"worker_id": wid, "status": "error", "detail": str(e)})
+    return {"code": 0, "data": {"results": results}}
+
+
+@router.post("/bulk/stop")
+async def bulk_stop(
+    req: BulkRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    results = []
+    for wid in req.worker_ids:
+        try:
+            c = await get_container_by_id(db, wid)
+            if c is None or c.user_id != user.id:
+                results.append({"worker_id": wid, "status": "error", "detail": "Not found"})
+                continue
+            c = await stop_container(db, wid)
+            results.append({"worker_id": wid, "status": c.status, "name": c.name})
+        except RuntimeError as e:
+            results.append({"worker_id": wid, "status": "error", "detail": str(e)})
+    return {"code": 0, "data": {"results": results}}
+
+
+@router.post("/bulk/delete")
+async def bulk_delete(
+    req: BulkRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    results = []
+    for wid in req.worker_ids:
+        try:
+            c = await get_container_by_id(db, wid)
+            if c is None or c.user_id != user.id:
+                results.append({"worker_id": wid, "status": "error", "detail": "Not found"})
+                continue
+            await remove_container(db, wid)
+            results.append({"worker_id": wid, "status": "deleted"})
+        except RuntimeError as e:
+            results.append({"worker_id": wid, "status": "error", "detail": str(e)})
+    return {"code": 0, "data": {"results": results}}
+
+
 # ── Idle timeout ──────────────────────────────────────────────────────
 
 
