@@ -142,7 +142,10 @@ async def _inject_startup_config(
                 if not repo or repo.status not in ("ok", "readonly"):
                     continue
 
-                clone_cmd = f"git clone --depth {repo.clone_depth} --branch {repo.branch}"
+                q_url = shlex_quote(repo.url)
+                q_branch = shlex_quote(repo.branch)
+                q_name = shlex_quote(repo.name)
+                clone_cmd = f"git clone --depth {repo.clone_depth} --branch {q_branch}"
                 if repo.auth_id:
                     a_result = await db.execute(_select(RepoAuth).where(RepoAuth.id == repo.auth_id))
                     auth = a_result.scalar_one_or_none()
@@ -155,20 +158,20 @@ async def _inject_startup_config(
                             f"echo {key_encoded} | base64 -d > /root/.ssh/deploy_key && "
                             f"chmod 600 /root/.ssh/deploy_key && "
                             f"GIT_SSH_COMMAND='ssh -i /root/.ssh/deploy_key -o StrictHostKeyChecking=accept-new' "
-                            f"{clone_cmd} {repo.url} /work/{repo.name}"
+                            f"{clone_cmd} {q_url} /work/{q_name}"
                         )
                     elif auth and auth.auth_type == "http_token" and auth.http_token:
                         from ..services.encryption import decrypt
                         token = decrypt(auth.http_token)
                         token_encoded = base64.b64encode(token.encode()).decode()
                         setup_script = (
-                            f"git clone --depth {repo.clone_depth} --branch {repo.branch} "
-                            f"https://$(echo {token_encoded} | base64 -d)@$(echo '{repo.url}' | sed 's|https://||') /work/{repo.name}"
+                            f"git clone --depth {repo.clone_depth} --branch {q_branch} "
+                            f"https://$(echo {token_encoded} | base64 -d)@$(echo {q_url} | sed 's|https://||') /work/{q_name}"
                         )
                     else:
-                        setup_script = f"{clone_cmd} {repo.url} /work/{repo.name}"
+                        setup_script = f"{clone_cmd} {q_url} /work/{q_name}"
                 else:
-                    setup_script = f"{clone_cmd} {repo.url} /work/{repo.name}"
+                    setup_script = f"{clone_cmd} {q_url} /work/{q_name}"
 
                 try:
                     exec_result = await exec_create(

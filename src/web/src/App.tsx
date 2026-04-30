@@ -5,10 +5,10 @@ import zhCN from "antd/locale/zh_CN";
 import enUS from "antd/locale/en_US";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AppLayout from "./components/AppLayout";
-import LoginPage from "./pages/Login";
 import { useThemeStore } from "./stores/themeStore";
 import { useTranslation } from "./i18n";
 
+const LoginPage = lazy(() => import("./pages/Login"));
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
 const WorkspacePage = lazy(() => import("./pages/Workspace"));
 const WorkerListPage = lazy(() => import("./pages/WorkerList"));
