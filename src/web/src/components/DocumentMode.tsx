@@ -376,6 +376,11 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress} loading={compressing}>Compress</Button>
+          <Button icon={<CopyOutlined />} onClick={() => {
+            const text = messages.map((m) => `${m.role === "user" ? "You" : "Claude"}:\n${m.content}\n`).join("\n");
+            navigator.clipboard.writeText(text);
+            message.success("Conversation copied");
+          }} disabled={messages.length === 0}>Copy All</Button>
           <Button icon={<RedoOutlined />} onClick={async () => {
             if (!sessionId) return;
             try {
