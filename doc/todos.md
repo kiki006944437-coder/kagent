@@ -16,6 +16,9 @@
   - review 代码，进行全局优化
     - 记录 issue
   - 进行 e2e 验证，确保功能都正常
+    - **必须运行 Playwright e2e 测试套件 (29 tests, 所有页面)**
+    - `pdm run pytest src/serv/tests/e2e/test_all_pages.py -v`
+    - 每约 2 小时开发后必须通过全部 Playwright e2e 测试
 - 将实在无法自行解决的问题记录在 doc/block.md 中
 
 ---
@@ -30,7 +33,7 @@
 ## 平台状态
 
 ```
-v0.9.2 | 474 commits | 75 releases | 55 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
+v0.9.2 | 486 commits | 75 releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓
 ```
 
 ---
