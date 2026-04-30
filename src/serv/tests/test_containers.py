@@ -29,8 +29,10 @@ def mock_docker():
     ):
         mock_container = MagicMock()
         mock_container.id = "abc123"
+        mock_container.status = "running"
         mock_container.attrs = {"NetworkSettings": {"Ports": {"8000/tcp": [{"HostPort": "32768"}]}}}
         mock_container.labels = {}
+        mock_container.logs.return_value = b""
         mock_run.return_value = mock_container
         mock_get.return_value = mock_container
         mock_api_get.return_value = mock_container
