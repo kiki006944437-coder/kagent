@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Button, Table, Tag, Space, message, Popconfirm, Card, Tooltip } from "antd";
+import { Button, Table, Tag, Space, message, Popconfirm, Card, Tooltip, Input, Modal } from "antd";
 import { PlusOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined, InboxOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -17,9 +17,15 @@ export default function SkillsPage() {
   const [groups, setGroups] = useState<SkillGroup[]>([]);
   const [activeGroup, setActiveGroup] = useState("default");
   const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [newGroupOpen, setNewGroupOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishTitle, setPublishTitle] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function fetchAll() {
+    setLoading(true);
     try {
       const [sRes, gRes] = await Promise.all([
         api.get("/skills/list"),
@@ -28,6 +34,7 @@ export default function SkillsPage() {
       setSkills(sRes.data.data?.skills || []);
       setGroups(gRes.data.data?.groups || []);
     } catch { /* ignore */ }
+    finally { setLoading(false); }
   }
 
   useEffect(() => { fetchAll(); }, []);
@@ -42,6 +49,7 @@ export default function SkillsPage() {
       });
       message.success(`Uploaded: ${file.name}`);
       fetchAll();
+      if (fileRef.current) fileRef.current.value = "";
     } catch (e: any) {
       message.error(e.response?.data?.detail || "Upload failed");
     } finally { setUploading(false); }
@@ -77,11 +85,17 @@ export default function SkillsPage() {
   }
 
   async function handleNewGroup() {
-    const name = prompt("New group name:");
+    setNewGroupName("");
+    setNewGroupOpen(true);
+  }
+
+  async function handleCreateGroup() {
+    const name = newGroupName.trim();
     if (!name) return;
     try {
       await api.post("/skills/groups", { name, skill_ids: [] });
       setActiveGroup(name);
+      setNewGroupOpen(false);
       fetchAll();
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
   }
@@ -95,13 +109,19 @@ export default function SkillsPage() {
   }
 
   async function handlePublish() {
+    setPublishTitle(activeGroup);
+    setPublishOpen(true);
+  }
+
+  async function handlePublishConfirm() {
     try {
       const { data } = await api.post("/ext/publish", {
         item_type: "skill", name: activeGroup,
-        title: prompt("Publication title:", activeGroup) || activeGroup,
+        title: publishTitle || activeGroup,
         description: `Skill group: ${activeGroup}`,
       });
       message.success(data.data?.message || "Published to Extensions");
+      setPublishOpen(false);
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
   }
 
@@ -159,7 +179,7 @@ export default function SkillsPage() {
           </div>
         ) : (
           <Table
-            dataSource={groupSkills} rowKey="id" size="small" pagination={false}
+            dataSource={groupSkills} rowKey="id" size="small" pagination={false} loading={loading}
             columns={[
               { title: "Name", dataIndex: "name", key: "name" },
               { title: "Files", dataIndex: "file_count", key: "files" },
@@ -179,7 +199,7 @@ export default function SkillsPage() {
       <Card title="All Uploaded Skills" style={{ marginTop: 16 }}
         extra={<span style={{ fontSize: 12, color: "#999" }}>{skills.length} total</span>}>
         <Table
-          dataSource={skills} rowKey="id" size="small"
+          dataSource={skills} rowKey="id" size="small" loading={loading}
           columns={[
             { title: "Name", dataIndex: "name", key: "name" },
             { title: "Files", dataIndex: "file_count", key: "files" },
@@ -203,6 +223,12 @@ export default function SkillsPage() {
       </Card>
 
       {/* Skills Hub links */}
+      <Modal title="New Skill Group" open={newGroupOpen} onCancel={() => setNewGroupOpen(false)} onOk={handleCreateGroup}>
+        <Input placeholder="Group name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} onPressEnter={handleCreateGroup} />
+      </Modal>
+      <Modal title="Publish to Extensions" open={publishOpen} onCancel={() => setPublishOpen(false)} onOk={handlePublishConfirm}>
+        <Input placeholder="Publication title" value={publishTitle} onChange={(e) => setPublishTitle(e.target.value)} onPressEnter={handlePublishConfirm} />
+      </Modal>
       <Card size="small" style={{ marginTop: 16 }} title="Skills Hub">
         <Space wrap>
           <a href="https://openskills.io" target="_blank" rel="noopener">openskills.io</a>

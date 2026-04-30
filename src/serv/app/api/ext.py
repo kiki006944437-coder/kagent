@@ -27,15 +27,17 @@ class ImportRequest(BaseModel):
 @router.get("/list")
 async def list_published(
     item_type: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all published items, optionally filtered by type."""
+    """List all published items, optionally filtered by type. Supports pagination."""
     query = select(PublishedItem).order_by(PublishedItem.created_at.desc())
     if item_type:
         query = query.where(PublishedItem.item_type == item_type)
 
-    result = await db.execute(query)
+    result = await db.execute(query.limit(limit).offset(offset))
     items = result.scalars().all()
     return {
         "code": 0,
