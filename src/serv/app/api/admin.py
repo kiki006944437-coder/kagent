@@ -306,6 +306,37 @@ async def user_stats(
     return {"code": 0, "data": {"users": data}}
 
 
+@router.get("/user-stats/csv")
+async def user_stats_csv(
+    admin: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Download per-user stats as CSV."""
+    _require_admin(admin)
+
+    resp = await user_stats(admin=admin, db=db)
+    users = resp["data"]["users"]
+
+    import csv
+    import io
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Username", "Admin", "Active", "Workers", "Skills", "Tokens", "Storage MB"])
+    for u in users:
+        writer.writerow([
+            u["username"], u["is_admin"], u["is_active"],
+            u["worker_count"], u["skill_count"], u["token_total"], u["storage_mb"],
+        ])
+
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(
+        output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=k-agent-users.csv"},
+    )
+
+
 # ── Quota management ──────────────────────────────────────────────────
 
 
