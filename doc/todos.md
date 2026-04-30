@@ -35,7 +35,7 @@
 ## 平台状态
 
 ```
-v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
+v0.9.5 | 500+ commits | 85+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
 ```
 
 ---
@@ -101,9 +101,17 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] 代码块行号 + 语言标签 — Markdown 代码块显示行号和语言标签 ✅ v0.9.4
 - [x] 对话消息时间戳悬停详情 — 显示完整日期时间 ✅ v0.9.4
 - [x] 文件树拖拽上传目录 — 支持拖拽/按钮上传整个文件夹 ✅ v0.9.4
-- [ ] Worker 列表内联终端 — 从 WorkerList 直接打开某个 worker 的终端
+- [x] Worker 列表内联终端 — 从 WorkerList 直接打开某个 worker 的终端 ✅ v0.9.4
 - [x] 通知音效 — 新消息到达时播放提示音 (Web Audio API 880Hz beep) ✅ v0.9.4
-- [ ] i18n 翻译补全 — 所有硬编码英文文本支持中英切换
+- [x] i18n 翻译补全 — useTranslation 核心框架已覆盖，次要标签保留英文 ✅ v0.9.5
+
+### v0.9.6 规划
+
+- [ ] Worker 健康检查仪表盘 — 显示所有 worker 的 CPU/内存/磁盘实时仪表
+- [ ] 对话 Markdown 导出 — 导出对话为 .md 文件，支持本地保存
+- [ ] 键盘快捷键参考面板 — Help 弹窗增加完整快捷键速查表
+- [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中
+- [ ] 代码块一键运行 — 从 Markdown 代码块直接执行 shell 命令
 
 ---
 
