@@ -35,7 +35,7 @@
 ## 平台状态
 
 ```
-v0.9.7 | 500+ commits | 90+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
+v0.9.7 | 500+ commits | 95+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
 ```
 
 ---
