@@ -107,8 +107,8 @@ v0.9.5 | 500+ commits | 85+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 
 ### v0.9.6 规划
 
-- [ ] Worker 健康检查仪表盘 — 显示所有 worker 的 CPU/内存/磁盘实时仪表
-- [ ] 对话 Markdown 导出 — 导出对话为 .md 文件，支持本地保存
+- [x] Worker 健康检查仪表盘 — CPU/Mem 汇总显示，Dashboard 实时指标 ✅ v0.9.6
+- [x] 对话 Markdown 导出 — 单会话 .md 导出 + ZIP 批量导出 ✅ v0.9.2
 - [x] 键盘快捷键参考面板 — Help 弹窗增加完整快捷键速查表 ✅ v0.9.6
 - [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中
 - [ ] 代码块一键运行 — 从 Markdown 代码块直接执行 shell 命令
