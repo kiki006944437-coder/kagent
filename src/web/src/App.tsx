@@ -46,7 +46,7 @@ export default function App() {
   return (
     <ConfigProvider locale={locale} theme={{ algorithm: mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
     <ErrorBoundary>
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/terminal" element={
