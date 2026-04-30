@@ -111,6 +111,8 @@ export default function EnvEditorPage() {
         columns={[
           { title: "Name", dataIndex: "name", key: "name", render: (n: string) => <strong>{n}</strong> },
           { title: "Description", dataIndex: "description", key: "desc", render: (d: string | null) => d || "-" },
+          { title: "Created", dataIndex: "created_at", key: "created",
+            render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
           {
             title: "Variables", dataIndex: "vars", key: "vars",
             render: (v: Record<string, string>) => {
