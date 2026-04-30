@@ -1,10 +1,15 @@
-FROM python:3.13-bookworm
+# ═══════════════════════════════════════════════════════════════
+# K-Agent dev image — multi-stage with isolated git compilation
+# ═══════════════════════════════════════════════════════════════
 
-# Tencent Cloud APT mirror
+# ── Stage 1: system base (stable OS packages, rarely changes) ──
+FROM python:3.13-bookworm AS base
+
 RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources
 
-# tini + tools Claude CLI commonly invokes
-RUN apt-get update && apt-get install -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     tini curl wget git docker.io \
     ripgrep fd-find bat jq tree htop vim less \
     unzip zip openssh-client \
@@ -14,34 +19,48 @@ RUN apt-get update && apt-get install -y \
     && ln -sf /usr/bin/fdfind /usr/local/bin/fd || true \
     && sed -i 's/^# *zh_CN.UTF-8/zh_CN.UTF-8/' /etc/locale.gen \
     && locale-gen zh_CN.UTF-8 \
-    && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
-    && rm -rf /var/lib/apt/lists/*
+    && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+
 ENV LANG=zh_CN.UTF-8 \
     LC_ALL=zh_CN.UTF-8 \
     TZ=Asia/Shanghai
 
-# Build git 2.54.0 from source
-RUN curl -fsSL https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.54.0.tar.gz \
-    -o /tmp/git.tar.gz && cd /tmp && tar xzf git.tar.gz && cd git-2.54.0 \
+# ── Stage 2: git 2.54.0 from source (isolated from app-layer changes) ──
+# Only rebuilds when base stage or git tarball content changes
+FROM base AS git-builder
+ADD https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.54.0.tar.gz /tmp/git.tar.gz
+RUN cd /tmp && tar xzf git.tar.gz && cd git-2.54.0 \
     && make prefix=/usr/local -j$(nproc) all install \
-    && cd / && rm -rf /tmp/git*
+    && rm -rf /tmp/git*
 
-# Node.js 22.x (required by Claude Code CLI)
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y nodejs tmux \
-    && rm -rf /var/lib/apt/lists/*
+# ── Stage 3: final dev image ──
+FROM base
+
+# Copy compiled git binary tree from builder
+COPY --from=git-builder /usr/local/bin/ /usr/local/bin/
+COPY --from=git-builder /usr/local/libexec/git-core/ /usr/local/libexec/git-core/
+COPY --from=git-builder /usr/local/share/git-core/ /usr/local/share/git-core/
+RUN for link in git-receive-pack git-upload-pack git-upload-archive git-shell; do \
+      test -L "/usr/local/bin/$link" || ln -sf git "/usr/local/bin/$link"; \
+    done
+
+# Node.js 22.x + tmux
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs tmux
 
 # npm mirror + Claude Code CLI
 RUN npm config set registry https://mirrors.tencent.com/npm/
-RUN npm install -g @anthropic-ai/claude-code
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install -g @anthropic-ai/claude-code
 
 # PDM + PyPI mirror
-RUN pip install pdm
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install pdm
 RUN pip config set global.index-url https://mirrors.tencent.com/pypi/simple/
 
 WORKDIR /app
-
 EXPOSE 8000 5173
-
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["sleep", "infinity"]
