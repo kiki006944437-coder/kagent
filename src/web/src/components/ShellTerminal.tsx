@@ -3,7 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
-import { Chip, IconButton, Stack, Tooltip, Box } from "@mui/material";
+import { IconButton, Stack, Tooltip, Box } from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -20,12 +20,13 @@ const TOOLBAR_H = 26;
 
 export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: boolean; sessionId?: string; workerId?: string }) {
   const termRef = useRef<HTMLDivElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fitAddon = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const disposedRef = useRef(false);
+  const retriesRef = useRef(0);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
-  const [key, setKey] = useState(0);
+  const [connKey, setConnKey] = useState(0);
   const [fontSize, setFontSize] = useState(getFontSize);
   const [ctrlActive, setCtrlActive] = useState(false);
   const ctrlRef = useRef(false);
@@ -40,16 +41,16 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     }
   }, []);
 
-  const doReconnect = useCallback(() => setKey((k) => k + 1), []);
+  const doReconnect = useCallback(() => {
+    if (disposedRef.current) return;
+    retriesRef.current = 0;
+    setConnKey((k) => k + 1);
+  }, []);
 
+  // ── Terminal instance — created ONCE, never destroyed on reconnect ──
   useEffect(() => {
-    let retries = 0;
-    const maxRetries = 3;
-    let disposed = false;
-    let pingInterval: ReturnType<typeof setInterval>;
-    let widthCheck: ReturnType<typeof setInterval>;
-
     if (!termRef.current) return;
+    disposedRef.current = false;
 
     const t = new Terminal({
       cursorBlink: true, cursorStyle: "bar", fontSize,
@@ -73,60 +74,12 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     t.loadAddon(fit);
     t.loadAddon(new WebLinksAddon());
     t.open(termRef.current);
-
-    // Initial fit after a brief delay to let layout settle
     setTimeout(() => fit.fit(), 50);
 
-    const protocol = location.protocol === "https:" ? "wss" : "ws";
-    const token = getToken();
-    const sessionParam = sessionId ? `&session=${encodeURIComponent(sessionId)}` : "";
-    const workerParam = workerId ? `&worker_id=${encodeURIComponent(workerId)}` : "";
-    const envParam = `&env_group=${localStorage.getItem("activeEnvGroup") || "default"}`;
-    const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}${envParam}`);
-    wsRef.current = ws;
-    ws.binaryType = "arraybuffer";
-
-    ws.onopen = () => {
-      if (disposed) { ws.close(1000); return; }
-      setStatus("connected");
-      retries = 0;
-      pingInterval = setInterval(() => {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "ping" }));
-        }
-      }, 30000);
-      setTimeout(() => fit.fit(), 100);
-    };
-
-    ws.onmessage = (ev) => {
-      if (disposed) return;
-      if (ev.data instanceof ArrayBuffer) {
-        t.write(new Uint8Array(ev.data));
-      } else if (typeof ev.data === "string") {
-        t.write(ev.data);
-      }
-    };
-
-    ws.onclose = (ev) => {
-      if (disposed) return;
-      setStatus("disconnected");
-      if (ev.code !== 1000 && retries < maxRetries) {
-        retries++;
-        setTimeout(() => { if (!disposed) doReconnect(); }, 1500 * retries);
-      }
-    };
-
-    ws.onerror = () => {
-      if (disposed) return;
-      setStatus("disconnected");
-      if (retries < maxRetries) {
-        retries++;
-        setTimeout(() => { if (!disposed) doReconnect(); }, 1500 * retries);
-      }
-    };
-
+    // Terminal → WebSocket: use wsRef so it always references the current socket
     t.onData((data: string) => {
-      if (ws.readyState !== WebSocket.OPEN) return;
+      const ws = wsRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
       if (ctrlRef.current && data.length === 1) {
         const code = data.charCodeAt(0);
         if (code >= 97 && code <= 122) { ws.send(String.fromCharCode(code - 96)); return; }
@@ -136,7 +89,8 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     });
 
     t.onResize((size: { cols: number; rows: number }) => {
-      if (ws.readyState === WebSocket.OPEN) {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "resize", cols: size.cols, rows: size.rows }));
       }
     });
@@ -147,7 +101,7 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     const observer = new ResizeObserver(() => fit.fit());
     if (termRef.current) observer.observe(termRef.current);
 
-    widthCheck = setInterval(() => fit.fit(), 2000);
+    const widthCheck = setInterval(() => fit.fit(), 2000);
 
     const preventBrowserShortcuts = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.metaKey) return;
@@ -159,41 +113,111 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
 
     return () => {
       window.removeEventListener("keydown", preventBrowserShortcuts, true);
-      disposed = true;
-      clearInterval(pingInterval);
+      disposedRef.current = true;
       clearInterval(widthCheck);
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
-      // Only close if already open to avoid "closed before established" error
-      ws.onerror = null;
-      ws.onclose = null;
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close(1000);
-      }
       t.dispose();
+      term.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, []);
 
-  const statusDot = {
-    connecting: <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#faad14", flexShrink: 0 }} />,
-    connected: <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#52c41a", flexShrink: 0 }} />,
-    disconnected: <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#ff4d4f", flexShrink: 0 }} />,
-  };
+  // ── WebSocket connection — recreated on reconnect, Terminal survives ──
+  useEffect(() => {
+    let disposed = false;
+    let pingInterval: ReturnType<typeof setInterval>;
+
+    // Close any existing WS
+    if (wsRef.current) {
+      const old = wsRef.current;
+      old.onerror = null;
+      old.onclose = null;
+      if (old.readyState === WebSocket.OPEN) old.close(1000);
+      wsRef.current = null;
+    }
+
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    const token = getToken();
+    const sessionParam = sessionId ? `&session=${encodeURIComponent(sessionId)}` : "";
+    const workerParam = workerId ? `&worker_id=${encodeURIComponent(workerId)}` : "";
+    const envParam = `&env_group=${localStorage.getItem("activeEnvGroup") || "default"}`;
+    const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}${envParam}`);
+    wsRef.current = ws;
+    ws.binaryType = "arraybuffer";
+    setStatus("connecting");
+
+    ws.onopen = () => {
+      if (disposed || disposedRef.current) { ws.close(1000); return; }
+      setStatus("connected");
+      retriesRef.current = 0;
+      pingInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }));
+        }
+      }, 30000);
+      // Re-fit after connection to ensure proper terminal sizing
+      setTimeout(() => fitAddon.current?.fit(), 100);
+    };
+
+    ws.onmessage = (ev) => {
+      if (disposed || disposedRef.current) return;
+      const t = term.current;
+      if (!t) return;
+      if (ev.data instanceof ArrayBuffer) {
+        t.write(new Uint8Array(ev.data));
+      } else if (typeof ev.data === "string") {
+        t.write(ev.data);
+      }
+    };
+
+    ws.onclose = (ev) => {
+      if (disposed || disposedRef.current) { wsRef.current = null; return; }
+      wsRef.current = null;
+      setStatus("disconnected");
+      if (ev.code !== 1000 && retriesRef.current < 3) {
+        retriesRef.current++;
+        setTimeout(() => { if (!disposed && !disposedRef.current) doReconnect(); }, 1500 * retriesRef.current);
+      }
+    };
+
+    ws.onerror = () => {
+      if (disposed || disposedRef.current) return;
+      setStatus("disconnected");
+      if (retriesRef.current < 3) {
+        retriesRef.current++;
+        setTimeout(() => { if (!disposed && !disposedRef.current) doReconnect(); }, 1500 * retriesRef.current);
+      }
+    };
+
+    return () => {
+      disposed = true;
+      clearInterval(pingInterval);
+      ws.onerror = null;
+      ws.onclose = null;
+      if (ws.readyState === WebSocket.OPEN) ws.close(1000);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connKey]);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: "#1e1e1e" }}>
-      {/* Compact toolbar: 26px */}
-      <Box ref={toolbarRef} sx={{
+      <Box sx={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         bgcolor: "#252526", borderBottom: "1px solid #333", height: TOOLBAR_H, px: 0.5,
         flexShrink: 0, userSelect: "none",
       }}>
         <Stack direction="row" spacing={0.5} alignItems="center">
-          {statusDot[status]}
-          <Chip label={status} size="small"
-            color={status === "connected" ? "success" : status === "connecting" ? "warning" : "error"}
-            sx={{ fontSize: 10, height: 18, "& .MuiChip-label": { px: 0.5 } }} />
+          <Box sx={{
+            width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+            bgcolor: status === "connected" ? "#52c41a" : status === "connecting" ? "#faad14" : "#ff4d4f",
+          }} />
+          <Box component="span" sx={{
+            fontSize: 10, color: status === "connected" ? "#52c41a" : status === "connecting" ? "#faad14" : "#ff4d4f",
+            textTransform: "uppercase",
+          }}>
+            {status}
+          </Box>
           {status === "disconnected" && (
             <Tooltip title="Reconnect">
               <IconButton size="small" onClick={doReconnect} sx={{ p: 0.25 }}><RefreshIcon sx={{ fontSize: 14 }} /></IconButton>
@@ -231,7 +255,6 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
           </Tooltip>
         </Stack>
       </Box>
-      {/* Terminal fills remaining height */}
       <Box ref={termRef} sx={{
         flex: 1, overflow: "hidden",
         "& .xterm": { height: "100%", padding: "0 4px" },
