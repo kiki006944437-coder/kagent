@@ -28,6 +28,7 @@ import { logout } from "../api/auth";
 import { useTranslation } from "../i18n";
 import { useNotifications } from "../hooks/useNotifications";
 import HelpModal from "./HelpModal";
+import CommandPalette from "./CommandPalette";
 import WelcomeModal from "./WelcomeModal";
 
 const DRAWER_WIDTH = 240;
@@ -58,6 +59,7 @@ export default function AppLayout() {
   const [workerList, setWorkerList] = useState<{ id: string; name: string; status: string }[]>([]);
   const [viewAsAdmin, setViewAsAdmin] = useState(localStorage.getItem("viewAsAdmin") === "true");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(!localStorage.getItem("welcomeDismissed"));
   const [backendOnline, setBackendOnline] = useState(true);
   const [announceDismissed, setAnnounceDismissed] = useState(false);
@@ -106,6 +108,12 @@ export default function AppLayout() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Ctrl+K or Cmd+K → Command Palette
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+        return;
+      }
       if (e.key === "?" && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement)?.closest("input, textarea, [contenteditable]")) {
         e.preventDefault();
         setHelpOpen((o) => !o);
@@ -321,6 +329,7 @@ export default function AppLayout() {
         </Box>
       </Box>
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <WelcomeModal open={welcomeOpen} onClose={() => {
         setWelcomeOpen(false);
         localStorage.setItem("welcomeDismissed", "1");
