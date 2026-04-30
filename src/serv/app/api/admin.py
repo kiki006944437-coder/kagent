@@ -342,3 +342,21 @@ async def update_quotas(
                 db.add(SystemSetting(key=key, value=value))
     await db.commit()
     return {"code": 0, "message": "Quotas updated"}
+
+
+@router.get("/logs")
+async def server_logs(
+    lines: int = 200,
+    admin: User = Depends(get_current_user),
+):
+    """View recent server logs (admin only)."""
+    _require_admin(admin)
+    import os
+    log_path = os.environ.get("UVICORN_LOG", "/tmp/uvicorn.log")
+    try:
+        with open(log_path) as f:
+            all_lines = f.readlines()
+            recent = "".join(all_lines[-lines:])
+        return {"code": 0, "data": {"logs": recent, "total_lines": len(all_lines)}}
+    except FileNotFoundError:
+        return {"code": 0, "data": {"logs": "No log file found", "total_lines": 0}}
