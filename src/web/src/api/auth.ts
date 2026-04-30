@@ -29,3 +29,7 @@ export async function register(username: string, password: string) {
 export function isAuthenticated() {
   return !!getToken();
 }
+
+// Also export as a namespace for consumers that prefer destructuring
+const auth = { login, logout, getToken, register, isAuthenticated };
+export default auth;
