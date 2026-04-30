@@ -92,3 +92,18 @@ async def test_logout(client: AsyncClient):
     token = resp.json()["data"]["access_token"]
     resp2 = await client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
     assert resp2.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_change_password(client: AsyncClient):
+    resp = await client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    token = resp.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    resp = await client.post("/api/auth/change-password", json={
+        "old_password": "admin123", "new_password": "newpass123",
+    }, headers=headers)
+    assert resp.status_code == 200
+    # Change back
+    await client.post("/api/auth/change-password", json={
+        "old_password": "newpass123", "new_password": "admin123",
+    }, headers=headers)
