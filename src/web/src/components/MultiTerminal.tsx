@@ -1,19 +1,13 @@
 import { useState } from "react";
-import { Tabs, Tab, Button, IconButton, Stack, Tooltip, Alert, AlertTitle, Box } from "@mui/material";
+import { Box, Tabs, Tab, IconButton, Stack, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import ShellTerminal from "./ShellTerminal";
 
-interface TermTab {
-  key: string;
-  label: string;
-  uuid: string;
-}
+interface TermTab { key: string; label: string; uuid: string; }
 
 function newUUID(): string {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return "term-" + Math.random().toString(36).slice(2, 10);
 }
 
@@ -48,52 +42,63 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
   const activeSession = terms.find((t) => t.key === activeKey)?.uuid;
 
   return (
-    <Box>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      {/* Help tip — dismissible thin banner */}
       {showHelp && (
-        <Alert severity="info" onClose={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}
-          sx={{ m: "4px 8px" }}>
-          <AlertTitle>Terminal Tips</AlertTitle>
-          Use tmux to keep agents running in background: Ctrl+B then D to detach. Reattach with 'tmux attach'. Your session persists even if you close the browser tab.
-        </Alert>
-      )}
-      <Tabs
-        value={activeKey}
-        onChange={(_, v) => setActiveKey(v)}
-        variant="scrollable"
-        sx={{ borderBottom: 1, borderColor: "divider" }}
-      >
-        {terms.map((t) => (
-          <Tab
-            key={t.key}
-            value={t.key}
-            label={
-              <Stack direction="row" alignItems="center" gap={0.5}>
-                <span>{t.label}</span>
-                {terms.length > 1 && (
-                  <IconButton size="small" component="span"
-                    onClick={(e) => { e.stopPropagation(); removeTerminal(t.key); }}>
-                    ×
-                  </IconButton>
-                )}
-              </Stack>
-            }
-          />
-        ))}
-      </Tabs>
-      <Stack direction="row" spacing={0.5} sx={{ justifyContent: "flex-end", p: 0.5 }}>
-        <Tooltip title="Open in fullscreen">
-          <IconButton size="small" onClick={() => {
-            const url = activeSession ? `/terminal/${activeSession}` : "/terminal";
-            window.open(url, "_blank");
-          }}><OpenInFullIcon fontSize="small" /></IconButton>
-        </Tooltip>
-        <Button size="small" startIcon={<AddIcon />} onClick={addTerminal}>New Terminal</Button>
-      </Stack>
-      {terms.map((t) => (
-        <Box key={t.key} sx={{ display: activeKey === t.key ? "block" : "none", height: "100%" }}>
-          <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
+        <Box sx={{
+          bgcolor: "#1e3a5f", color: "#90caf9", fontSize: 11, px: 1, py: 0.25,
+          display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0,
+        }}>
+          <span>Tip: Use tmux with Ctrl+B D to detach, 'tmux attach' to reconnect.</span>
+          <Box component="span" sx={{ cursor: "pointer", ml: 1 }}
+            onClick={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}>✕</Box>
         </Box>
-      ))}
+      )}
+      {/* Single bar: tabs + fullscreen + add */}
+      <Box sx={{ display: "flex", alignItems: "center", borderBottom: 1, borderColor: "divider", height: 30, flexShrink: 0 }}>
+        <Tabs
+          value={activeKey}
+          onChange={(_, v) => setActiveKey(v)}
+          variant="scrollable"
+          sx={{
+            flex: 1, minHeight: 30,
+            "& .MuiTabs-flexContainer": { minHeight: 30 },
+            "& .MuiTab-root": { minHeight: 30, minWidth: "auto", px: 1.5, py: 0, fontSize: 12, textTransform: "none" },
+            "& .MuiTabs-indicator": { height: 2 },
+          }}
+        >
+          {terms.map((t) => (
+            <Tab key={t.key} value={t.key}
+              label={
+                <Stack direction="row" alignItems="center" gap={0.5}>
+                  <Box component="span" sx={{ maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.label}</Box>
+                  {terms.length > 1 && (
+                    <Box component="span" sx={{ cursor: "pointer", fontSize: 14, lineHeight: 1 }}
+                      onClick={(e: React.MouseEvent) => { e.stopPropagation(); removeTerminal(t.key); }}>×</Box>
+                  )}
+                </Stack>
+              }
+            />
+          ))}
+        </Tabs>
+        <Stack direction="row" gap={0.25} sx={{ pr: 0.5 }}>
+          <Tooltip title="Open in fullscreen">
+            <IconButton size="small" onClick={() => {
+              const url = activeSession ? `/terminal/${activeSession}` : "/terminal";
+              window.open(url, "_blank");
+            }} sx={{ p: 0.25 }}><OpenInFullIcon sx={{ fontSize: 14 }} /></IconButton>
+          </Tooltip>
+          <IconButton size="small" onClick={addTerminal} sx={{ p: 0.25 }}><AddIcon sx={{ fontSize: 14 }} /></IconButton>
+        </Stack>
+      </Box>
+      {/* Terminal fills remaining height */}
+      <Box sx={{ flex: 1, overflow: "hidden" }}>
+        {terms.map((t) => (
+          <Box key={t.key} sx={{ display: activeKey === t.key ? "flex" : "none", height: "100%", flexDirection: "column" }}>
+            <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }
