@@ -5,6 +5,7 @@ import { oneLight, oneDark } from "react-syntax-highlighter/dist/esm/styles/pris
 import { Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, IconButton, Box } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CodeIcon from "@mui/icons-material/Code";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useThemeStore } from "../stores/themeStore";
 import { useToast } from "../hooks/useToast";
 import api from "../api/client";
@@ -44,6 +45,15 @@ function CodeBlock({ language, code, workerId }: { language: string; code: strin
       }}>
         <Box component="span">{language || "code"}</Box>
         <Box sx={{ display: "flex", gap: 0.5 }}>
+          {(language === "bash" || language === "sh" || language === "shell") && (
+            <IconButton size="small" sx={{ p: 0.25 }} title="Copy & run in terminal"
+              onClick={() => {
+                navigator.clipboard.writeText(code);
+                success("Copied — paste in Terminal to run");
+              }}>
+              <PlayArrowIcon sx={{ fontSize: 14, color: "success.main" }} />
+            </IconButton>
+          )}
           {workerId && (
             <IconButton size="small" onClick={() => { setApplyPath(""); setApplyOpen(true); }} sx={{ p: 0.25 }}>
               <CodeIcon sx={{ fontSize: 14 }} />
