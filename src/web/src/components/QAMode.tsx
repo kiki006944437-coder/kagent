@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, TextField, Button, Card, CardContent, Stack, CircularProgress, Typography, IconButton, List, ListItemButton, ListItemText, Dialog, DialogTitle, DialogActions } from "@mui/material";
+import { Box, TextField, Button, Card, CardContent, Stack, CircularProgress, Typography, IconButton, List, ListItemButton, ListItemText, Dialog, DialogTitle, DialogActions, Tooltip } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -220,7 +220,9 @@ export default function QAMode({ workerId }: { workerId?: string }) {
                       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
                         <Typography variant="caption" fontWeight={600}>{m.role === "user" ? "You" : "Claude"}</Typography>
                         <Stack direction="row" spacing={0.5} alignItems="center">
-                          <Typography variant="caption" color="text.disabled">{new Date(m.timestamp).toLocaleTimeString()}</Typography>
+                          <Tooltip title={new Date(m.timestamp).toLocaleString()}>
+                            <Typography variant="caption" color="text.disabled" sx={{ cursor: "default" }}>{new Date(m.timestamp).toLocaleTimeString()}</Typography>
+                          </Tooltip>
                           {m.role === "assistant" && (<>
                             <IconButton size="small" onClick={() => { navigator.clipboard.writeText(m.content); success("Copied"); }}><ContentCopyIcon sx={{ fontSize: 14 }} /></IconButton>
                             <IconButton size="small" onClick={async () => {
