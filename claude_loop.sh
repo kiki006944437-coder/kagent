@@ -6,6 +6,7 @@ PID_FILE="claude.pid"
 TAIL_PID="" # 用于记录 tail 进程的 PID
 # ⚠️ 在这里修改你需要 Claude 执行的具体任务
 PROMPT="@doc/todos.md  永不退出执行"
+SESSION_ID='e4759c89-bad8-4795-8edc-47569a4dcf3a'
 
 # 优雅退出清理函数
 cleanup() {
@@ -39,7 +40,7 @@ start_claude() {
     # 加入 --dangerously-skip-permissions 跳过权限确认
     # 加入 --verbose 配合 stream-json 确保正常运行
     # ⚠️ 注意末尾加上了 "$PROMPT" 解决报错问题
-    claude --dangerously-skip-permissions --output-format stream-json --verbose "$PROMPT" > "$LOG_FILE" 2>&1 &
+    claude --dangerously-skip-permissions --output-format stream-json --verbose --resume "$SESSION_ID" "$PROMPT" > "$LOG_FILE" 2>&1 &
     
     # 记录进程ID
     echo $! > "$PID_FILE"
