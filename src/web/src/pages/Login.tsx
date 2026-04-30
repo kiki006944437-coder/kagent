@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Form, Input, Button, Card, Tabs, Checkbox, message, Dropdown } from "antd";
-import { UserOutlined, LockOutlined, GlobalOutlined } from "@ant-design/icons";
+import { GithubOutlined, GoogleOutlined, UserOutlined, LockOutlined, GlobalOutlined } from "@ant-design/icons";
+import api from "../api/client";
 import { login, register } from "../api/auth";
 import { useTranslation } from "../i18n";
 
@@ -68,6 +69,23 @@ export default function LoginPage() {
                   <Form.Item>
                     <Button type="primary" htmlType="submit" loading={loading} block>{t("logIn")}</Button>
                   </Form.Item>
+                  <div style={{ textAlign: "center", marginTop: -8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 11, color: "#bbb" }}>or login with</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 16 }}>
+                    <Button icon={<GithubOutlined />} onClick={async () => {
+                      try {
+                        const { data } = await api.get("/oauth/github/login", { params: { redirect_uri: window.location.origin + "/login" } });
+                        if (data.data?.url) window.location.href = data.data.url;
+                      } catch { message.error("GitHub OAuth not available"); }
+                    }}>GitHub</Button>
+                    <Button icon={<GoogleOutlined />} onClick={async () => {
+                      try {
+                        const { data } = await api.get("/oauth/google/login", { params: { redirect_uri: window.location.origin + "/login" } });
+                        if (data.data?.url) window.location.href = data.data.url;
+                      } catch { message.error("Google OAuth not available"); }
+                    }}>Google</Button>
+                  </div>
                   <div style={{ textAlign: "center", fontSize: 12, color: "#999" }}>
                     {t("forgotPassword")}
                   </div>
