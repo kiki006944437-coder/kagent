@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite+aiosqlite:///./data/app.db"
     encryption_key_path: str = "./data/fernet.key"
+    base_url: str = "http://localhost:8000"
     secret_key: str = "dev-secret-change-in-production"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7

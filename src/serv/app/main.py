@@ -14,6 +14,7 @@ from .api.conversation import router as conversation_router
 from .api.env import router as env_router
 from .api.ext import router as ext_router
 from .api.notifications import router as notif_router
+from .api.oauth import router as oauth_router
 from .api.repo import router as repo_router
 from .api.skills import router as skills_router
 from .api.snippets import router as snippets_router
@@ -154,6 +155,7 @@ app.include_router(admin_router)
 app.include_router(stats_router)
 app.include_router(conversation_router)
 app.include_router(notif_router)
+app.include_router(oauth_router)
 app.include_router(terminal_router)
 
 
