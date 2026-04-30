@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Card, Row, Col, Statistic, Spin, Button, Space, message, Table, Tag, Select } from "antd";
+import { Card, Row, Col, Statistic, Spin, Button, Space, message, Table, Tag, Select, Modal } from "antd";
 import { CloudServerOutlined, UserOutlined, ContainerOutlined, ThunderboltOutlined, HeartOutlined, ApiOutlined } from "@ant-design/icons";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import api from "../../api/client";
@@ -24,6 +24,8 @@ export default function GlobalMonitor() {
   const [refreshed, setRefreshed] = useState("");
   const [days, setDays] = useState(7);
   const [requestCount, setRequestCount] = useState(0);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [serverLogs, setServerLogs] = useState("");
 
   useEffect(() => { fetchData(); }, [days]);
 
@@ -43,6 +45,14 @@ export default function GlobalMonitor() {
     finally { setLoading(false); }
   }
 
+  async function showLogs() {
+    try {
+      const { data } = await api.get("/admin/logs", { params: { lines: 100 } });
+      setServerLogs(data.data?.logs || "No logs");
+      setLogsOpen(true);
+    } catch { message.error("Failed to fetch logs"); }
+  }
+
   async function runAction(url: string, label: string) {
     try {
       const { data } = await api.post(url);
@@ -60,6 +70,7 @@ export default function GlobalMonitor() {
       <Space style={{ marginBottom: 16 }}>
         <Button icon={<ThunderboltOutlined />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
         <Button icon={<HeartOutlined />} onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
+        <Button onClick={showLogs}>Server Logs</Button>
         <Select value={days} onChange={setDays} size="small" style={{ width: 100 }}
           options={[
             { value: 1, label: "1 day" }, { value: 3, label: "3 days" },
@@ -114,6 +125,9 @@ export default function GlobalMonitor() {
         />
       </Card>
 
+      <Modal title="Server Logs" open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null} width={800}>
+        <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{serverLogs}</pre>
+      </Modal>
       <div style={{ textAlign: "center", marginTop: 16, color: "#999", fontSize: 12 }}>
         K-Agent v0.1.5
       </div>
