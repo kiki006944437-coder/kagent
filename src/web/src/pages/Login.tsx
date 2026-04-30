@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Form, Input, Button, Card, Tabs, Checkbox, message, Dropdown } from "antd";
 import { GithubOutlined, GoogleOutlined, UserOutlined, LockOutlined, GlobalOutlined } from "@ant-design/icons";
 import api from "../api/client";
@@ -10,7 +10,22 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const savedUser = localStorage.getItem("remembered_username") || "";
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { lang, t, setLang } = useTranslation();
+
+  // Handle OAuth callback
+  useEffect(() => {
+    if (searchParams.get("oauth") === "success") {
+      const accessToken = searchParams.get("access_token");
+      const refreshToken = searchParams.get("refresh_token");
+      if (accessToken && refreshToken) {
+        localStorage.setItem("access_token", accessToken);
+        localStorage.setItem("refresh_token", refreshToken);
+        message.success("Logged in via OAuth");
+        navigate("/", { replace: true });
+      }
+    }
+  }, []);
 
   async function handleLogin(values: { username: string; password: string; remember?: boolean }) {
     setLoading(true);

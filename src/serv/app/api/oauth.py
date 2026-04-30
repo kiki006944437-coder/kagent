@@ -179,14 +179,16 @@ async def _oauth_login(db: AsyncSession, username: str, email: str, provider: st
         await db.commit()
         await db.refresh(user)
 
-    return {
-        "code": 0,
-        "data": {
-            "access_token": create_access_token(user.id),
-            "refresh_token": create_refresh_token(user.id),
-            "token_type": "bearer",
-            "expires_in": 15 * 60,
-            "username": user.username,
-            "provider": provider,
-        },
-    }
+    # Redirect to frontend with tokens in URL hash
+    from fastapi.responses import RedirectResponse
+    import urllib.parse
+
+    access_token = create_access_token(user.id)
+    refresh_token = create_refresh_token(user.id)
+    params = urllib.parse.urlencode({
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "username": user.username,
+    })
+    redirect_to = state_data.get("redirect_uri", "/login") if state_data else "/login"
+    return RedirectResponse(f"{redirect_to}?oauth=success&{params}")
