@@ -34,7 +34,8 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { lang, t, setLang } = useTranslation();
-  const [collapsed, setCollapsed] = useState(localStorage.getItem("sidebarCollapsed") === "true");
+  const manualCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
+  const [collapsed, setCollapsed] = useState(window.innerWidth < 768 || manualCollapsed);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [runningWorkers, setRunningWorkers] = useState(0);
   const [workerList, setWorkerList] = useState<{ id: string; name: string; status: string }[]>([]);
@@ -44,6 +45,15 @@ export default function AppLayout() {
   const [backendOnline, setBackendOnline] = useState(true);
   const [announcement, setAnnouncement] = useState("");
   const [announceDismissed, setAnnounceDismissed] = useState(false);
+  const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
+  // Auto-collapse sidebar on narrow screens
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const handler = (e: MediaQueryListEvent) => setIsNarrow(e.matches);
+    setIsNarrow(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
 
   // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
   // set a data attr on the root and let the theme store handle it
@@ -232,7 +242,7 @@ export default function AppLayout() {
             onClose={() => setAnnounceDismissed(true)} />
         )}
         {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
-        <Content style={{ padding: "8px 16px", overflow: "auto" }}>
+        <Content style={{ padding: isNarrow ? "4px 6px" : "8px 16px", overflow: "auto" }}>
           <Outlet />
         </Content>
       </Layout>
