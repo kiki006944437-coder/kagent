@@ -50,6 +50,9 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [sessionSearch, setSessionSearch] = useState("");
   const [searchResults, setSearchResults] = useState<{ conversation_id: string; conversation_title: string; role: string; snippet: string }[]>([]);
   const [searching, setSearching] = useState(false);
+  const [useRegex, setUseRegex] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [selectMode, setSelectMode] = useState(false);
   const [selectedSessions, setSelectedSessions] = useState<Set<string>>(new Set());
   const [tagFilter, setTagFilter] = useState("");
@@ -158,11 +161,21 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
     <Box sx={{ display: "flex", height: "100%", bgcolor: "background.paper" }}>
       <Box sx={{ width: SIDEBAR_W, bgcolor: "#fafafa", borderRight: 1, borderColor: "divider", overflow: "auto", flexShrink: 0, display: "flex", flexDirection: "column" }}>
         <Box sx={{ p: 1, borderBottom: 1, borderColor: "divider" }}>
-          <TextField size="small" placeholder="Search sessions..." fullWidth value={sessionSearch}
+          <TextField size="small" placeholder={useRegex ? "Regex pattern..." : "Search sessions..."} fullWidth value={sessionSearch}
             onChange={(e) => { setSessionSearch(e.target.value); setSearchResults([]); }}
             onKeyDown={async (e: React.KeyboardEvent<HTMLInputElement>) => {
-              if (e.key === "Enter") { const q = (e.target as HTMLInputElement).value.trim(); if (!q || q.length < 2) return; setSearching(true); try { const { data } = await api.get("/conversation/search", { params: { q, limit: 10 } }); setSearchResults(data.data?.results || []); } catch { setSearchResults([]); } finally { setSearching(false); } }
+              if (e.key === "Enter") { const q = (e.target as HTMLInputElement).value.trim(); if (!q || q.length < 2) return; setSearching(true); try { const params: Record<string, string | number | boolean> = { q, limit: 10 }; if (useRegex) params.regex = true; if (fromDate) params.from_date = fromDate; if (toDate) params.to_date = toDate; const { data } = await api.get("/conversation/search", { params }); setSearchResults(data.data?.results || []); } catch { setSearchResults([]); } finally { setSearching(false); } }
             }} sx={{ mb: 0.5 }} />
+          <Stack direction="row" gap={0.5} sx={{ mb: 0.5 }} flexWrap="wrap" alignItems="center">
+            <Chip label={useRegex ? "Regex ON" : "Text"} size="small" color={useRegex ? "warning" : "default"} variant="outlined"
+              onClick={() => setUseRegex(!useRegex)} sx={{ fontSize: 10 }} />
+            <TextField type="date" size="small" label="From" InputLabelProps={{ shrink: true, sx: { fontSize: 11 } }}
+              value={fromDate} onChange={(e) => setFromDate(e.target.value)}
+              sx={{ "& input": { fontSize: 10, py: 0.25 }, width: 90 }} />
+            <TextField type="date" size="small" label="To" InputLabelProps={{ shrink: true, sx: { fontSize: 11 } }}
+              value={toDate} onChange={(e) => setToDate(e.target.value)}
+              sx={{ "& input": { fontSize: 10, py: 0.25 }, width: 90 }} />
+          </Stack>
           {tagFilter && (
             <Chip label={`Tag: ${tagFilter}`} size="small" color="secondary" onDelete={() => setTagFilter("")} sx={{ mb: 0.5, fontSize: 11 }} />
           )}

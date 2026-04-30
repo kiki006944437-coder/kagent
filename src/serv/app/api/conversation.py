@@ -69,19 +69,51 @@ async def search_messages(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     limit: int = 20,
+    regex: bool = False,
+    from_date: str | None = None,
+    to_date: str | None = None,
 ):
-    """Search across all message content in user's conversations."""
+    """Search across all message content in user's conversations.
+
+    Supports: plain text (ILIKE), regex (SQLite REGEXP), time range filter.
+    """
+    import re as _re
+    from datetime import datetime, timezone
+
     if not q.strip():
         return {"code": 0, "data": {"results": []}}
+
+    conditions = [Conversation.user_id == user.id]
+
+    if regex:
+        # Validate regex before passing to DB
+        try:
+            _re.compile(q)
+        except _re.error as e:
+            return {"code": 1, "message": f"Invalid regex: {e}"}
+        conditions.append(Message.content.regexp_match(q))
+    else:
+        conditions.append(Message.content.ilike(f"%{q}%"))
+
+    if from_date:
+        try:
+            fd = datetime.fromisoformat(from_date)
+            conditions.append(Message.created_at >= fd)
+        except ValueError:
+            pass
+
+    if to_date:
+        try:
+            td = datetime.fromisoformat(to_date).replace(hour=23, minute=59, second=59)
+            conditions.append(Message.created_at <= td)
+        except ValueError:
+            pass
 
     # Find messages matching the query
     result = await db.execute(
         select(Message, Conversation.title)
         .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(
-            Conversation.user_id == user.id,
-            Message.content.ilike(f"%{q}%"),
-        )
+        .where(*conditions)
         .order_by(Message.created_at.desc())
         .limit(limit)
     )
