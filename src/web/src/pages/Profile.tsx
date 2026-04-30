@@ -42,8 +42,7 @@ export default function ProfilePage() {
     try { await api.put("/auth/me/preferences", update); } catch { /* best effort */ }
   }
 
-  async function handleChangePassword(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleChangePassword() {
     if (pw.new_password !== pw.confirm) { setPwError("Passwords do not match"); return; }
     if (pw.new_password.length < 6) { setPwError("At least 6 characters"); return; }
     setPwError("");
@@ -132,7 +131,7 @@ export default function ProfilePage() {
       <Card>
         <CardContent>
           <Typography variant="h6">Change Password</Typography>
-          <Box component="form" onSubmit={handleChangePassword} sx={{ mt: 1 }}>
+          <Box onKeyDown={(e) => e.key === "Enter" && handleChangePassword()} sx={{ mt: 1 }}>
             <TextField label="Current Password" type="password" fullWidth margin="normal" size="small"
               value={pw.old_password} onChange={(e) => setPw({ ...pw, old_password: e.target.value })} required />
             <TextField label="New Password" type="password" fullWidth margin="normal" size="small"
@@ -140,7 +139,7 @@ export default function ProfilePage() {
             <TextField label="Confirm New Password" type="password" fullWidth margin="normal" size="small"
               value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required
               error={!!pwError} helperText={pwError} />
-            <Button type="submit" variant="contained" loading={loading} sx={{ mt: 1 }}>Change Password</Button>
+            <Button variant="contained" loading={loading} sx={{ mt: 1 }} onClick={handleChangePassword}>Change Password</Button>
           </Box>
         </CardContent>
       </Card>

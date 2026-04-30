@@ -48,8 +48,7 @@ export default function SettingsPage() {
 
   const set = (k: string, v: string) => setSettings((p) => ({ ...p, [k]: v }));
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSave() {
     setSaving(true);
     try {
       const quotas = {
@@ -82,7 +81,7 @@ export default function SettingsPage() {
   );
 
   return (
-    <Box component="form" onSubmit={handleSave} sx={{ maxWidth: 600 }}>
+    <Box onKeyDown={(e) => e.key === "Enter" && handleSave()} sx={{ maxWidth: 600 }}>
       <Card>
         <CardContent>
           <Typography variant="h6">System Settings</Typography>
@@ -120,7 +119,7 @@ export default function SettingsPage() {
           {field("Google Client ID", "oauth_google_client_id", "Google OAuth Client ID")}
           {field("Google Client Secret", "oauth_google_client_secret", "Google OAuth Client Secret", "password")}
 
-          <Button type="submit" variant="contained" loading={saving} sx={{ mt: 1 }}>Save</Button>
+          <Button variant="contained" loading={saving} sx={{ mt: 1 }} onClick={handleSave}>Save</Button>
         </CardContent>
       </Card>
     </Box>

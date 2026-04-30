@@ -31,8 +31,7 @@ export default function AgentConfigPage() {
 
   const set = (k: string, v: string) => setConfig((p) => ({ ...p, [k]: v }));
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSave() {
     setSaving(true);
     try {
       await api.put("/users/me/agent-config", config);
@@ -74,7 +73,7 @@ export default function AgentConfigPage() {
   );
 
   return (
-    <Box component="form" onSubmit={handleSave}>
+    <Box onKeyDown={(e) => e.key === "Enter" && handleSave()}>
       <Card>
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
@@ -117,7 +116,7 @@ export default function AgentConfigPage() {
           ])}
           {txt(t("compressThreshold"), "compress_threshold", "", "number")}
 
-          <Button type="submit" variant="contained" loading={saving}>{t("save")}</Button>
+          <Button variant="contained" loading={saving} onClick={handleSave}>{t("save")}</Button>
         </CardContent>
       </Card>
     </Box>

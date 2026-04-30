@@ -40,8 +40,7 @@ export default function LoginPage() {
     }
   }, []);
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleLogin() {
     setLoading(true);
     try {
       await login(username, password);
@@ -53,8 +52,7 @@ export default function LoginPage() {
     } finally { setLoading(false); }
   }
 
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleRegister() {
     setLoading(true);
     try {
       await register(regUser, regPw);
@@ -75,7 +73,7 @@ export default function LoginPage() {
             <Tab label={t("register")} />
           </Tabs>
           {tab === 0 ? (
-            <Box component="form" onSubmit={handleLogin}>
+            <Box onKeyDown={(e) => e.key === "Enter" && handleLogin()}>
               <TextField
                 fullWidth margin="normal" size="medium"
                 placeholder={t("username")}
@@ -92,7 +90,7 @@ export default function LoginPage() {
               <FormControlLabel
                 control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
                 label={t("rememberMe")} sx={{ mt: 0.5 }} />
-              <Button type="submit" variant="contained" loading={loading} fullWidth sx={{ mt: 1 }}>{t("logIn")}</Button>
+              <Button variant="contained" loading={loading} fullWidth sx={{ mt: 1 }} onClick={handleLogin}>{t("logIn")}</Button>
               <Typography variant="caption" color="text.disabled" textAlign="center" display="block" sx={{ mt: 1 }}>or login with</Typography>
               <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 0.5, mb: 2 }}>
                 <Button startIcon={<GitHubIcon />} onClick={async () => {
@@ -113,7 +111,7 @@ export default function LoginPage() {
               </Typography>
             </Box>
           ) : (
-            <Box component="form" onSubmit={handleRegister}>
+            <Box onKeyDown={(e) => e.key === "Enter" && handleRegister()}>
               <TextField
                 fullWidth margin="normal" size="medium"
                 placeholder={t("username")}
@@ -127,7 +125,7 @@ export default function LoginPage() {
                 value={regPw} onChange={(e) => setRegPw(e.target.value)}
                 slotProps={{ input: { startAdornment: <InputAdornment position="start"><LockIcon /></InputAdornment> } }}
               />
-              <Button type="submit" variant="contained" loading={loading} fullWidth sx={{ mt: 2 }}>{t("register")}</Button>
+              <Button variant="contained" loading={loading} fullWidth sx={{ mt: 2 }} onClick={handleRegister}>{t("register")}</Button>
             </Box>
           )}
           <Typography variant="caption" color="text.disabled" textAlign="center" sx={{ mt: 2, display: "block" }}>
