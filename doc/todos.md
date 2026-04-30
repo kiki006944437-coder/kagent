@@ -61,8 +61,8 @@ v0.9.2 | 422 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] 用量配额告警 (token超限通知) ✅ v0.9.2
 - [x] Worker 定时调度 (自动启停) ✅ v0.9.2
 - [x] 启动注入错误日志 + 对话重新生成 ✅ v0.9.2
-- [ ] 通知历史页面 — 持久化通知记录
-- [ ] 对话导出 ZIP 批量下载
+- [x] 通知历史页面 ✅ v0.9.2
+- [x] 对话导出 ZIP 批量下载 ✅ v0.9.2
 - [ ] 用户偏好设置 (默认配置)
 - [ ] OAuth/SSO 登录 (GitHub/Google)
 
