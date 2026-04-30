@@ -45,10 +45,10 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] Worker 日志查看器 ✅ v0.9.2
 - [x] 安全加固 — skills权限验证, token刷新竞态, env遮罩, login自动登录 ✅ v0.9.2
 - [x] UX 打磨 — SkillsPage加载状态+Modal, Profile错误处理, ExtPage竞态修复 ✅ v0.9.2
-- [ ] 对话批量删除/导出
+- [x] 对话批量删除 ✅ v0.9.2
+- [x] 管理面板 CSV 用量导出 ✅ v0.9.2
 - [ ] Worker 资源监控历史图表
 - [ ] 对话标签/分类管理
-- [ ] 管理面板 CSV 用量导出
 
 ### 优化
 
