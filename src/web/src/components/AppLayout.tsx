@@ -269,6 +269,15 @@ export default function AppLayout() {
                   </MenuItem>
                 ))}
               </Menu>
+              {"Notification" in window && Notification.permission !== "granted" && (
+                <IconButton size="small" title="Enable desktop notifications" onClick={() => {
+                  Notification.requestPermission().then((p) => {
+                    if (p === "granted") new Notification("K-Agent", { body: "Desktop notifications enabled!", icon: "/favicon.svg" });
+                  });
+                }} sx={{ opacity: 0.5 }}>
+                  <NotificationsIcon fontSize="small" />
+                </IconButton>
+              )}
               <IconButton onClick={(e) => { setNotifAnchor(e.currentTarget); markAllRead(); }}>
                 <Badge badgeContent={unread} color="error">
                   <NotificationsIcon />

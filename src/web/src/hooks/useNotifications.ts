@@ -49,6 +49,16 @@ export function useNotifications() {
           const notif: Notification = { ...msg, timestamp: Date.now() };
           setNotifications((prev) => [notif, ...prev].slice(0, 50));
           setUnread((n) => n + 1);
+          // Desktop notification for supported browsers
+          if (Notification.permission === "granted" && document.hidden) {
+            try {
+              new Notification("K-Agent — " + (msg.type || "Notification"), {
+                body: msg.detail?.slice(0, 120) || "",
+                icon: "/favicon.svg",
+                tag: "k-agent-notif",
+              });
+            } catch { /* ignore */ }
+          }
         } catch { /* ignore malformed messages */ }
       };
 
