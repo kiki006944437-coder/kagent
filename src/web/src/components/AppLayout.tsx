@@ -164,6 +164,12 @@ export default function AppLayout() {
         </Stack>
       </Tooltip>
     )},
+    // Running worker quick-links below Workers
+    ...workerList.filter(w => w.status === "running").map(w => ({
+      key: `/workers/${w.id}/workspace/qa`,
+      icon: <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#52c41a", ml: 0.5 }} />,
+      label: <Typography noWrap sx={{ fontSize: 12, color: "text.secondary" }}>{w.name}</Typography>,
+    })),
     { key: "/workspace", icon: <ApiIcon />, label: t("workspace") },
     { key: "/agent-config", icon: <SettingsIcon />, label: t("agentConfig") },
     { key: "/env", icon: <BuildIcon />, label: "Env" },
