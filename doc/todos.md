@@ -97,10 +97,13 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] 命令面板 (Ctrl+K) — 全局搜索+导航+快捷操作 ✅ v0.9.4
 - [x] 对话自动命名 — 首条消息自动设为标题 (backend: req.prompt[:80]) ✅
 - [x] Token 计数器 — 输入框实时显示估算 token 数 ✅ v0.9.4
-- [ ] Worker 列表增强 — 侧边栏显示 worker 状态，单击快速跳转 workspace
+- [x] Worker 列表增强 — 侧边栏显示 worker 状态，单击快速跳转 workspace ✅ v0.9.4
 - [x] 代码块行号 + 语言标签 — Markdown 代码块显示行号和语言标签 ✅ v0.9.4
-- [ ] 对话消息时间戳悬停详情 — 显示完整日期时间
+- [x] 对话消息时间戳悬停详情 — 显示完整日期时间 ✅ v0.9.4
 - [ ] 文件树拖拽上传目录 — 支持拖拽整个文件夹上传
+- [ ] Worker 列表内联终端 — 从 WorkerList 直接打开某个 worker 的终端
+- [ ] 通知音效 — 新消息到达时播放提示音
+- [ ] i18n 翻译补全 — 所有硬编码英文文本支持中英切换
 
 ---
 
