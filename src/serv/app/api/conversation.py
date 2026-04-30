@@ -168,6 +168,20 @@ async def send(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/sessions")
+async def create_session(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    title: str = "New Chat",
+):
+    """Create a new empty conversation session."""
+    conv = Conversation(user_id=user.id, title=title[:200])
+    db.add(conv)
+    await db.commit()
+    await db.refresh(conv)
+    return {"code": 0, "data": {"id": conv.id, "title": conv.title}}
+
+
 @router.get("/sessions")
 async def list_sessions(
     user: User = Depends(get_current_user),
