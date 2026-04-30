@@ -234,9 +234,9 @@ export default function DashboardPage() {
                 title: "Status", dataIndex: "status", key: "status",
                 render: (s: string) => <Tag color={statusColor[s] || "default"}>{s}</Tag>,
               },
-              { title: "Port", dataIndex: "port", key: "port", render: (p: number | null) => p || "-" },
+              { title: "Port", dataIndex: "port", key: "port", render: (p: number | null) => p || "-", responsive: ["md" as const] },
               {
-                title: "Resources", key: "resources",
+                title: "Resources", key: "resources", responsive: ["lg" as const],
                 render: (_: unknown, r: Worker) => {
                   const s = workerStats[r.id];
                   if (!s || r.status !== "running") return <span style={{ color: "#bbb" }}>-</span>;

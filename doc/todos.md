@@ -36,7 +36,7 @@
 ## 平台状态
 
 ```
-v0.8.9 | 381 commits | 73 releases | 28 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
+v0.9.1 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
 ```
 
 ## 已实现功能 (归档至 v0.8.x)
@@ -45,6 +45,6 @@ v0.8.9 | 381 commits | 73 releases | 28 tests | TSC clean | Ruff clean | Build �
 
 ## 待办 (v0.6.0+)
 
-- [ ] 移动端响应式优化
+- [x] 移动端响应式优化 (侧边栏自适应 ✅ v0.9.1, 表格滚动已有)
 - [ ] Activity Feed
 - [ ] WebSocket 通知推送
