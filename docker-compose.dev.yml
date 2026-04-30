@@ -8,8 +8,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ~/.store:/host-store:ro
       - ./data/${DEV_NAME:-dev1}:/data
-      - pdm_cache_${DEV_NAME:-dev1}:/app/.venv
-      - node_modules_${DEV_NAME:-dev1}:/app/src/web/node_modules
+      - pdm_cache:/app/.venv
+      - node_modules:/app/src/web/node_modules
     ports:
       - "${DEV_BACKEND_PORT:-8011}:8000"
       - "${DEV_FRONTEND_PORT:-5181}:5173"
@@ -33,5 +33,7 @@ services:
       - e2e
 
 volumes:
-  pdm_cache_${DEV_NAME:-dev1}:
-  node_modules_${DEV_NAME:-dev1}:
+  pdm_cache:
+    name: pdm_cache_${DEV_NAME:-dev1}
+  node_modules:
+    name: node_modules_${DEV_NAME:-dev1}
