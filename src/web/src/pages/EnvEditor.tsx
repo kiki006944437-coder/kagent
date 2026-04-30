@@ -85,12 +85,12 @@ export default function EnvEditorPage() {
 
   async function handlePublish(group: EnvGroup) {
     try {
-      await api.post("/ext/publish", {
+      const { data } = await api.post("/ext/publish", {
         item_type: "env", name: group.name,
         title: prompt("Publication title:", group.name) || group.name,
         description: group.description,
       });
-      message.success("Published to Extensions");
+      message.success(data.data?.message || "Published to Extensions");
     } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
   }
 
