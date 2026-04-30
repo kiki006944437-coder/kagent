@@ -13,10 +13,13 @@ import ControlCameraIcon from "@mui/icons-material/ControlCamera";
 import { getToken } from "../api/auth";
 
 function getFontSize(): number {
-  return parseInt(localStorage.getItem("termFontSize") || "14", 10);
+  const saved = localStorage.getItem("termFontSize");
+  if (saved) return parseInt(saved, 10);
+  return window.innerWidth < 768 ? 15 : 14;
 }
 
 const TOOLBAR_H = 26;
+const TOOLBAR_H_MOBILE = 36;
 const RESIZE_DEBOUNCE_MS = 150;
 
 export default function ShellTerminal({ sessionId, workerId, active }: {
@@ -252,7 +255,8 @@ export default function ShellTerminal({ sessionId, workerId, active }: {
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: "#1e1e1e" }}>
       <Box sx={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        bgcolor: "#252526", borderBottom: "1px solid #333", height: TOOLBAR_H, px: 0.5,
+        bgcolor: "#252526", borderBottom: "1px solid #333",
+        height: { xs: TOOLBAR_H_MOBILE, md: TOOLBAR_H }, px: { xs: 1, md: 0.5 },
         flexShrink: 0, userSelect: "none",
       }}>
         <Stack direction="row" spacing={0.5} alignItems="center">
@@ -268,43 +272,43 @@ export default function ShellTerminal({ sessionId, workerId, active }: {
           </Box>
           {status === "disconnected" && (
             <Tooltip title="Reconnect">
-              <IconButton size="small" onClick={doReconnect} sx={{ p: 0.25 }}><RefreshIcon sx={{ fontSize: 14 }} /></IconButton>
+              <IconButton onClick={doReconnect} sx={{ p: { xs: 0.5, md: 0.25 } }}><RefreshIcon sx={{ fontSize: { xs: 16, md: 14 } }} /></IconButton>
             </Tooltip>
           )}
         </Stack>
-        <Stack direction="row" spacing={0.25} alignItems="center">
+        <Stack direction="row" spacing={{ xs: 0.5, md: 0.25 }} alignItems="center">
           <Tooltip title={ctrlActive ? "Ctrl ON" : "Ctrl OFF"}>
-            <IconButton size="small" color={ctrlActive ? "primary" : "default"}
-              onClick={toggleCtrl} sx={{ p: 0.25 }}>
-              <ControlCameraIcon sx={{ fontSize: 14 }} />
+            <IconButton color={ctrlActive ? "primary" : "default"}
+              onClick={toggleCtrl} sx={{ p: { xs: 0.5, md: 0.25 } }}>
+              <ControlCameraIcon sx={{ fontSize: { xs: 16, md: 14 } }} />
             </IconButton>
           </Tooltip>
           <Tooltip title="Font -">
-            <IconButton size="small" onClick={() => updateFontSize(Math.max(10, fontSize - 1))} sx={{ p: 0.25 }}>
-              <RemoveIcon sx={{ fontSize: 14 }} />
+            <IconButton onClick={() => updateFontSize(Math.max(10, fontSize - 1))} sx={{ p: { xs: 0.5, md: 0.25 } }}>
+              <RemoveIcon sx={{ fontSize: { xs: 16, md: 14 } }} />
             </IconButton>
           </Tooltip>
           <Box component="span" sx={{ fontSize: 10, color: "#ccc", minWidth: 24, textAlign: "center" }}>{fontSize}</Box>
           <Tooltip title="Font +">
-            <IconButton size="small" onClick={() => updateFontSize(Math.min(24, fontSize + 1))} sx={{ p: 0.25 }}>
-              <AddIcon sx={{ fontSize: 14 }} />
+            <IconButton onClick={() => updateFontSize(Math.min(24, fontSize + 1))} sx={{ p: { xs: 0.5, md: 0.25 } }}>
+              <AddIcon sx={{ fontSize: { xs: 16, md: 14 } }} />
             </IconButton>
           </Tooltip>
           <Tooltip title="Clear (Ctrl+L)">
             <IconButton size="small" onClick={() => {
               term.current?.clear();
               if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x0c");
-            }} sx={{ p: 0.25 }}><ClearAllIcon sx={{ fontSize: 14 }} /></IconButton>
+            }} sx={{ p: { xs: 0.5, md: 0.25 } }}><ClearAllIcon sx={{ fontSize: { xs: 16, md: 14 } }} /></IconButton>
           </Tooltip>
           <Tooltip title="Interrupt (Ctrl+C)">
-            <IconButton size="small" onClick={() => {
+            <IconButton onClick={() => {
               if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
-            }} sx={{ p: 0.25 }}><PauseCircleIcon sx={{ fontSize: 14 }} /></IconButton>
+            }} sx={{ p: { xs: 0.5, md: 0.25 } }}><PauseCircleIcon sx={{ fontSize: { xs: 16, md: 14 } }} /></IconButton>
           </Tooltip>
         </Stack>
       </Box>
       <Box ref={termRef} sx={{
-        flex: 1, overflow: "hidden",
+        flex: 1, overflow: "hidden", touchAction: "manipulation",
         "& .xterm": { height: "100%", padding: "0 4px" },
       }} />
     </Box>
