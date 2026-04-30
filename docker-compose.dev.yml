@@ -1,5 +1,8 @@
 services:
   dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     image: kagent_${DEV_NAME:-dev1}:latest
     volumes:
       - .:/app
