@@ -49,6 +49,11 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] 管理面板 CSV 用量导出 ✅ v0.9.2
 - [x] Worker 资源监控历史图表 ✅ v0.9.2
 - [x] 对话标签/分类管理 ✅ v0.9.2
+- [x] 密码强度验证 + 注册限流 ✅ v0.9.2
+- [ ] 对话固定 (Pin) — 重要对话置顶
+- [ ] Ctrl+Enter 快捷发送消息
+- [ ] Worker 启动失败时显示 Docker 日志
+- [ ] 应用代码到工作区文件 (apply diff)
 
 ### 优化
 

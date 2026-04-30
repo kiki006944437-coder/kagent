@@ -20,7 +20,7 @@ function relativeTime(d: string | null): string {
   return `${Math.floor(hrs / 24)}d`;
 }
 
-interface Session { id: string; title: string; tags?: string; created_at: string | null; message_count?: number }
+interface Session { id: string; title: string; tags?: string; pinned?: boolean; created_at: string | null; message_count?: number }
 
 export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -275,6 +275,11 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
                   {selectedSessions.has(s.id) ? "☑" : "☐"}
                 </span>
               )}
+              <span
+                onClick={(e) => { e.stopPropagation(); api.post(`/conversation/sessions/${s.id}/pin`).then(() => loadSessions()).catch(() => {}); }}
+                style={{ cursor: "pointer", marginRight: 6, fontSize: 11, color: s.pinned ? "#1677ff" : "#ccc" }}
+                title={s.pinned ? "Unpin" : "Pin to top"}
+              >{s.pinned ? "📌" : "📍"}</span>
               <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
               <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                 {s.title || "Chat"}
@@ -352,8 +357,8 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress} loading={compressing}>Compress</Button>
           <Input.TextArea autoFocus value={input} onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Type a message... (Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />
+            onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); handleSend(); } }}
+            placeholder="Type a message... (Ctrl+Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />
           <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={handleSend}>Send</Button>
         </div>
       </Content>

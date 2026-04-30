@@ -133,7 +133,7 @@ async def list_sessions(
         stmt = stmt.where(Conversation.title.ilike(f"%{q}%"))
     if tag:
         stmt = stmt.where(Conversation.tags.like(f"%{tag}%"))
-    result = await db.execute(stmt.order_by(Conversation.created_at.desc()))
+    result = await db.execute(stmt.order_by(Conversation.pinned.desc(), Conversation.created_at.desc()))
     conversations = result.scalars().all()
     # Batch-fetch message counts in one query to avoid N+1
     conv_ids = [c.id for c in conversations]
@@ -152,6 +152,7 @@ async def list_sessions(
                 "id": c.id,
                 "title": c.title,
                 "tags": c.tags or "",
+                "pinned": bool(c.pinned),
                 "created_at": c.created_at.isoformat() if c.created_at else None,
                 "message_count": count_map.get(c.id, 0),
             }
@@ -193,6 +194,23 @@ async def update_tags(
     conv.tags = tags.strip() or None
     await db.commit()
     return {"code": 0, "data": {"tags": tags.strip()}}
+
+
+@router.post("/sessions/{session_id}/pin")
+async def toggle_pin(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    conv.pinned = not conv.pinned
+    await db.commit()
+    return {"code": 0, "data": {"pinned": conv.pinned}}
 
 
 @router.post("/sessions/{session_id}/share")
