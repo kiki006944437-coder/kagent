@@ -47,6 +47,9 @@ export default function AppLayout() {
   const [backendOnline, setBackendOnline] = useState(true);
   const [announcement, setAnnouncement] = useState("");
   const [announceDismissed, setAnnounceDismissed] = useState(false);
+  const { notifications, unread, announcement: wsAnnouncement, markAllRead } = useNotifications();
+  const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
+  const [version, setVersion] = useState("");
 
   // Merge WebSocket announcements with polled announcements
   useEffect(() => {
@@ -55,9 +58,6 @@ export default function AppLayout() {
       setAnnounceDismissed(false);
     }
   }, [wsAnnouncement]);
-  const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
-  const [version, setVersion] = useState("");
-  const { notifications, unread, announcement: wsAnnouncement, markAllRead } = useNotifications();
   const [idleWarning, setIdleWarning] = useState("");
   // Auto-collapse sidebar on narrow screens
   useEffect(() => {
