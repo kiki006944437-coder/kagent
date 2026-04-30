@@ -1,7 +1,7 @@
 """Activity feed API — aggregated timeline of user and system events."""
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, union_all, literal, desc, func
+from sqlalchemy import select, union_all, literal_column, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
@@ -28,7 +28,7 @@ async def activity_feed(
             AuditLog.created_at.label("ts"),
             AuditLog.action.label("event_type"),
             AuditLog.detail.label("detail"),
-            literal("audit", type_=str).label("source"),
+            literal_column("'audit'").label("source"),
             AuditLog.user_id.label("user_id"),
         )
         .where(AuditLog.user_id == user.id)
@@ -38,9 +38,9 @@ async def activity_feed(
     worker_q = (
         select(
             Container.created_at.label("ts"),
-            literal("worker_created", type_=str).label("event_type"),
+            literal_column("'worker_created'").label("event_type"),
             func.coalesce(Container.name, "Worker").label("detail"),
-            literal("worker", type_=str).label("source"),
+            literal_column("'worker'").label("source"),
             Container.user_id.label("user_id"),
         )
         .where(Container.user_id == user.id)
@@ -50,9 +50,9 @@ async def activity_feed(
     conv_q = (
         select(
             Conversation.created_at.label("ts"),
-            literal("conversation_started", type_=str).label("event_type"),
+            literal_column("'conversation_started'").label("event_type"),
             Conversation.title.label("detail"),
-            literal("conversation", type_=str).label("source"),
+            literal_column("'conversation'").label("source"),
             Conversation.user_id.label("user_id"),
         )
         .where(Conversation.user_id == user.id)
