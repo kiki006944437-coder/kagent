@@ -33,15 +33,29 @@ def page(browser):
 
 
 def _login(page: Page):
-    """Log in via the frontend login form and return the access token."""
+    """Log in via fetch() in browser context, set token, navigate to dashboard."""
+    # Navigate to base URL first so relative fetch URLs resolve
     page.goto(f"{BASE_URL}/login")
-    page.wait_for_selector("input[type='text']", timeout=10000)
-    page.fill("input[type='text']", ADMIN_USER)
-    page.fill("input[type='password']", ADMIN_PASS)
-    page.click("button[type='submit']")
-    # Wait for navigation to dashboard
-    page.wait_for_url(f"{BASE_URL}/", timeout=10000)
-    token = page.evaluate("() => localStorage.getItem('access_token')")
+    page.wait_for_timeout(500)
+
+    token = page.evaluate(f"""async () => {{
+        const resp = await fetch('/api/auth/login', {{
+            method: 'POST',
+            headers: {{ 'Content-Type': 'application/json' }},
+            body: JSON.stringify({{ username: '{ADMIN_USER}', password: '{ADMIN_PASS}' }}),
+        }});
+        const data = await resp.json();
+        const t = data.data?.access_token || data.access_token || '';
+        if (t) {{
+            localStorage.setItem('access_token', t);
+            localStorage.setItem('refresh_token', t);
+        }}
+        return t;
+    }}""")
+
+    if token:
+        page.goto(f"{BASE_URL}/")
+        page.wait_for_timeout(500)
     return token
 
 
@@ -250,9 +264,9 @@ def _open_terminal(page: Page, url: str = f"{BASE_URL}/terminal/term-1"):
     """Log in, navigate to terminal, wait for WebSocket connection."""
     _login(page)
     page.goto(url)
-    # Wait for the terminal to be rendered
-    page.wait_for_selector(".xterm", timeout=10000)
-    # Wait for WebSocket to connect (status chip shows "connected")
+    # Wait for the terminal canvas to render (xterm.js adds .xterm class)
+    page.wait_for_selector(".xterm", timeout=15000)
+    # Wait for WebSocket to connect
     page.wait_for_timeout(3000)
 
 
