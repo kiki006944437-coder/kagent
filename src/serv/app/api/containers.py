@@ -518,6 +518,51 @@ async def download_file(
     )
 
 
+# ── Idle timeout ──────────────────────────────────────────────────────
+
+
+@router.get("/idle-timeout")
+async def idle_timeout(
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return remaining time before idle auto-stop for the current worker."""
+    c = await _resolve_worker(db, user.id, worker_id)
+    if c is None or c.status != "running":
+        return {"code": 0, "data": {"remaining_minutes": 0, "message": "No running worker"}}
+
+    # Read idle timeout setting (default 60 minutes)
+    from ..models.settings import SystemSetting
+
+    timeout_result = await db.execute(
+        select(SystemSetting).where(SystemSetting.key == "idle_timeout_minutes")
+    )
+    timeout_setting = timeout_result.scalar_one_or_none()
+    idle_minutes = int(timeout_setting.value) if timeout_setting and timeout_setting.value else 60
+
+    # Calculate remaining time based on last_active_at
+    from datetime import datetime, UTC, timedelta
+
+    if c.last_active_at:
+        elapsed = datetime.now(UTC) - c.last_active_at.replace(tzinfo=UTC)
+        elapsed_min = int(elapsed.total_seconds() / 60)
+        remaining = max(0, idle_minutes - elapsed_min)
+    else:
+        remaining = idle_minutes
+
+    return {
+        "code": 0,
+        "data": {
+            "remaining_minutes": remaining,
+            "idle_timeout_minutes": idle_minutes,
+            "warning": remaining <= 5 and remaining > 0,
+            "message": f"Idle timeout in {remaining} min — interact to keep alive"
+            if remaining <= 5 and remaining > 0 else "",
+        },
+    }
+
+
 # ── Settings sync ─────────────────────────────────────────────────────
 
 

@@ -50,6 +50,7 @@ export default function AppLayout() {
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
   const [version, setVersion] = useState("");
   const { notifications, unread, markAllRead } = useNotifications();
+  const [idleWarning, setIdleWarning] = useState("");
   // Auto-collapse sidebar on narrow screens
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
@@ -131,6 +132,12 @@ export default function AppLayout() {
         try {
           const hRes = await api.get("/health");
           if (hRes.data?.version) setVersion(hRes.data.version);
+        } catch { /* ignore */ }
+        // Check idle timeout for first running worker
+        try {
+          const iRes = await api.get("/containers/idle-timeout");
+          const d = iRes.data?.data;
+          setIdleWarning(d?.warning ? d.message : "");
         } catch { /* ignore */ }
       } catch { setBackendOnline(false); }
     };
@@ -266,6 +273,8 @@ export default function AppLayout() {
           <Alert type="info" message={announcement} banner closable
             onClose={() => setAnnounceDismissed(true)} />
         )}
+        {idleWarning && <Alert type="warning" message={idleWarning} banner closable
+          onClose={() => setIdleWarning("")} />}
         {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
         <Content style={{ padding: isNarrow ? "4px 6px" : "8px 16px", overflow: "auto" }}>
           <Outlet />
