@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card, Form, Input, Select, InputNumber, Button, message, Spin, Space, Switch } from "antd";
+import { CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import { useTranslation } from "../i18n";
 
@@ -48,6 +49,17 @@ export default function AgentConfigPage() {
     <Spin spinning={loading}>
       <Card title={t("agentConfig")} extra={
         <Space>
+          <Button size="small" icon={<CloudUploadOutlined />} onClick={async () => {
+            const values = form.getFieldsValue();
+            await api.put("/users/me/agent-config", values);
+            try {
+              const { data } = await api.post("/ext/publish", {
+                item_type: "agent_config", name: "default",
+                title: prompt("Title:", "Claude API Config") || "Claude API Config",
+              });
+              message.success(data.data?.message || "Published");
+            } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+          }}>Publish</Button>
           <span style={{ fontSize: 12, color: "#999" }}>Write to ~/.claude/settings.json</span>
           <Switch checked={writeSettings} onChange={setWriteSettings} size="small" />
         </Space>
