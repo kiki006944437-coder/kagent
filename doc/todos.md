@@ -54,6 +54,12 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] Ctrl+Enter 快捷发送消息 ✅ v0.9.2
 - [x] Worker 启动失败时显示 Docker 日志 ✅ v0.9.2
 - [x] 应用代码到工作区文件 (apply diff) ✅ v0.9.2
+- [x] Prompt 片段库 — 保存复用提示词 ✅ v0.9.2
+- [x] Git clone 命令注入安全修复 + DB索引优化 ✅ v0.9.2
+- [x] LoginPage 懒加载 ✅ v0.9.2
+- [ ] 系统广播/公告 (WebSocket推送)
+- [ ] 用量配额告警 (token超限通知)
+- [ ] Worker 定时调度 (自动启停)
 
 ### 优化
 
