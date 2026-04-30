@@ -104,7 +104,7 @@ export default function WorkspacePage() {
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 110px)" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
         <Breadcrumbs sx={{ fontSize: 12 }}>
           <Link href="/" underline="hover" color="inherit"><HomeIcon fontSize="inherit" sx={{ mr: 0.5 }} />Home</Link>

@@ -1,57 +1,25 @@
-import { useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Box, Tabs, Tab, IconButton, Stack } from "@mui/material";
+import { Box, Tabs, Tab, IconButton, Stack, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import ShellTerminal from "../components/ShellTerminal";
+import { useMultiTerminal } from "../hooks/useMultiTerminal";
 
-interface TermTab { key: string; label: string; uuid: string; }
-
-function newUUID(): string {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
-  return "term-" + Math.random().toString(36).slice(2, 10);
-}
+const MAX_TABS = 5;
 
 export default function TerminalPage() {
   const { sessionId } = useParams<{ sessionId?: string }>();
   const navigate = useNavigate();
-  const initialUUID = sessionId || newUUID();
-
-  const [terms, setTerms] = useState<TermTab[]>([
-    { key: "term-1", label: "Terminal 1", uuid: initialUUID },
-  ]);
-  const [activeKey, setActiveKey] = useState("term-1");
-  const [counter, setCounter] = useState(1);
-
-  const updateURL = useCallback(
-    (uuid: string) => navigate(`/terminal/${uuid}`, { replace: true }),
-    [navigate],
-  );
-
-  function addTerminal() {
-    const next = counter + 1;
-    setCounter(next);
-    const key = `term-${next}`;
-    setTerms((t) => [...t, { key, label: `Terminal ${next}`, uuid: newUUID() }]);
-    setTimeout(() => setActiveKey(key), 50);
-  }
-
-  function removeTerminal(key: string) {
-    if (terms.length <= 1) return;
-    setTerms((t) => t.filter((x) => x.key !== key));
-    if (activeKey === key) {
-      setActiveKey(terms[0].key === key ? terms[1]?.key || "term-1" : terms[0].key);
-    }
-  }
+  const { terms, activeKey, setActiveKey, atLimit, addTerminal, removeTerminal } =
+    useMultiTerminal(sessionId);
 
   function handleTabChange(_: React.SyntheticEvent, key: string) {
     setActiveKey(key);
     const tab = terms.find((t) => t.key === key);
-    if (tab) updateURL(tab.uuid);
+    if (tab) navigate(`/terminal/${tab.uuid}`, { replace: true });
   }
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", bgcolor: "#1e1e1e", overflow: "hidden" }}>
-      {/* Single thin bar: tabs + add button, no extra rows */}
       <Box sx={{ display: "flex", alignItems: "center", bgcolor: "#252526", borderBottom: "1px solid #333", height: 30, flexShrink: 0 }}>
         <Tabs
           value={activeKey}
@@ -80,13 +48,18 @@ export default function TerminalPage() {
             />
           ))}
         </Tabs>
-        <IconButton size="small" onClick={addTerminal} sx={{ color: "#ccc", mx: 0.5, p: 0.25 }}><AddIcon sx={{ fontSize: 16 }} /></IconButton>
+        <Tooltip title={atLimit ? `Max ${MAX_TABS} tabs` : "Add terminal"}>
+          <span>
+            <IconButton size="small" disabled={atLimit} onClick={addTerminal} sx={{ color: "#ccc", mx: 0.5, p: 0.25 }}>
+              <AddIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </span>
+        </Tooltip>
       </Box>
-      {/* Terminal fills remaining space */}
       <Box sx={{ flex: 1, overflow: "hidden" }}>
         {terms.map((t) => (
           <Box key={t.key} sx={{ display: activeKey === t.key ? "flex" : "none", height: "100%", flexDirection: "column" }}>
-            <ShellTerminal key={t.key} fullscreen sessionId={t.uuid} />
+            <ShellTerminal key={t.key} fullscreen sessionId={t.uuid} active={activeKey === t.key} />
           </Box>
         ))}
       </Box>

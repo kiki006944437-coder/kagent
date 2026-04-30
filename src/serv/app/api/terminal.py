@@ -223,25 +223,36 @@ async def terminal_ws(ws: WebSocket):
 
     async def docker_to_ws():
         nonlocal stop
-        while not stop:
-            try:
-                data = await loop.sock_recv(raw_sock, 65536)
-                if data:
-                    clean = demux.feed(data)
-                    if clean:
-                        await ws.send_bytes(clean)
-                else:
-                    logger.info("Docker PTY socket closed (EOF)")
+        try:
+            while not stop:
+                try:
+                    data = await loop.sock_recv(raw_sock, 65536)
+                    if data:
+                        clean = demux.feed(data)
+                        if clean:
+                            await ws.send_bytes(clean)
+                    else:
+                        logger.info("Docker PTY socket closed (EOF)")
+                        stop = True
+                        try:
+                            await ws.close(code=1000, reason="Container session ended")
+                        except Exception:
+                            pass
+                        break
+                except BlockingIOError:
+                    await asyncio.sleep(0.02)
+                except TimeoutError:
+                    continue
+                except Exception as e:
+                    logger.warning(f"docker->ws: {e}")
                     stop = True
                     break
-            except BlockingIOError:
-                await asyncio.sleep(0.02)
-            except TimeoutError:
-                continue
-            except Exception as e:
-                logger.warning(f"docker->ws: {e}")
-                stop = True
-                break
+        finally:
+            stop = True
+            try:
+                await ws.close(code=1000, reason="Session ended")
+            except Exception:
+                pass
 
     async def ws_to_docker():
         nonlocal stop
@@ -277,9 +288,11 @@ async def terminal_ws(ws: WebSocket):
         finally:
             stop = True
 
+    task_d2w = asyncio.create_task(docker_to_ws())
+    task_w2d = asyncio.create_task(ws_to_docker())
     try:
         await asyncio.wait_for(
-            asyncio.gather(docker_to_ws(), ws_to_docker()),
+            asyncio.gather(task_d2w, task_w2d),
             timeout=86400,
         )
     except TimeoutError:
@@ -287,6 +300,9 @@ async def terminal_ws(ws: WebSocket):
     except Exception as e:
         logger.error(f"Terminal bridge error: {e}")
     finally:
+        for t in (task_d2w, task_w2d):
+            if not t.done():
+                t.cancel()
         logger.info(f"Terminal session ended for user={user.id}")
         try:
             sock.close()

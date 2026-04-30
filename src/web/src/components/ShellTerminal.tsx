@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
@@ -17,18 +17,30 @@ function getFontSize(): number {
 }
 
 const TOOLBAR_H = 26;
+const RESIZE_DEBOUNCE_MS = 150;
 
-export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: boolean; sessionId?: string; workerId?: string }) {
+export default function ShellTerminal({ sessionId, workerId, active }: {
+  fullscreen?: boolean;
+  sessionId?: string;
+  workerId?: string;
+  active?: boolean;
+}) {
   const termRef = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fitAddon = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const disposedRef = useRef(false);
   const retriesRef = useRef(0);
+  const pendingBuf = useRef<string[]>([]);
+  const resizeTimer = useRef<ReturnType<typeof setTimeout>>(null);
+  const isActive = active ?? true;
+
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [connKey, setConnKey] = useState(0);
   const [fontSize, setFontSize] = useState(getFontSize);
-  const [ctrlActive, setCtrlActive] = useState(false);
+
+  // useReducer for ctrl toggle — guarantees ref is always in sync without render-phase hack
+  const [ctrlActive, toggleCtrl] = useReducer((s: boolean) => !s, false);
   const ctrlRef = useRef(false);
   ctrlRef.current = ctrlActive;
 
@@ -53,9 +65,17 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     disposedRef.current = false;
 
     const t = new Terminal({
-      cursorBlink: true, cursorStyle: "bar", fontSize,
+      cursorBlink: true,
+      cursorStyle: "bar",
+      fontSize,
       fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace",
-      lineHeight: 1.2, letterSpacing: 0, allowTransparency: false,
+      fontWeight: "normal",
+      fontWeightBold: "bold",
+      lineHeight: 1.2,
+      letterSpacing: 0,
+      smoothScrollDuration: 0,
+      allowTransparency: false,
+      scrollOnUserInput: true,
       theme: {
         background: "#1e1e1e", foreground: "#d4d4d4", cursor: "#d4d4d4",
         selectionBackground: "#264f78",
@@ -65,7 +85,8 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
         brightYellow: "#f5f543", brightBlue: "#3b8eea", brightMagenta: "#d670d6",
         brightCyan: "#29b8db", brightWhite: "#ffffff",
       },
-      allowProposedApi: true, scrollback: 5000, tabStopWidth: 4,
+      scrollback: 5000,
+      tabStopWidth: 4,
     });
     term.current = t;
 
@@ -74,9 +95,13 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     t.loadAddon(fit);
     t.loadAddon(new WebLinksAddon());
     t.open(termRef.current);
-    setTimeout(() => fit.fit(), 50);
 
-    // Terminal → WebSocket: use wsRef so it always references the current socket
+    // Wait for custom fonts to load before first fit — avoids wrong char measurement
+    document.fonts.ready.then(() => {
+      if (!disposedRef.current) fit.fit();
+    });
+
+    // Terminal → WebSocket
     t.onData((data: string) => {
       const ws = wsRef.current;
       if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -88,11 +113,16 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
       ws.send(data);
     });
 
+    // Debounced resize to avoid flooding Docker API during window drag
     t.onResize((size: { cols: number; rows: number }) => {
       const ws = wsRef.current;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "resize", cols: size.cols, rows: size.rows }));
-      }
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      if (resizeTimer.current) clearTimeout(resizeTimer.current);
+      resizeTimer.current = setTimeout(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "resize", cols: size.cols, rows: size.rows }));
+        }
+      }, RESIZE_DEBOUNCE_MS);
     });
 
     const handleResize = () => fit.fit();
@@ -100,13 +130,12 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
 
     const observer = new ResizeObserver(() => fit.fit());
     if (termRef.current) observer.observe(termRef.current);
-    // Single deferred fit after DOM layout settles
-    const fitTimeout = setTimeout(() => fit.fit(), 100);
 
+    // Only block shortcuts that actually close/refresh the browser tab
     const preventBrowserShortcuts = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.metaKey) return;
       if (!termRef.current?.contains(e.target as Node)) return;
-      const blocked = ["d", "w", "t", "n", "h", "j", "k", "q", "r", "s", "p"];
+      const blocked = ["d", "w", "t", "n"];
       if (blocked.includes(e.key.toLowerCase())) e.preventDefault();
     };
     window.addEventListener("keydown", preventBrowserShortcuts, true);
@@ -114,7 +143,7 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     return () => {
       window.removeEventListener("keydown", preventBrowserShortcuts, true);
       disposedRef.current = true;
-      clearTimeout(fitTimeout);
+      if (resizeTimer.current) clearTimeout(resizeTimer.current);
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
       t.dispose();
@@ -146,28 +175,46 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     wsRef.current = ws;
     ws.binaryType = "arraybuffer";
     setStatus("connecting");
+    pendingBuf.current = [];
 
     ws.onopen = () => {
       if (disposed || disposedRef.current) { ws.close(1000); return; }
       setStatus("connected");
+      const prevRetries = retriesRef.current;
       retriesRef.current = 0;
       pingInterval = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: "ping" }));
         }
       }, 30000);
-      // Re-fit after connection to ensure proper terminal sizing
+
+      if (prevRetries > 0 && term.current) {
+        term.current.clear();
+        term.current.write(`\x1b[33m● Reconnected (attempt ${prevRetries})\x1b[0m\r\n`);
+      }
+      // Flush any pending output buffered while inactive
+      if (pendingBuf.current.length > 0 && term.current) {
+        for (const d of pendingBuf.current) term.current.write(d);
+        pendingBuf.current = [];
+      }
       setTimeout(() => fitAddon.current?.fit(), 100);
     };
 
     ws.onmessage = (ev) => {
       if (disposed || disposedRef.current) return;
-      const t = term.current;
-      if (!t) return;
       if (ev.data instanceof ArrayBuffer) {
-        t.write(new Uint8Array(ev.data));
+        const data = new Uint8Array(ev.data);
+        if (isActive && term.current) {
+          term.current.write(data);
+        } else {
+          pendingBuf.current.push(new TextDecoder().decode(data));
+        }
       } else if (typeof ev.data === "string") {
-        t.write(ev.data);
+        if (isActive && term.current) {
+          term.current.write(ev.data);
+        } else {
+          pendingBuf.current.push(ev.data);
+        }
       }
     };
 
@@ -175,7 +222,8 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
       if (disposed || disposedRef.current) { wsRef.current = null; return; }
       wsRef.current = null;
       setStatus("disconnected");
-      if (ev.code !== 1000 && retriesRef.current < 3) {
+      // Only retry on abnormal closures (not 1000 caused by us or server-initiated close)
+      if (ev.code !== 1000 && ev.code !== 1001 && retriesRef.current < 3) {
         retriesRef.current++;
         setTimeout(() => { if (!disposed && !disposedRef.current) doReconnect(); }, 1500 * retriesRef.current);
       }
@@ -227,7 +275,7 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
         <Stack direction="row" spacing={0.25} alignItems="center">
           <Tooltip title={ctrlActive ? "Ctrl ON" : "Ctrl OFF"}>
             <IconButton size="small" color={ctrlActive ? "primary" : "default"}
-              onClick={() => setCtrlActive((c) => !c)} sx={{ p: 0.25 }}>
+              onClick={toggleCtrl} sx={{ p: 0.25 }}>
               <ControlCameraIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Tooltip>

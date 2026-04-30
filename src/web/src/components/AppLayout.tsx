@@ -304,7 +304,10 @@ export default function AppLayout() {
           <Alert severity="warning" onClose={() => setIdleWarning("")} sx={{ borderRadius: 0 }}>{idleWarning}</Alert>
         )}
         {offline && <Alert severity="error" sx={{ borderRadius: 0 }}>{t("networkDisconnected")}</Alert>}
-        <Box component="main" sx={{ flexGrow: 1, p: isNarrow ? "4px 6px" : "8px 16px", overflow: "auto" }}>
+        <Box component="main" sx={{
+          flexGrow: 1, p: isNarrow ? "4px 6px" : "8px 16px",
+          overflow: "auto", display: "flex", flexDirection: "column",
+        }}>
           <Outlet />
         </Box>
       </Box>

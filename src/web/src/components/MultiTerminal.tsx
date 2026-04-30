@@ -4,6 +4,8 @@ import AddIcon from "@mui/icons-material/Add";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import ShellTerminal from "./ShellTerminal";
 
+const MAX_TABS = 5;
+
 interface TermTab { key: string; label: string; uuid: string; }
 
 function newUUID(): string {
@@ -17,14 +19,19 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
   ]);
   const [activeKey, setActiveKey] = useState("term-1");
   const [counter, setCounter] = useState(1);
-  const [showHelp, setShowHelp] = useState(!localStorage.getItem("terminalHelpDismissed"));
+  const [showHelp, setShowHelp] = useState(
+    () => !localStorage.getItem("terminalHelpDismissed"),
+  );
+
+  const atLimit = terms.length >= MAX_TABS;
 
   function addTerminal() {
+    if (atLimit) return;
     const next = counter + 1;
     setCounter(next);
     const key = `term-${next}`;
     setTerms((t) => [...t, { key, label: `Terminal ${next}`, uuid: newUUID() }]);
-    setTimeout(() => setActiveKey(key), 50);
+    setActiveKey(key);
   }
 
   function removeTerminal(key: string) {
@@ -43,7 +50,6 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      {/* Help tip — dismissible thin banner */}
       {showHelp && (
         <Box sx={{
           bgcolor: "#1e3a5f", color: "#90caf9", fontSize: 11, px: 1, py: 0.25,
@@ -54,7 +60,6 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
             onClick={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}>✕</Box>
         </Box>
       )}
-      {/* Single bar: tabs + fullscreen + add */}
       <Box sx={{ display: "flex", alignItems: "center", borderBottom: 1, borderColor: "divider", height: 30, flexShrink: 0 }}>
         <Tabs
           value={activeKey}
@@ -88,14 +93,19 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
               window.open(url, "_blank");
             }} sx={{ p: 0.25 }}><OpenInFullIcon sx={{ fontSize: 14 }} /></IconButton>
           </Tooltip>
-          <IconButton size="small" onClick={addTerminal} sx={{ p: 0.25 }}><AddIcon sx={{ fontSize: 14 }} /></IconButton>
+          <Tooltip title={atLimit ? `Max ${MAX_TABS} tabs` : "Add terminal"}>
+            <span>
+              <IconButton size="small" disabled={atLimit} onClick={addTerminal} sx={{ p: 0.25 }}>
+                <AddIcon sx={{ fontSize: 14 }} />
+              </IconButton>
+            </span>
+          </Tooltip>
         </Stack>
       </Box>
-      {/* Terminal fills remaining height */}
       <Box sx={{ flex: 1, overflow: "hidden" }}>
         {terms.map((t) => (
           <Box key={t.key} sx={{ display: activeKey === t.key ? "flex" : "none", height: "100%", flexDirection: "column" }}>
-            <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
+            <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} active={activeKey === t.key} />
           </Box>
         ))}
       </Box>
