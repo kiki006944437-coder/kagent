@@ -4,8 +4,8 @@ import secrets
 import urllib.parse
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,7 +17,7 @@ from ..services.auth_service import create_access_token, create_refresh_token, h
 
 router = APIRouter(prefix="/api/oauth", tags=["oauth"])
 
-OAUTH_STATES: dict[str, dict] = {}  # state_token -> {provider, redirect_uri}
+OAUTH_STATES: dict[str, dict] = {}
 
 GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
@@ -36,7 +36,6 @@ async def _get_oauth_setting(key: str, db: AsyncSession) -> str | None:
 
 @router.get("/providers")
 async def list_providers(db: AsyncSession = Depends(get_db)):
-    """List available OAuth providers with their login URLs."""
     providers = []
     for provider in ("github", "google"):
         client_id = await _get_oauth_setting(f"oauth_{provider}_client_id", db)
@@ -57,7 +56,7 @@ async def github_login(redirect_uri: str = "", db: AsyncSession = Depends(get_db
     OAUTH_STATES[state] = {"provider": "github", "redirect_uri": redirect_uri}
     params = {
         "client_id": client_id,
-        "redirect_uri": redirect_uri or str(settings.base_url) + "/api/oauth/github/callback",
+        "redirect_uri": (redirect_uri or str(settings.base_url)) + "/api/oauth/github/callback",
         "scope": "read:user user:email",
         "state": state,
     }
@@ -75,7 +74,6 @@ async def github_callback(code: str, state: str, db: AsyncSession = Depends(get_
     if not client_id or not client_secret:
         raise HTTPException(status_code=400, detail="GitHub OAuth not configured")
 
-    # Exchange code for access token
     async with httpx.AsyncClient() as client:
         resp = await client.post(
             GITHUB_TOKEN_URL,
@@ -87,17 +85,15 @@ async def github_callback(code: str, state: str, db: AsyncSession = Depends(get_
         if not access_token:
             raise HTTPException(status_code=400, detail=f"GitHub auth failed: {token_data}")
 
-        # Get user info
-        resp = await client.get(
-            GITHUB_USER_URL,
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
+        resp = await client.get(GITHUB_USER_URL, headers={"Authorization": f"Bearer {access_token}"})
         user_info = resp.json()
         github_id = str(user_info.get("id"))
         username = user_info.get("login") or f"github_{github_id[:8]}"
         email = user_info.get("email") or ""
 
-    return await _oauth_login(db, username, email, "github", github_id)
+    return await _oauth_login(
+        db, username, email, "github", github_id, state_data.get("redirect_uri", "/login"),
+    )
 
 
 @router.get("/google/login")
@@ -109,7 +105,7 @@ async def google_login(redirect_uri: str = "", db: AsyncSession = Depends(get_db
     OAUTH_STATES[state] = {"provider": "google", "redirect_uri": redirect_uri}
     params = {
         "client_id": client_id,
-        "redirect_uri": redirect_uri or str(settings.base_url) + "/api/oauth/google/callback",
+        "redirect_uri": (redirect_uri or str(settings.base_url)) + "/api/oauth/google/callback",
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
@@ -129,13 +125,13 @@ async def google_callback(code: str, state: str, db: AsyncSession = Depends(get_
         raise HTTPException(status_code=400, detail="Google OAuth not configured")
 
     async with httpx.AsyncClient() as client:
+        callback_url = (state_data["redirect_uri"] or str(settings.base_url)) + "/api/oauth/google/callback"
         resp = await client.post(
             GOOGLE_TOKEN_URL,
             data={
                 "client_id": client_id, "client_secret": client_secret,
-                "code": code,
-                "grant_type": "authorization_code",
-                "redirect_uri": state_data["redirect_uri"] or str(settings.base_url) + "/api/oauth/google/callback",
+                "code": code, "grant_type": "authorization_code",
+                "redirect_uri": callback_url,
             },
         )
         token_data = resp.json()
@@ -143,28 +139,28 @@ async def google_callback(code: str, state: str, db: AsyncSession = Depends(get_
         if not access_token:
             raise HTTPException(status_code=400, detail=f"Google auth failed: {token_data}")
 
-        resp = await client.get(
-            GOOGLE_USER_URL,
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
+        resp = await client.get(GOOGLE_USER_URL, headers={"Authorization": f"Bearer {access_token}"})
         user_info = resp.json()
         google_id = str(user_info.get("id"))
         username = user_info.get("email", "").split("@")[0] or f"google_{google_id[:8]}"
         email = user_info.get("email") or ""
 
-    return await _oauth_login(db, username, email, "google", google_id)
+    return await _oauth_login(
+        db, username, email, "google", google_id, state_data.get("redirect_uri", "/login"),
+    )
 
 
-async def _oauth_login(db: AsyncSession, username: str, email: str, provider: str, provider_id: str):
-    """Find or create user, return JWT tokens."""
-    # Try to find existing user with this OAuth binding
+async def _oauth_login(
+    db: AsyncSession, username: str, email: str,
+    provider: str, provider_id: str, redirect_uri: str,
+):
+    """Find or create user, return redirect with JWT tokens."""
     result = await db.execute(
         select(User).where(User.wechat_openid == f"{provider}:{provider_id}")
     )
     user = result.scalar_one_or_none()
 
     if user is None:
-        # Try by username
         result = await db.execute(select(User).where(User.username == username))
         user = result.scalar_one_or_none()
         if user:
@@ -179,10 +175,6 @@ async def _oauth_login(db: AsyncSession, username: str, email: str, provider: st
         await db.commit()
         await db.refresh(user)
 
-    # Redirect to frontend with tokens in URL hash
-    from fastapi.responses import RedirectResponse
-    import urllib.parse
-
     access_token = create_access_token(user.id)
     refresh_token = create_refresh_token(user.id)
     params = urllib.parse.urlencode({
@@ -190,5 +182,4 @@ async def _oauth_login(db: AsyncSession, username: str, email: str, provider: st
         "refresh_token": refresh_token,
         "username": user.username,
     })
-    redirect_to = state_data.get("redirect_uri", "/login") if state_data else "/login"
-    return RedirectResponse(f"{redirect_to}?oauth=success&{params}")
+    return RedirectResponse(f"{redirect_uri}?oauth=success&{params}")
