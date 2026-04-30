@@ -65,7 +65,7 @@ v0.9.2 | 465 commits | 75 releases | 55 tests | TSC clean | Ruff clean | Build �
 - [x] 对话导出 ZIP 批量下载 ✅ v0.9.2
 - [x] 用户偏好设置 ✅ v0.9.2
 - [x] 安全响应头 (CSP/X-Frame/XSS) ✅ v0.9.2
-- [ ] OAuth/SSO 登录 (需要外部Provider)
+- [x] OAuth/SSO 登录 — GitHub/Google 框架 ✅ v0.9.2
 
 ### 优化
 
