@@ -89,6 +89,17 @@ app.add_middleware(
 # Rate limit
 app.add_middleware(RateLimitMiddleware)
 
+
+# Security headers
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 # Global exception handler — hide internal details in production
 import os as _os_exc
 
