@@ -59,7 +59,7 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] LoginPage 懒加载 ✅ v0.9.2
 - [x] 系统广播/公告 (WebSocket推送) ✅ v0.9.2
 - [x] 用量配额告警 (token超限通知) ✅ v0.9.2
-- [ ] Worker 定时调度 (自动启停)
+- [x] Worker 定时调度 (自动启停) ✅ v0.9.2
 
 ### 优化
 
