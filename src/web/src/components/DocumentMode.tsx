@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined, UpOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined, UpOutlined, ShareAltOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -175,10 +175,19 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
-              {sessionId && (
+              {sessionId && (<>
+                <Button size="small" type="text" icon={<ShareAltOutlined />}
+                  title="Share conversation"
+                  onClick={async () => {
+                    try {
+                      const { data } = await api.post(`/conversation/sessions/${sessionId}/share`);
+                      await navigator.clipboard.writeText(window.location.origin + data.data?.share_url);
+                      message.success("Share link copied!");
+                    } catch { message.error("Failed to share"); }
+                  }} />
                 <Button size="small" type="text" icon={<DownloadOutlined />}
                   href={`/api/conversation/sessions/${sessionId}/export`} target="_blank" />
-              )}
+              </>)}
             </Space>
           </Space>
         </div>

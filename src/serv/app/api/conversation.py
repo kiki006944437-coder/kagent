@@ -130,6 +130,72 @@ async def rename_session(
     return {"code": 0, "message": "Renamed"}
 
 
+@router.post("/sessions/{session_id}/share")
+async def share_session(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    from uuid import uuid4
+
+    conv.share_token = uuid4().hex
+    await db.commit()
+    return {"code": 0, "data": {"share_token": conv.share_token, "share_url": f"/share/{conv.share_token}"}}
+
+
+@router.post("/sessions/{session_id}/unshare")
+async def unshare_session(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    conv.share_token = None
+    await db.commit()
+    return {"code": 0, "message": "Unshared"}
+
+
+@router.get("/shared/{share_token}")
+async def view_shared(
+    share_token: str,
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.share_token == share_token)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404, detail="Shared conversation not found")
+    msg_result = await db.execute(
+        select(Message)
+        .where(Message.conversation_id == conv.id)
+        .order_by(Message.created_at.asc())
+    )
+    messages = [
+        {"role": m.role, "content": m.content, "created_at": m.created_at.isoformat() if m.created_at else None}
+        for m in msg_result.scalars().all()
+    ]
+    return {
+        "code": 0,
+        "data": {
+            "title": conv.title,
+            "created_at": conv.created_at.isoformat() if conv.created_at else None,
+            "messages": messages,
+        },
+    }
+
+
 @router.get("/sessions/{session_id}/messages")
 async def get_messages(
     session_id: str,

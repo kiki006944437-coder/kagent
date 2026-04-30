@@ -27,6 +27,7 @@ const ContainerList = lazy(() => import("./pages/admin/ContainerList"));
 const TerminalPage = lazy(() => import("./pages/TerminalPage"));
 const FileViewPage = lazy(() => import("./pages/FileView"));
 const ActivityFeedPage = lazy(() => import("./pages/ActivityFeed"));
+const SharedConversationPage = lazy(() => import("./pages/SharedConversation"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -50,6 +51,7 @@ export default function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/share/:token" element={<Lazy><SharedConversationPage /></Lazy>} />
         <Route path="/terminal" element={
           <ProtectedRoute>
             <Lazy><TerminalPage /></Lazy>
