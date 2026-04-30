@@ -249,11 +249,16 @@ export default function QAMode({ workerId }: { workerId?: string }) {
               <div ref={chatEnd} />
             </Box>
             <Box sx={{ display: "flex", gap: 1, py: 1 }}>
-              <TextField multiline minRows={1} maxRows={4} fullWidth autoFocus size="small"
-                value={input} onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-                placeholder={`e.g. "${placeholder}"`}
-                slotProps={{ htmlInput: { maxLength: 4000 } }} />
+              <Box sx={{ flex: 1 }}>
+                <TextField multiline minRows={1} maxRows={4} fullWidth autoFocus size="small"
+                  value={input} onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+                  placeholder={`e.g. "${placeholder}"`}
+                  slotProps={{ htmlInput: { maxLength: 4000 } }} />
+                <Typography variant="caption" color="text.disabled" sx={{ textAlign: "right", mt: 0.25, display: "block" }}>
+                  ~{Math.round(input.length / 4)} tokens{input.length > 500 ? " · " + input.length + " chars" : ""}
+                </Typography>
+              </Box>
               {sending ? (
                 <Button color="error" onClick={handleStop}>Stop</Button>
               ) : (

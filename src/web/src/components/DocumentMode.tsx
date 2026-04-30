@@ -328,11 +328,16 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
                 if (lastUserMsg) { setMessages((m) => m.filter((x) => x.role !== "assistant" || x.timestamp < lastUserMsg.timestamp)); setInput(lastUserMsg.content); }
               } catch { error("Regenerate failed"); }
             }}>Regenerate</Button>
-          <TextField size="small" fullWidth multiline minRows={1} maxRows={6} autoFocus
-            value={input} onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); handleSend(); } }}
-            placeholder="Type a message... (Ctrl+Enter to send)"
-            slotProps={{ htmlInput: { maxLength: 4000 } }} />
+          <Box sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
+            <TextField size="small" fullWidth multiline minRows={1} maxRows={6} autoFocus
+              value={input} onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); handleSend(); } }}
+              placeholder="Type a message... (Ctrl+Enter to send)"
+              slotProps={{ htmlInput: { maxLength: 4000 } }} />
+            <Typography variant="caption" color="text.disabled" sx={{ textAlign: "right", mt: 0.25 }}>
+              ~{Math.round(input.length / 4)} tokens{input.length > 500 ? " · " + input.length + " chars" : ""}
+            </Typography>
+          </Box>
           <Button variant="contained" endIcon={<SendIcon />} loading={sending} onClick={handleSend}>Send</Button>
         </Box>
       </Box>

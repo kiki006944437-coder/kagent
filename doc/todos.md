@@ -92,6 +92,13 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] 会话搜索增强 — 支持正则 + 时间范围过滤 ✅ v0.9.4
 - [x] 通知桌面推送 (Notification API) — tab 隐藏时自动弹出，支持权限请求 ✅ v0.9.4
 
+### v0.9.5 规划
+
+- [ ] 命令面板 (Ctrl+K) — 全局搜索+导航+快捷操作
+- [ ] 对话自动命名 — 基于首条消息自动生成会话标题
+- [ ] Token 计数器 — 输入框实时显示估算 token 数
+- [ ] Worker 列表增强 — 侧边栏显示 worker 状态，单击快速跳转 workspace
+
 ---
 
 ## 需学习
