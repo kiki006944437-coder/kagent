@@ -817,6 +817,36 @@ async def write_settings_json(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/git-status")
+async def git_status(
+    path: str = ".",
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get git status from the worker container workspace."""
+    c = await get_container_status(db, worker_id)
+    if c is None or c.user_id != user.id or c.status != "running" or not c.container_id:
+        raise HTTPException(status_code=400, detail="Worker container not running")
+    try:
+        output = await exec_run(
+            ["/bin/sh", "-c", f"cd /work && git status --porcelain 2>/dev/null | head -100"],
+            c.container_id,
+        )
+        files = []
+        for line in output.strip().split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            st = line[:2].strip()
+            fname = line[3:].strip()
+            if fname:
+                files.append({"status": st, "file": fname})
+        return {"code": 0, "data": {"files": files, "branch": ""}}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/grep")
 async def grep_code(
     q: str,
@@ -848,3 +878,5 @@ async def grep_code(
         return {"code": 0, "data": {"results": lines[:50], "query": q}}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+

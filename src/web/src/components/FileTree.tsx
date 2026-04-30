@@ -62,12 +62,22 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [gitFiles, setGitFiles] = useState<Record<string, string>>({});
   const { success, error } = useToast();
 
   useEffect(() => {
     setLoading(true); setNodes([]);
     loadDir("/").then((data) => { setNodes(data); setLoading(false); });
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (!workerId) { setGitFiles({}); return; }
+    api.get("/containers/git-status", { params: { worker_id: workerId } }).then(({ data }) => {
+      const map: Record<string, string> = {};
+      for (const f of data.data?.files || []) map[f.file] = f.status;
+      setGitFiles(map);
+    }).catch(() => setGitFiles({}));
+  }, [refreshKey, workerId]);
 
   async function loadDir(path: string): Promise<TreeNode[]> {
     try {
@@ -163,7 +173,17 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
             {isDir ? (node.expanded ? <FolderOpenIcon fontSize="small" color="primary" /> : <FolderIcon fontSize="small" />) : fileIcon(node.name)}
           </ListItemIcon>
           <ListItemText
-            primary={isDir ? node.name : `${node.name} (${fmtSize(node.size)})`}
+            primary={
+              <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                {isDir ? node.name : `${node.name} (${fmtSize(node.size)})`}
+                {gitFiles[node.path] && (
+                  <Box component="span" sx={{
+                    width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+                    bgcolor: gitFiles[node.path] === "M" ? "#faad14" : gitFiles[node.path] === "??" ? "#ff4d4f" : "#52c41a",
+                  }} title={`Git: ${gitFiles[node.path]}`} />
+                )}
+              </Box>
+            }
             primaryTypographyProps={{ fontSize: 13, noWrap: true }}
           />
         </ListItemButton>
