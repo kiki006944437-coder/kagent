@@ -76,6 +76,38 @@ v0.9.2 | 486 commits | 75 releases | 55 unit tests | 29 e2e tests | TSC clean | 
 
 ---
 
+## 需学习
+
+- [x] 前端 Terminal 组件深度调研 — xterm.js 架构、FitAddon、字符测量、React 集成最佳实践 ✅ → `doc/terminal/design.md`
+
+### Terminal 组件关键收获
+
+| 主题 | 要点 |
+|------|------|
+| xterm.js 架构 | CoreTerminal (平台无关) + Browser Terminal (DOM) 双层设计 |
+| FitAddon 原理 | 读取父容器尺寸，减去 .xterm padding/scrollbar，除以 cell 尺寸得出 cols/rows |
+| 字符测量 | CharSizeService 用 TextMetrics API 或 DOM 测量 32 个 'W' 的平均宽度 |
+| React 集成 | Terminal 实例在 useEffect([]) 创建一次；WebSocket 在独立 useEffect 中管理，断开时 Terminal 保留 |
+| 容器布局 | 父容器必须 overflow: hidden；xterm.js 自行管理滚动；禁止 overflow: auto（双滚动条） |
+| 字体栈 | 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace |
+| 清理 | dispose() + ResizeObserver.disconnect() + removeEventListener + clearTimeout/Interval |
+| 对标项目 | VS Code、Hyper、Theia 均使用 xterm.js；hterm/ttyd/WebGL 不适用 |
+
+---
+
+## Issues
+
+### Terminal 相关
+
+- [x] **Terminal 定时刷新销毁** — Workspace.tsx 每 15s 调用 setLoading(true) 导致 `if (loading) return null` 卸载整个 Terminal，WebSocket 断开，输入丢失 → 已修复：仅首次加载设置 loading
+- [x] **Terminal 宽度仅 ~1/3 浏览器** — 容器 `overflow: auto` 导致 xterm 无法正确填充 → 已修复：改为 overflow: hidden + minHeight: 0
+- [x] **Terminal 长行换行堆叠** — 2 秒定时 fit() 导致尺寸抖动 + CSS padding 干扰 → 已修复：移除定时器，改用 ResizeObserver
+- [x] **Terminal 未置顶** — Tabs `flex: 1` 抢占空间 + 容器布局异常 → 已修复：Tabs 改为 flexShrink: 0
+- [ ] **Terminal 全屏模式 bug** — 待全面验证修复效果
+- [ ] **Terminal 移动端适配** — xterm 在触屏设备上的输入体验需优化
+
+---
+
 ## 已归档
 
 | 内容 | 版本 |
