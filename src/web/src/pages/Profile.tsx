@@ -7,12 +7,14 @@ import { useTranslation } from "../i18n";
 
 export default function ProfilePage() {
   const [loading, setLoading] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [stats, setStats] = useState({ tokens_today: 0, tokens_total: 0, worker_count: 0 });
   const { user } = useAuthStore();
   const { lang, setLang } = useTranslation();
 
   useEffect(() => {
     (async () => {
+      setStatsLoading(true);
       try {
         const [tRes, wRes] = await Promise.all([
           api.get("/stats/tokens/summary"),
@@ -23,7 +25,8 @@ export default function ProfilePage() {
           tokens_total: tRes.data.data?.all_time?.total || 0,
           worker_count: wRes.data.data?.workers?.length || 0,
         });
-      } catch { /* ignore */ }
+      } catch { setStats({ tokens_today: -1, tokens_total: -1, worker_count: -1 }); }
+      finally { setStatsLoading(false); }
     })();
   }, []);
 
@@ -46,18 +49,18 @@ export default function ProfilePage() {
             <p><Tag color={user?.is_admin ? "blue" : "default"}>{user?.is_admin ? "Admin" : "User"}</Tag></p>
           </Col>
           <Col span={12}>
-            <p><CalendarOutlined /> Joined: {(user as any)?.created_at ? new Date((user as any).created_at).toLocaleDateString() : "N/A"}</p>
+            <p><CalendarOutlined /> Joined: {user?.created_at ? new Date(user.created_at).toLocaleDateString() : "N/A"}</p>
           </Col>
         </Row>
         <Row gutter={16}>
           <Col span={8}>
-            <Statistic title="Workers" value={stats.worker_count} prefix={<CloudServerOutlined />} />
+            <Statistic title="Workers" value={stats.worker_count >= 0 ? stats.worker_count : "-"} loading={statsLoading} prefix={<CloudServerOutlined />} />
           </Col>
           <Col span={8}>
-            <Statistic title="Tokens Today" value={stats.tokens_today} prefix={<ThunderboltOutlined />} />
+            <Statistic title="Tokens Today" value={stats.tokens_today >= 0 ? stats.tokens_today : "-"} loading={statsLoading} prefix={<ThunderboltOutlined />} />
           </Col>
           <Col span={8}>
-            <Statistic title="Tokens Total" value={stats.tokens_total} prefix={<ThunderboltOutlined />} />
+            <Statistic title="Tokens Total" value={stats.tokens_total >= 0 ? stats.tokens_total : "-"} loading={statsLoading} prefix={<ThunderboltOutlined />} />
           </Col>
         </Row>
       </Card>
