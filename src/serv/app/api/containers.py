@@ -29,21 +29,19 @@ from ..services.container_service import (
     touch_container,
 )
 from ..services.docker_async import (
-    get_client,
+    exec_create,
+    exec_start,
     get_container,
     get_container_logs,
     get_container_stats,
-    exec_create,
-    exec_start,
-    reload_container,
 )
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
 # ── In-memory resource history cache ──────────────────────────────────
 
-from collections import defaultdict
 import time as _time_mod
+from collections import defaultdict
 
 _stats_history: dict[str, list[dict]] = defaultdict(list)
 _MAX_HISTORY = 30  # keep last 30 data points per worker
@@ -136,7 +134,7 @@ async def list_workers(
                 dk = await get_container(c.container_id)
                 started = dk.attrs.get("State", {}).get("StartedAt", "")
                 if started:
-                    from datetime import datetime, UTC, timedelta
+                    from datetime import UTC, datetime, timedelta
                     st = datetime.fromisoformat(started.replace("Z", "+00:00"))
                     delta = datetime.now(UTC) - st
                     if delta > timedelta(0):
@@ -673,7 +671,7 @@ async def idle_timeout(
     idle_minutes = int(timeout_setting.value) if timeout_setting and timeout_setting.value else 60
 
     # Calculate remaining time based on last_active_at
-    from datetime import datetime, UTC, timedelta
+    from datetime import UTC, datetime
 
     if c.last_active_at:
         elapsed = datetime.now(UTC) - c.last_active_at.replace(tzinfo=UTC)

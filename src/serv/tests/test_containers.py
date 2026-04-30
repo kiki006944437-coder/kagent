@@ -25,7 +25,6 @@ def mock_docker():
         patch(f"{api}.get_container_logs", new_callable=AsyncMock),
         patch(f"{api}.exec_create", new_callable=AsyncMock),
         patch(f"{api}.exec_start", new_callable=AsyncMock),
-        patch(f"{api}.reload_container", new_callable=AsyncMock),
     ):
         mock_container = MagicMock()
         mock_container.id = "abc123"

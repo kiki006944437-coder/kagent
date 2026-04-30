@@ -6,7 +6,6 @@ from typing import Any
 import docker as _docker
 from docker.models.containers import Container as DockerContainer
 
-
 _client: _docker.DockerClient | None = None
 _executor = None
 

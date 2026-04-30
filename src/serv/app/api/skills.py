@@ -235,8 +235,8 @@ async def list_worker_skills(
     db: AsyncSession = Depends(get_db),
 ):
     """List skills installed in a worker's ~/.claude/skills/ directory."""
+
     from ..services.container_service import get_container_by_id
-    import base64
 
     worker = await get_container_by_id(db, worker_id)
     if worker is None or worker.user_id != user.id:
@@ -276,8 +276,10 @@ async def upload_worker_skill(
 
     # Tar the skill directory in the worker and pipe it out
     import base64
-    import docker as _dk
     import shlex
+
+    import docker as _dk
+
     from ..models.skill import SkillGroup
 
     client = _dk.from_env()

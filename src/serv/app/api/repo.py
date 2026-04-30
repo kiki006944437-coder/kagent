@@ -11,7 +11,7 @@ from ..database import get_db
 from ..models.repo import Repo, RepoAuth
 from ..models.user import User
 from ..services.auth_service import get_current_user
-from ..services.encryption import encrypt, decrypt
+from ..services.encryption import decrypt, encrypt
 
 router = APIRouter(prefix="/api/repo", tags=["repo"])
 

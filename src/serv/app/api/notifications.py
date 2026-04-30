@@ -45,7 +45,7 @@ async def notifications_ws(ws: WebSocket):
             try:
                 msg = await asyncio.wait_for(queue.get(), timeout=30)
                 await ws.send_text(msg)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 await ws.send_text('{"type":"ping"}')
     except WebSocketDisconnect:
         pass

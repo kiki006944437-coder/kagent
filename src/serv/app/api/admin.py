@@ -432,6 +432,7 @@ async def db_backup(
     """Download a SQLite database backup (admin only)."""
     _require_admin(admin)
     import os
+
     from fastapi.responses import FileResponse
 
     db_url = os.environ.get("DATABASE_URL", "sqlite:///./data/app.db")

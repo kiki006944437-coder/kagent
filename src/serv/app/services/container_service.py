@@ -13,12 +13,17 @@ from .docker_async import (
     exec_start,
     get_client,
     get_container,
-    get_container_logs,
     list_containers,
     reload_container,
-    remove_container as async_remove,
     run_container,
+)
+from .docker_async import (
+    remove_container as async_remove,
+)
+from .docker_async import (
     start_container as async_start,
+)
+from .docker_async import (
     stop_container as async_stop,
 )
 
@@ -493,7 +498,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
 async def touch_container(user_id: str, db: AsyncSession | None = None) -> None:
     """Update last-active timestamp on the container (DB bulk update + Docker label)."""
     import time
-    from datetime import datetime, UTC
+    from datetime import UTC, datetime
 
     # Update DB with bulk UPDATE (no SELECT+loop)
     if db:

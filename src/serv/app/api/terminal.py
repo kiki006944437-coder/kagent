@@ -131,6 +131,7 @@ async def terminal_ws(ws: WebSocket):
 
     sessionmaker = _get_sessionmaker()
     import json as _json
+
     from ..models.env_group import EnvGroup
 
     async with sessionmaker() as db:

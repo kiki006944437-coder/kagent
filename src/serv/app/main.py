@@ -7,13 +7,13 @@ from sqlalchemy import text
 
 from .api.activity import router as activity_router
 from .api.admin import router as admin_router
-from .api.notifications import router as notif_router
 from .api.agents import router as agents_router
 from .api.auth import router as auth_router
 from .api.containers import router as containers_router
 from .api.conversation import router as conversation_router
 from .api.env import router as env_router
 from .api.ext import router as ext_router
+from .api.notifications import router as notif_router
 from .api.repo import router as repo_router
 from .api.skills import router as skills_router
 from .api.snippets import router as snippets_router
@@ -31,6 +31,7 @@ async def _scheduler_loop():
         await _asyncio.sleep(60)
         try:
             from datetime import datetime as _dt
+
             from sqlalchemy import select as _sel
 
             from .database import _get_sessionmaker
@@ -163,8 +164,10 @@ async def count_requests(request: Request, call_next):
 
 @app.get("/api/health")
 async def health():
+    from sqlalchemy import func as _func
+    from sqlalchemy import select as _sel
+
     from .database import _get_engine, _get_sessionmaker
-    from sqlalchemy import func as _func, select as _sel
 
     db_status = "connected"
     worker_count = 0
@@ -193,6 +196,7 @@ async def health():
 # ── Production mode: serve built frontend ─────────────────────────────
 
 import os as _os
+
 from fastapi.staticfiles import StaticFiles
 
 _WEB_DIST = _os.path.join(_os.path.dirname(__file__), "..", "..", "web", "dist")
@@ -210,8 +214,8 @@ if _os.path.isdir(_WEB_DIST):
         return FileResponse(_os.path.join(_WEB_DIST, "manifest.json"))
 
     # SPA fallback: serve index.html for all non-API routes
-    from fastapi.responses import FileResponse as _FileResponse
     from fastapi import Request as _Request
+    from fastapi.responses import FileResponse as _FileResponse
 
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str, request: _Request):

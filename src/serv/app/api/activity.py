@@ -1,7 +1,7 @@
 """Activity feed API — aggregated timeline of user and system events."""
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, union_all, literal_column, desc, func
+from sqlalchemy import desc, func, literal_column, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
