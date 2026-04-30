@@ -69,7 +69,7 @@ v0.9.2 | 465 commits | 75 releases | 55 tests | TSC clean | Ruff clean | Build �
 
 ### 优化
 
-- [ ] Rate limiter → Redis (支持多 worker)
+- [x] Rate limiter 多 worker 支持 — DB-backed 替代 Redis ✅ v0.9.2
 
 ---
 
