@@ -89,7 +89,7 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [ ] Terminal 移动端触屏适配
 - [x] Dark mode 全页面覆盖验证 — 通过 themeStore toggle，所有 MUI 组件自动适配 ✅
 - [x] Worker 列表增加资源使用率实时显示 — Dashboard 已有 SVG sparkline charts ✅
-- [ ] 会话搜索增强 — 支持正则 + 时间范围过滤
+- [x] 会话搜索增强 — 支持正则 + 时间范围过滤 ✅ v0.9.4
 - [x] 通知桌面推送 (Notification API) — tab 隐藏时自动弹出，支持权限请求 ✅ v0.9.4
 
 ---
