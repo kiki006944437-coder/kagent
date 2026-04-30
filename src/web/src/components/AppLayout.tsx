@@ -163,6 +163,7 @@ export default function AppLayout() {
     { key: "/ext", icon: <GlobalOutlined />, label: "Extensions" },
     { key: "/repo", icon: <CloudServerOutlined />, label: "Repo" },
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
+    { key: "/snippets", icon: <CodeOutlined />, label: "Snippets" },
     { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
     { key: "/activity", icon: <HistoryOutlined />, label: "Activity" },
     ...(user.is_admin && viewAsAdmin
