@@ -91,3 +91,37 @@ async def test_non_admin_cannot_access(client: AsyncClient):
     # Try to access admin endpoint
     resp = await client.get("/api/admin/users", headers={"Authorization": f"Bearer {normal_token}"})
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_get_settings(client: AsyncClient):
+    token = await _login(client)
+    resp = await client.get("/api/admin/settings", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_get_quotas(client: AsyncClient):
+    token = await _login(client)
+    resp = await client.get("/api/admin/quotas", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_announcement_broadcast(client: AsyncClient):
+    token = await _login(client)
+    resp = await client.post(
+        "/api/admin/announce",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"message": "Test broadcast"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["broadcast"] is True
+
+
+@pytest.mark.asyncio
+async def test_user_stats(client: AsyncClient):
+    token = await _login(client)
+    resp = await client.get("/api/admin/user-stats", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    assert "users" in resp.json()["data"]
