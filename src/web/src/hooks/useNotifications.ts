@@ -49,6 +49,19 @@ export function useNotifications() {
           const notif: Notification = { ...msg, timestamp: Date.now() };
           setNotifications((prev) => [notif, ...prev].slice(0, 50));
           setUnread((n) => n + 1);
+          // Sound cue via Web Audio API (short beep)
+          try {
+            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+            if (ctx.state === "suspended") ctx.resume();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.12);
+          } catch { /* ignore */ }
           // Desktop notification for supported browsers
           if (Notification.permission === "granted" && document.hidden) {
             try {
