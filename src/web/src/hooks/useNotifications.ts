@@ -12,26 +12,36 @@ export function useNotifications() {
   const [unread, setUnread] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const wsRef = useRef<WebSocket | null>(null);
+  const disposedRef = useRef(false);
 
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (!token) return;
 
+    disposedRef.current = false;
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const url = `${proto}://${location.host}/ws/notifications?token=${token}`;
-
     let ws: WebSocket | null = null;
+    let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout>;
 
     function connect() {
+      if (disposed || disposedRef.current) return;
       ws = new WebSocket(url);
       wsRef.current = ws;
 
+      ws.onopen = () => {
+        if (disposed || disposedRef.current) {
+          ws?.close(1000);
+          return;
+        }
+      };
+
       ws.onmessage = (e) => {
+        if (disposed || disposedRef.current) return;
         try {
           const msg = JSON.parse(e.data);
           if (msg.type === "ping") return;
-          // Handle broadcast announcements separately
           if (msg.type === "announcement") {
             setAnnouncement(msg.detail);
             return;
@@ -43,19 +53,28 @@ export function useNotifications() {
       };
 
       ws.onclose = () => {
+        wsRef.current = null;
+        if (disposed || disposedRef.current) return;
         reconnectTimer = setTimeout(connect, 5000);
       };
 
       ws.onerror = () => {
-        ws?.close();
+        if (disposed || disposedRef.current) return;
+        // onclose will fire after onerror, triggering reconnect
       };
     }
 
     connect();
 
     return () => {
+      disposed = true;
+      disposedRef.current = true;
       clearTimeout(reconnectTimer);
-      ws?.close();
+      if (ws) {
+        ws.onerror = null;
+        ws.onclose = null;
+        if (ws.readyState === WebSocket.OPEN) ws.close(1000);
+      }
     };
   }, []);
 
