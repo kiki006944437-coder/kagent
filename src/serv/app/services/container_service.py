@@ -303,6 +303,14 @@ async def create_container(
         await db.commit()
         await db.refresh(container)
 
+        # Audit log for worker creation
+        try:
+            from ..services.audit_service import log_action
+
+            await log_action(db, user_id, "worker.created", f"Worker {name} created")
+        except Exception:
+            pass
+
         # Post-start injection: settings.json + skills + env
         try:
             await _inject_startup_config(
@@ -346,6 +354,12 @@ async def start_container(db: AsyncSession, container_id: str) -> Container:
             return await create_container(db, container.user_id, container.name)
         await db.commit()
         await db.refresh(container)
+        # Audit log
+        try:
+            from ..services.audit_service import log_action
+            await log_action(db, container.user_id, "worker.started", f"Worker {container.name} started")
+        except Exception:
+            pass
         return container
     except NotFound:
         return await create_container(db, container.user_id, container.name)
@@ -368,6 +382,12 @@ async def stop_container(db: AsyncSession, container_id: str) -> Container:
         container.port = None
         await db.commit()
         await db.refresh(container)
+        # Audit log
+        try:
+            from ..services.audit_service import log_action
+            await log_action(db, container.user_id, "worker.stopped", f"Worker {container.name} stopped")
+        except Exception:
+            pass
         return container
     except NotFound:
         container.status = "stopped"

@@ -89,6 +89,7 @@ export default function AppLayout() {
       "/admin/monitoring": "Admin · Monitoring",
       "/admin/containers": "Admin · Containers",
       "/admin/settings": "Admin · Settings",
+      "/activity": "Activity Feed",
     };
     const base = titles[location.pathname] || "K-Agent";
     const count = runningWorkers > 0 ? ` (${runningWorkers})` : "";
@@ -153,6 +154,7 @@ export default function AppLayout() {
     { key: "/repo", icon: <CloudServerOutlined />, label: "Repo" },
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
     { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
+    { key: "/activity", icon: <HistoryOutlined />, label: "Activity" },
     ...(user.is_admin && viewAsAdmin
       ? [
           { key: "/admin/users", icon: <UserOutlined />, label: t("users") },

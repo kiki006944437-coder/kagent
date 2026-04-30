@@ -26,6 +26,7 @@ const SettingsPage = lazy(() => import("./pages/admin/SettingsPage"));
 const ContainerList = lazy(() => import("./pages/admin/ContainerList"));
 const TerminalPage = lazy(() => import("./pages/TerminalPage"));
 const FileViewPage = lazy(() => import("./pages/FileView"));
+const ActivityFeedPage = lazy(() => import("./pages/ActivityFeed"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="/repo" element={<Lazy><RepoPage /></Lazy>} />
           <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
+          <Route path="/activity" element={<Lazy><ActivityFeedPage /></Lazy>} />
           <Route path="/admin/users" element={<Lazy><UserManager /></Lazy>} />
           <Route path="/admin/monitoring" element={<Lazy><GlobalMonitor /></Lazy>} />
           <Route path="/admin/audit-logs" element={<Lazy><AuditLogs /></Lazy>} />

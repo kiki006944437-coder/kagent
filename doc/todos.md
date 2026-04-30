@@ -39,17 +39,17 @@ v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 
 ### 新功能
 
-- [ ] Activity Feed — 用户操作时间线
+- [x] Activity Feed — 用户操作时间线 ✅ v0.9.2
 - [ ] WebSocket 通知推送 — 实时推送系统通知
+- [x] Token Usage DB 索引 (`recorded_at`) ✅ v0.9.2
+- [x] Messages 复合索引 (`conversation_id, created_at`) ✅ v0.9.2
+- [x] Global exception handler — 生产环境隐藏内部细节 ✅ v0.9.2
 
-### 优化
+### 优化 (未完成)
 
-- [ ] Token Usage DB 索引 (`recorded_at`)
-- [ ] Messages 复合索引 (`conversation_id, created_at`)
 - [ ] Docker SDK 调用 → `run_in_executor` (避免阻塞 event loop)
 - [ ] Rate limiter → Redis (支持多 worker)
 - [ ] Repo auth credentials 加密 (plaintext → Fernet)
-- [ ] Global exception handler — 生产环境隐藏内部细节
 
 ---
 

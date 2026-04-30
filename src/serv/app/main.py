@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from .api.activity import router as activity_router
 from .api.admin import router as admin_router
 from .api.agents import router as agents_router
 from .api.auth import router as auth_router
@@ -61,6 +62,7 @@ async def global_exception_handler(request: Request, exc: Exception):
         },
     )
 
+app.include_router(activity_router)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(containers_router)
