@@ -136,28 +136,10 @@ cd ~/proj/stock_agent
 docker compose -f docker-compose.stable.yml up -d --build stable
 ```
 
-### 3.4 部署脚本（deploy/stabilize.sh）
+### 3.4 部署（通过统一脚本）
 
 ```bash
-#!/bin/bash
-# 将当前 master 代码构建为 stable 镜像并部署
-set -euo pipefail
-
-cd ~/proj/stock_agent
-git checkout master
-git pull origin master
-
-echo "=== Building stable image ==="
-docker compose -f docker-compose.stable.yml build stable
-
-echo "=== Restarting stable ==="
-docker compose -f docker-compose.stable.yml up -d stable
-
-echo "=== Health check ==="
-sleep 3
-curl -sf http://localhost:8002/api/health && echo " OK" || echo " FAILED"
-
-echo "=== Stable deployed at http://192.168.31.101:8002 ==="
+bash deploy/deploy.sh -env stable
 ```
 
 ### 3.5 访问地址
@@ -175,7 +157,84 @@ echo "=== Stable deployed at http://192.168.31.101:8002 ==="
 
 ---
 
-## 4. 端口规划
+## 4. 统一部署脚本 `deploy/deploy.sh`
+
+### 4.1 用法
+
+```bash
+bash deploy/deploy.sh -env dev|stable|prod
+```
+
+### 4.2 脚本设计
+
+```bash
+#!/bin/bash
+# K-Agent 统一部署脚本
+set -euo pipefail
+
+usage() {
+    echo "Usage: $0 -env <dev|stable|prod>"
+    exit 1
+}
+
+# 解析参数
+ENV=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -env) ENV="$2"; shift 2 ;;
+        *) usage ;;
+    esac
+done
+[[ "$ENV" =~ ^(dev|stable|prod)$ ]] || usage
+
+cd ~/proj/stock_agent
+
+# ——— dev ———
+if [ "$ENV" = "dev" ]; then
+    echo "=== Deploying DEV ==="
+    docker compose -f docker-compose.dev.yml up -d --build dev
+    echo "=== DEV ready ==="
+    echo "  Frontend : http://192.168.31.101:5173"
+    echo "  Backend  : http://192.168.31.101:8001/docs"
+    echo "  Login    : admin / admin123"
+fi
+
+# ——— stable ———
+if [ "$ENV" = "stable" ]; then
+    echo "=== Deploying STABLE ==="
+    git checkout master
+    git pull origin master
+    docker compose -f docker-compose.stable.yml up -d --build stable
+    sleep 3
+    echo "=== Health check ==="
+    curl -sf http://localhost:8002/api/health && echo " OK" || echo " FAILED"
+    echo "  URL      : http://192.168.31.101:8002"
+    echo "  Login    : admin / admin123"
+fi
+
+# ——— prod ———
+if [ "$ENV" = "prod" ]; then
+    echo "=== Deploying PRODUCTION ==="
+    docker compose -f docker-compose.production.yml up -d --build kagent
+    sleep 3
+    curl -sf http://localhost:80/api/health && echo " OK" || echo " FAILED"
+    echo "=== PRODUCTION ready ==="
+    echo "  Admin password: cat /data/admin_pwd.txt"
+fi
+```
+
+### 4.3 脚本行为对比
+
+| 阶段 | dev | stable | prod |
+|------|-----|--------|------|
+| 构建 docker-compose 文件 | `docker-compose.dev.yml` | `docker-compose.stable.yml` | `docker-compose.production.yml` |
+| Git 操作 | 无（使用当前分支代码） | `git checkout master && git pull` | 无（由运维决定分支） |
+| 前端 | Vite dev server (:5173) | 后端托管静态文件 | 后端托管静态文件 |
+| 管理员密码 | 固定 `admin123` | 固定 `admin123` | 随机生成，存 `/data/admin_pwd.txt` |
+
+---
+
+## 5. 端口规划
 
 ```
 192.168.31.101
@@ -186,7 +245,7 @@ echo "=== Stable deployed at http://192.168.31.101:8002 ==="
 
 ---
 
-## 5. 数据隔离
+## 6. 数据隔离
 
 ```
 ./data/
@@ -206,9 +265,9 @@ echo "=== Stable deployed at http://192.168.31.101:8002 ==="
 
 ---
 
-## 6. Production 配置设计
+## 7. Production 配置设计
 
-### 6.1 与 dev/stable 的关键差异
+### 7.1 与 dev/stable 的关键差异
 
 | 项目 | dev/stable | production |
 |------|------------|------------|
@@ -218,7 +277,7 @@ echo "=== Stable deployed at http://192.168.31.101:8002 ==="
 | 端口 | 5173/8001/8002 | 80/443 |
 | 源码挂载 | dev 挂载 | 不挂载 |
 
-### 6.2 随机密码生成机制
+### 7.2 随机密码生成机制
 
 在 entrypoint 中增加首次启动逻辑：
 
@@ -248,7 +307,7 @@ PYTHONPATH=src pdm run alembic upgrade head || echo "Migration skipped"
 exec pdm run uvicorn serv.app.main:app --host 0.0.0.0 --port 80
 ```
 
-### 6.3 配置项修改
+### 7.3 配置项修改
 
 在 `src/serv/app/config.py` 中增加 production 相关配置：
 
@@ -266,7 +325,7 @@ class Settings(BaseSettings):
     environment: str = "dev"  # dev | stable | production
 ```
 
-### 6.4 访问生产密码
+### 7.4 访问生产密码
 
 ```bash
 # SSH 到生产服务器
@@ -276,7 +335,7 @@ ssh user@prod-server
 cat /data/admin_pwd.txt
 ```
 
-### 6.5 生产环境 docker-compose.production.yml
+### 7.5 生产环境 docker-compose.production.yml
 
 ```yaml
 # production 环境
@@ -302,19 +361,19 @@ services:
 
 ---
 
-## 7. 日常操作速查
+## 8. 日常操作速查
 
 ```bash
-# === dev 环境 ===
-docker compose -f docker-compose.dev.yml up -d dev        # 启动
-docker compose -f docker-compose.dev.yml logs -f dev      # 查看日志
-docker compose -f docker-compose.dev.yml restart dev      # 重启
-docker compose -f docker-compose.dev.yml down             # 停止并清理
+# === 一键部署 ===
+bash deploy/deploy.sh -env dev       # 部署 dev 环境
+bash deploy/deploy.sh -env stable    # 部署 stable 环境
+bash deploy/deploy.sh -env prod      # 部署 prod 环境
 
-# === stable 环境 ===
-docker compose -f docker-compose.stable.yml up -d --build stable  # 构建并启动
-docker compose -f docker-compose.stable.yml logs -f stable        # 查看日志
-bash deploy/stabilize.sh                                           # 一键部署
+# === 手动操作 ===
+docker compose -f docker-compose.dev.yml logs -f dev       # dev 日志
+docker compose -f docker-compose.stable.yml logs -f stable  # stable 日志
+docker compose -f docker-compose.dev.yml down               # 停止 dev
+docker compose -f docker-compose.stable.yml down            # 停止 stable
 
 # === 数据备份 ===
 cp data/stable/app.db data/stable/app.db.$(date +%Y%m%d_%H%M).bak
@@ -322,10 +381,10 @@ cp data/stable/app.db data/stable/app.db.$(date +%Y%m%d_%H%M).bak
 
 ---
 
-## 8. 注意事项
+## 9. 注意事项
 
 1. **Docker socket 共享**: 两个环境共享宿主机 Docker daemon，容器名/用户名需确保不冲突（当前通过独立数据库天然隔离）
 2. **资源竞争**: dev 和 stable 同时运行时会共享 CPU/内存，局域网机器资源有限时建议只运行一套
 3. **端口冲突**: 确保 5173 / 8001 / 8002 在宿主机未被占用
-4. **stable 上线前验证**: `deploy/stabilize.sh` 应包含健康检查，失败则回滚
+4. **stable 上线前验证**: `deploy/deploy.sh -env stable` 包含健康检查，失败则回滚
 5. **生产密码安全**: `/data/admin_pwd.txt` 权限应为 `600`，不提交到 Git，不打印到日志
