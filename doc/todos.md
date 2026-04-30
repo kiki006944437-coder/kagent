@@ -52,8 +52,8 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 - [x] 密码强度验证 + 注册限流 ✅ v0.9.2
 - [x] 对话固定 (Pin) — 重要对话置顶 ✅ v0.9.2
 - [x] Ctrl+Enter 快捷发送消息 ✅ v0.9.2
-- [ ] Worker 启动失败时显示 Docker 日志
-- [ ] 应用代码到工作区文件 (apply diff)
+- [x] Worker 启动失败时显示 Docker 日志 ✅ v0.9.2
+- [x] 应用代码到工作区文件 (apply diff) ✅ v0.9.2
 
 ### 优化
 
