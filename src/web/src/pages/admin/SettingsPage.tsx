@@ -99,6 +99,20 @@ export default function SettingsPage() {
             <InputNumber min={60} style={{ width: "100%" }} />
           </Form.Item>
 
+          <Divider plain style={{ fontSize: 13 }}>OAuth / SSO</Divider>
+          <Form.Item name="oauth_github_client_id" label="GitHub Client ID">
+            <Input placeholder="GitHub OAuth App Client ID" />
+          </Form.Item>
+          <Form.Item name="oauth_github_client_secret" label="GitHub Client Secret">
+            <Input.Password placeholder="GitHub OAuth App Client Secret" />
+          </Form.Item>
+          <Form.Item name="oauth_google_client_id" label="Google Client ID">
+            <Input placeholder="Google OAuth Client ID" />
+          </Form.Item>
+          <Form.Item name="oauth_google_client_secret" label="Google Client Secret">
+            <Input.Password placeholder="Google OAuth Client Secret" />
+          </Form.Item>
+
           <Button type="primary" htmlType="submit">Save</Button>
         </Form>
       </Card>
