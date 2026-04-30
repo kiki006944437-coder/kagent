@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>K-Agent</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+    // Browser extensions may inject code that accesses navigator.serviceWorker
+    // without null-checking. On non-localhost HTTP origins, serviceWorker is
+    // undefined per spec. Provide a safe fallback so injected code doesn't crash.
+    if (!navigator.serviceWorker) {
+      navigator.serviceWorker = {
+        register: function() { return Promise.reject(new Error("serviceWorker unavailable on non-secure origin")); },
+        getRegistration: function() { return Promise.resolve(undefined); },
+        getRegistrations: function() { return Promise.resolve([]); },
+        addEventListener: function() {},
+        removeEventListener: function() {},
+        ready: Promise.reject(new Error("serviceWorker unavailable")),
+        controller: null,
+      };
+    }
+    </script>
     <style>
       .msg-enter { animation: fadeIn 0.3s ease-in; }
       @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
