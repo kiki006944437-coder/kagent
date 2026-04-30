@@ -37,8 +37,10 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
   const [loading, setLoading] = useState(true);
   const [newFileDir, setNewFileDir] = useState("/");
   const [adding, setAdding] = useState(false);
+  const [addingType, setAddingType] = useState<"file" | "folder">("file");
   const [newName, setNewName] = useState("");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [treeKey, setTreeKey] = useState(0);
 
   useEffect(() => {
@@ -77,28 +79,41 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
   }
 
   async function handleNewFolder() {
-    const name = prompt("Folder name:");
-    if (!name) return;
-    const folderPath = (selectedPath || "/") + "/" + name;
-    try {
-      await api.post("/containers/files/write", { path: folderPath + "/.gitkeep", content: "" });
-      message.success("Folder created");
-      onRefresh?.();
-    } catch { message.error("Failed"); }
+    setNewName("");
+    setNewFileDir(selectedPath || "/");
+    setAddingType("folder");
+    setAdding(true);
   }
 
-  async function handleNewFile() {
+  async function handleNewItem() {
     if (!newName.trim()) return;
-    const filePath = newFileDir === "/" ? `/${newName}` : `${newFileDir}/${newName}`;
+    const basePath = newFileDir === "/" ? `/${newName}` : `${newFileDir}/${newName}`;
     try {
-      await api.post("/containers/files/write", { path: filePath, content: "" });
-      message.success("File created");
+      if (addingType === "folder") {
+        await api.post("/containers/files/write", { path: basePath + "/.gitkeep", content: "" });
+        message.success("Folder created");
+      } else {
+        await api.post("/containers/files/write", { path: basePath, content: "" });
+        message.success("File created");
+      }
       setAdding(false);
       setNewName("");
       onRefresh?.();
     } catch {
-      message.error("Failed to create file");
+      message.error("Failed to create");
     }
+  }
+
+  async function handleRenameSave() {
+    if (!renaming || !newName.trim()) { setRenaming(null); return; }
+    const oldName = renaming.split("/").pop() || "";
+    if (newName === oldName) { setRenaming(null); return; }
+    try {
+      await api.post("/containers/files/rename", null, { params: { path: renaming, new_name: newName } });
+      message.success("Renamed");
+      onRefresh?.();
+    } catch { message.error("Rename failed"); }
+    setRenaming(null);
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -116,14 +131,9 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
   }
 
   async function handleRename(path: string) {
-    const name = prompt("New name:");
-    if (name) {
-      try {
-        await api.post("/containers/files/rename", null, { params: { path, new_name: name } });
-        message.success("Renamed");
-        onRefresh?.();
-      } catch { message.error("Rename failed"); }
-    }
+    const baseName = path.split("/").pop() || "";
+    setNewName(baseName);
+    setRenaming(path);
   }
 
   async function handleDelete(path: string) {
@@ -158,17 +168,19 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
             onClick={() => document.getElementById("file-upload")?.click()}>Upload</Button>
           <Button size="small" type="text" icon={<CompressOutlined />}
             onClick={() => setTreeKey((k) => k + 1)} title="Collapse all" />
-          <Button size="small" type="text" icon={<FolderAddOutlined />}
-            onClick={handleNewFolder}>Folder</Button>
-          {!adding ? (
+          {!adding ? (<>
+            <Button size="small" type="text" icon={<FolderAddOutlined />}
+              onClick={() => { setAdding(true); setAddingType("folder"); setNewFileDir(selectedPath || "/"); setNewName(""); }}>
+              Folder
+            </Button>
             <Button size="small" type="text" icon={<FileAddOutlined />}
-              onClick={() => { setAdding(true); setNewFileDir(selectedPath || "/"); }}>
+              onClick={() => { setAdding(true); setAddingType("file"); setNewFileDir(selectedPath || "/"); setNewName(""); }}>
               File
             </Button>
-          ) : (
-            <Input size="small" placeholder="filename" value={newName}
+          </>) : (
+            <Input size="small" placeholder={addingType === "folder" ? "folder name" : "filename"} value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleNewFile(); if (e.key === "Escape") setAdding(false); }}
+              onKeyDown={(e) => { if (e.key === "Enter") handleNewItem(); if (e.key === "Escape") setAdding(false); }}
               onBlur={() => { if (!newName) setAdding(false); }}
               autoFocus style={{ width: 140 }} />
           )}
