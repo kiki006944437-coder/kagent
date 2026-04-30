@@ -382,9 +382,11 @@ async def deploy_skills(
     client = docker.from_env()
 
     deployed = 0
+    errors: list[dict] = []
     for skill in skills:
         src = SKILLS_DIR / skill.sha256[:2] / skill.sha256
         if not src.exists():
+            errors.append({"skill": skill.name, "error": "File not found in CAS"})
             continue
         encoded = base64.b64encode(src.read_bytes()).decode()
         # Decode and extract to /work/.claude/skills/{skill_name}
@@ -400,7 +402,7 @@ async def deploy_skills(
             )["Id"]
             client.api.exec_start(exec_id)
             deployed += 1
-        except Exception:
-            pass
+        except Exception as e:
+            errors.append({"skill": skill.name, "error": str(e)[:120]})
 
-    return {"code": 0, "data": {"deployed": deployed, "total": len(skills)}}
+    return {"code": 0, "data": {"deployed": deployed, "total": len(skills), "errors": errors}}
