@@ -258,30 +258,40 @@ async def user_stats(
 
     result = await db.execute(select(User).order_by(User.created_at.desc()))
     users = result.scalars().all()
+    user_ids = [u.id for u in users]
 
+    # Batch-fetch all aggregates in 3 queries (was 3N)
+    worker_map: dict[str, int] = {}
+    skill_map: dict[str, int] = {}
+    token_map: dict[str, int] = {}
+
+    if user_ids:
+        w_result = await db.execute(
+            select(Container.user_id, func.count())
+            .where(Container.user_id.in_(user_ids))
+            .group_by(Container.user_id)
+        )
+        worker_map = {row[0]: row[1] for row in w_result.all()}
+
+        s_result = await db.execute(
+            select(Skill.uploaded_by, func.count())
+            .where(Skill.uploaded_by.in_(user_ids))
+            .group_by(Skill.uploaded_by)
+        )
+        skill_map = {row[0]: row[1] for row in s_result.all()}
+
+        t_result = await db.execute(
+            select(TokenUsage.user_id, func.coalesce(
+                func.sum(TokenUsage.input_tokens + TokenUsage.output_tokens), 0
+            ))
+            .where(TokenUsage.user_id.in_(user_ids))
+            .group_by(TokenUsage.user_id)
+        )
+        token_map = {row[0]: row[1] for row in t_result.all()}
+
+    data_base = Path(os.environ.get("DATA_DIR", "./data"))
     data = []
     for u in users:
-        # Worker count
-        c_result = await db.execute(
-            select(func.count()).select_from(Container).where(Container.user_id == u.id)
-        )
-        worker_count = c_result.scalar() or 0
-
-        # Skills count
-        s_result = await db.execute(
-            select(func.count()).select_from(Skill).where(Skill.uploaded_by == u.id)
-        )
-        skill_count = s_result.scalar() or 0
-
-        # Token total (all time)
-        t_result = await db.execute(
-            select(func.sum(TokenUsage.input_tokens + TokenUsage.output_tokens))
-            .where(TokenUsage.user_id == u.id)
-        )
-        token_total = t_result.scalar() or 0
-
-        # Storage: calculate data directory size
-        data_base = Path(os.environ.get("DATA_DIR", "./data"))
         user_dir = data_base / u.id
         storage_bytes = 0
         if user_dir.exists():
@@ -297,9 +307,9 @@ async def user_stats(
             "username": u.username,
             "is_admin": u.is_admin,
             "is_active": u.is_active,
-            "worker_count": int(worker_count),
-            "skill_count": int(skill_count),
-            "token_total": int(token_total),
+            "worker_count": worker_map.get(u.id, 0),
+            "skill_count": skill_map.get(u.id, 0),
+            "token_total": token_map.get(u.id, 0),
             "storage_bytes": storage_bytes,
             "storage_mb": round(storage_bytes / 1024 / 1024, 1),
         })
