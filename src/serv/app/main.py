@@ -45,7 +45,7 @@ async def _scheduler_loop():
             sm = _get_sessionmaker()
             async with sm() as db:
                 result = await db.execute(
-                    _sel(Container).where(Container.schedule_enabled == True)
+                    _sel(Container).where(Container.schedule_enabled.is_(True))
                 )
                 for c in result.scalars().all():
                     # Check if today is a scheduled day

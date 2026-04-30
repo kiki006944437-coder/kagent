@@ -210,7 +210,6 @@ async def terminal_ws(ws: WebSocket):
             workdir="/work",
             environment=term_env,
         )["Id"]
-        use_tmux = False
         logger.info(f"Using plain bash for user={user.id} (tmux not available)")
 
     sock = client.api.exec_start(exec_id, socket=True)
