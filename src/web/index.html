@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>K-Agent</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+    (function() {
+      // React 19 may set onreset on non-form elements (div, etc).
+      // If a browser extension already defined a broken getter/setter
+      // for onreset on HTMLDivElement, React 19 will crash.
+      // This shim safely neutralizes onreset on HTMLDivElement before
+      // any React or Vite scripts load.
+      try {
+        Object.defineProperty(HTMLDivElement.prototype, 'onreset', {
+          get: function() { return null; },
+          set: function(v) { /* noop */ },
+          configurable: true,
+        });
+      } catch(e) { /* already defined or not writable */ }
+    })();
+    </script>
     <style>
       .msg-enter { animation: fadeIn 0.3s ease-in; }
       @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
