@@ -40,30 +40,55 @@ def page(browser):
 
 
 def _login(page: Page):
-    """Log in via API, inject token, navigate to dashboard."""
+    """Log in via form, navigate to dashboard. Robust with retry."""
     page.goto(f"{BASE_URL}/login")
     page.wait_for_timeout(500)
+
+    # Try quick API login first (time-bounded to avoid hanging)
     token = page.evaluate(f"""async () => {{
-        const resp = await fetch('/api/auth/login', {{
-            method: 'POST',
-            headers: {{ 'Content-Type': 'application/json' }},
-            body: JSON.stringify({{ username: '{ADMIN_USER}', password: '{ADMIN_PASS}' }}),
-        }});
-        const data = await resp.json();
-        const t = data.data?.access_token || data.access_token || '';
-        if (t) {{
-            localStorage.setItem('access_token', t);
-            localStorage.setItem('refresh_token', t);
+        try {{
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 3000);
+            const resp = await fetch('/api/auth/login', {{
+                method: 'POST',
+                headers: {{ 'Content-Type': 'application/json' }},
+                body: JSON.stringify({{ username: '{ADMIN_USER}', password: '{ADMIN_PASS}' }}),
+                signal: controller.signal,
+            }});
+            clearTimeout(timeout);
+            const data = await resp.json();
+            const t = data.data?.access_token || data.access_token || '';
+            if (t) {{
+                localStorage.setItem('access_token', t);
+                localStorage.setItem('refresh_token', t);
+            }}
+            return t;
+        }} catch (e) {{
+            return '';
         }}
-        return t;
     }}""")
-    if not token:
-        # Fallback: form login
-        page.fill("input[type='text']", ADMIN_USER)
-        page.fill("input[type='password']", ADMIN_PASS)
-        page.click("button:has-text('Log In'), button:has-text('登录')")
-        page.wait_for_timeout(3000)
-    else:
+    if token:
+        page.goto(f"{BASE_URL}/")
+        page.wait_for_timeout(500)
+        return token
+
+    # Fallback: form-based login
+    page.goto(f"{BASE_URL}/login")
+    page.wait_for_selector("input[type='text']", timeout=5000)
+    page.fill("input[type='text']", ADMIN_USER)
+    page.fill("input[type='password']", ADMIN_PASS)
+    # Find login button and click
+    buttons = page.locator("button")
+    for i in range(buttons.count()):
+        btn = buttons.nth(i)
+        text = (btn.text_content() or "").lower()
+        if "log" in text or "登录" in text:
+            btn.click()
+            break
+    page.wait_for_timeout(3000)
+    # Check if we got to dashboard
+    token = page.evaluate("() => localStorage.getItem('access_token')")
+    if token:
         page.goto(f"{BASE_URL}/")
         page.wait_for_timeout(500)
     return token
