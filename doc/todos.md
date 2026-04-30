@@ -41,7 +41,7 @@ v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 
 - [x] Activity Feed — 用户操作时间线 ✅ v0.9.2
 - [x] 会话搜索 + 导出 — 客户端搜索已实现, 服务端搜索已添加, 导出 MD/JSON ✅ v0.9.2
-- [ ] WebSocket 通知推送 — 实时推送系统通知
+- [x] WebSocket 通知推送 — 实时推送系统通知 ✅ v0.9.2
 - [x] Token Usage DB 索引 (`recorded_at`) ✅ v0.9.2
 - [x] Messages 复合索引 (`conversation_id, created_at`) ✅ v0.9.2
 - [x] Global exception handler — 生产环境隐藏内部细节 ✅ v0.9.2
