@@ -355,7 +355,19 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             onClick={() => {
               const text = messages.map((m) => `${m.role === "user" ? "You" : "Claude"}:\n${m.content}\n`).join("\n");
               navigator.clipboard.writeText(text); success("Conversation copied");
-            }}>Copy All</Button>
+            }}>Copy</Button>
+          <Button size="small" disabled={messages.length === 0} onClick={() => {
+            const text = messages.map((m) => `## ${m.role === "user" ? "You" : "Claude"}\n\n${m.content}\n\n---\n`).join("\n");
+            const w = window.open("", "_blank", "width=800,height=600");
+            if (w) {
+              w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Conversation</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222}
+h2{margin:1.5rem 0 0.5rem;font-size:1rem}hr{margin:1.5rem 0;border:0;border-top:1px solid #eee}
+pre{background:#f5f5f5;padding:1rem;border-radius:4px;overflow-x:auto}@media print{body{margin:0}}</style></head>
+<body>${text.replace(/\n/g,"<br>").replace(/```(\w*)\n([\s\S]*?)```/g,"<pre><code>$2</code></pre>")}</body></html>`);
+              w.document.close();
+            }
+          }}>Print</Button>
           <Button startIcon={<RestartAltIcon />} size="small" disabled={!sessionId}
             onClick={async () => {
               if (!sessionId) return;
