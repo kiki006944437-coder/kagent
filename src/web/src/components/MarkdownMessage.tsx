@@ -34,24 +34,40 @@ function CodeBlock({ language, code, workerId }: { language: string; code: strin
   }
 
   return (
-    <Box sx={{ position: "relative" }}>
-      <Box sx={{ position: "absolute", top: 4, right: 4, zIndex: 1, display: "flex", gap: 0.5 }}>
-        {workerId && (
-          <IconButton size="small" onClick={() => { setApplyPath(""); setApplyOpen(true); }} sx={{ opacity: 0.6 }}>
-            <CodeIcon fontSize="small" />
+    <Box sx={{ position: "relative", borderRadius: 1, overflow: "hidden", border: "1px solid", borderColor: "divider", my: 1 }}>
+      {/* Language tag bar */}
+      <Box sx={{
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        px: 1.5, py: 0.25, bgcolor: mode === "dark" ? "#2d2d2d" : "#f5f2f0",
+        borderBottom: "1px solid", borderColor: "divider",
+        fontSize: 11, color: "text.secondary", fontFamily: "monospace",
+      }}>
+        <Box component="span">{language || "code"}</Box>
+        <Box sx={{ display: "flex", gap: 0.5 }}>
+          {workerId && (
+            <IconButton size="small" onClick={() => { setApplyPath(""); setApplyOpen(true); }} sx={{ p: 0.25 }}>
+              <CodeIcon sx={{ fontSize: 14 }} />
+            </IconButton>
+          )}
+          <IconButton size="small" sx={{ p: 0.25 }} onClick={() => {
+            navigator.clipboard.writeText(code);
+            setCopied(true);
+            success("Copied");
+            setTimeout(() => setCopied(false), 2000);
+          }}>
+            <ContentCopyIcon sx={{ fontSize: 14 }} />
           </IconButton>
-        )}
-        <IconButton size="small" sx={{ opacity: 0.6 }} onClick={() => {
-          navigator.clipboard.writeText(code);
-          setCopied(true);
-          success("Copied");
-          setTimeout(() => setCopied(false), 2000);
-        }}>
-          <ContentCopyIcon fontSize="small" />
-        </IconButton>
-        {copied && <Button size="small" variant="text" sx={{ fontSize: 11 }}>Copied!</Button>}
+          {copied && <Button size="small" variant="text" sx={{ fontSize: 10, py: 0, minWidth: 0 }}>Copied!</Button>}
+        </Box>
       </Box>
-      <SyntaxHighlighter style={mode === "dark" ? oneDark : oneLight} language={language} PreTag="div">
+      <SyntaxHighlighter
+        style={mode === "dark" ? oneDark : oneLight}
+        language={language}
+        PreTag="div"
+        showLineNumbers={code.split("\n").length > 3}
+        lineNumberStyle={{ minWidth: "2.5em", color: "#999", userSelect: "none" }}
+        customStyle={{ margin: 0, borderRadius: 0, fontSize: 13 }}
+      >
         {code}
       </SyntaxHighlighter>
       <Dialog open={applyOpen} onClose={() => setApplyOpen(false)} maxWidth="xs" fullWidth>
