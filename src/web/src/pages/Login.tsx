@@ -29,6 +29,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await register(values.username, values.password);
+      // Auto-login after registration
+      await login(values.username, values.password);
       message.success(t("accountCreated"));
       navigate("/");
     } catch (e: any) {

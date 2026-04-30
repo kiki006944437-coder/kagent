@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined, SaveOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined, SaveOutlined, FileTextOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -40,6 +40,10 @@ export default function WorkerListPage() {
   const [selectedSkills, setSelectedSkills] = useState("default");
   const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logsWorker, setLogsWorker] = useState("");
+  const [logsContent, setLogsContent] = useState("");
+  const [logsLoading, setLogsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -150,6 +154,18 @@ export default function WorkerListPage() {
       fetchAll();
     } catch { message.error("Invalid template file"); }
     if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  async function handleShowLogs(worker: Worker) {
+    setLogsWorker(worker.name);
+    setLogsContent("");
+    setLogsOpen(true);
+    setLogsLoading(true);
+    try {
+      const { data } = await api.get("/containers/logs", { params: { worker_id: worker.id, lines: 200 } });
+      setLogsContent(data.data?.logs || "(no logs)");
+    } catch { setLogsContent("Failed to fetch logs"); }
+    finally { setLogsLoading(false); }
   }
 
   async function handleDelete(worker: Worker) {
@@ -283,6 +299,7 @@ export default function WorkerListPage() {
                   }},
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
+                  { key: "logs", icon: <FileTextOutlined />, label: "View Logs", onClick: () => handleShowLogs(record) },
                   { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {
                     navigator.clipboard.writeText(`${window.location.origin}/workers/${record.id}/workspace/qa`);
                     message.success("URL copied");
@@ -299,6 +316,11 @@ export default function WorkerListPage() {
         ]}
         locale={{ emptyText: "No workers yet. Create one to get started." }}
       />
+      <Modal title={`Logs: ${logsWorker}`} open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null} width={800}>
+        <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+          {logsLoading ? "Loading..." : logsContent}
+        </pre>
+      </Modal>
       <Modal title="Create Worker" open={open} onCancel={() => setOpen(false)} onOk={handleCreate} width={440}>
         <Space direction="vertical" style={{ width: "100%" }} size={12}>
           <div>

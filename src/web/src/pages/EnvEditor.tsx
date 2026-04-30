@@ -117,9 +117,13 @@ export default function EnvEditorPage() {
             title: "Variables", dataIndex: "vars", key: "vars",
             render: (v: Record<string, string>) => {
               const keys = Object.keys(v);
+              const isSensitive = (k: string) =>
+                /(KEY|TOKEN|SECRET|PASSWORD|AUTH|PWD|CRED)/i.test(k);
               return keys.length === 0
                 ? <span style={{ color: "#bbb" }}>empty</span>
-                : <Space size={4} wrap>{keys.map((k) => <Tag key={k}>{k}={v[k]}</Tag>)}</Space>;
+                : <Space size={4} wrap>{keys.map((k) => (
+                    <Tag key={k}>{k}={isSensitive(k) ? "••••••" : v[k]}</Tag>
+                  ))}</Space>;
             },
           },
           {

@@ -124,13 +124,18 @@ async def delete_skill(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    result = await db.execute(select(Skill).where(Skill.id == skill_id))
+    result = await db.execute(select(Skill).where(Skill.id == skill_id, Skill.uploaded_by == user.id))
     s = result.scalar_one_or_none()
     if s is None:
         raise HTTPException(status_code=404, detail="Not found")
 
-    # Remove from all groups that reference this skill
-    group_result = await db.execute(select(SkillGroup))
+    # Remove from groups that reference this skill (filtered by user)
+    group_result = await db.execute(
+        select(SkillGroup).where(
+            SkillGroup.user_id == user.id,
+            SkillGroup.skill_ids.like(f'%{skill_id}%'),
+        )
+    )
     for g in group_result.scalars().all():
         ids = json.loads(g.skill_ids)
         if skill_id in ids:
