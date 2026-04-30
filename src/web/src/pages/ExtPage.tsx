@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Tabs, message, Card, Empty, Input } from "antd";
 import { ReloadOutlined, ImportOutlined, CloudUploadOutlined } from "@ant-design/icons";
@@ -23,14 +23,24 @@ export default function ExtPage() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
 
+  const abortRef = useRef<AbortController | null>(null);
+
   async function fetchItems() {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     try {
       const url = myMode ? "/ext/my" : "/ext/list";
-      const { data } = await api.get(url, { params: tab ? { item_type: tab } : {} });
-      setItems(data.data?.items || []);
-    } catch { /* ignore */ }
-    finally { setLoading(false); }
+      const { data } = await api.get(url, {
+        params: tab ? { item_type: tab } : {},
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) setItems(data.data?.items || []);
+    } catch {
+      if (!controller.signal.aborted) setItems([]);
+    }
+    finally { if (!controller.signal.aborted) setLoading(false); }
   }
 
   useEffect(() => { fetchItems(); }, [tab, myMode]);
