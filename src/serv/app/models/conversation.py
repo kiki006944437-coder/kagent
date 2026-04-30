@@ -13,6 +13,7 @@ class Conversation(Base, UUIDMixin):
     user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(256), default="New Chat", nullable=False)
     share_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, default=None)
+    tags: Mapped[str | None] = mapped_column(String(256), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
 
 

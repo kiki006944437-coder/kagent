@@ -20,7 +20,7 @@ function relativeTime(d: string | null): string {
   return `${Math.floor(hrs / 24)}d`;
 }
 
-interface Session { id: string; title: string; created_at: string | null; message_count?: number }
+interface Session { id: string; title: string; tags?: string; created_at: string | null; message_count?: number }
 
 export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -43,6 +43,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [searching, setSearching] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedSessions, setSelectedSessions] = useState<Set<string>>(new Set());
+  const [tagFilter, setTagFilter] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -189,7 +190,12 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
               finally { setSearching(false); }
             }}
             allowClear
-            style={{ marginBottom: 6 }} />
+            style={{ marginBottom: 4 }} />
+          {tagFilter && (
+            <Tag closable onClose={() => setTagFilter("")} color="purple" style={{ marginBottom: 4, fontSize: 11 }}>
+              Tag: {tagFilter}
+            </Tag>
+          )}
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
@@ -250,7 +256,11 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         <Spin spinning={searching} size="small">
         <List
           size="small"
-          dataSource={sessions.filter((s) => (s.title || "").toLowerCase().includes(sessionSearch.toLowerCase()))}
+          dataSource={sessions.filter((s) => {
+            const matchSearch = (s.title || "").toLowerCase().includes(sessionSearch.toLowerCase());
+            const matchTag = !tagFilter || (s.tags || "").split(",").some((t) => t.trim() === tagFilter);
+            return matchSearch && matchTag;
+          })}
           locale={{ emptyText: "No sessions yet — Start a chat in Q&A!" }}
           renderItem={(s) => (
             <List.Item
@@ -270,9 +280,22 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
                 {s.title || "Chat"}
               </span>
               <span style={{ fontSize: 10, color: "#bbb", marginRight: 4 }}>{relativeTime(s.created_at)}</span>
+              {s.tags && s.tags.split(",").filter(Boolean).map((t) => (
+                <Tag key={t} color="purple" style={{ fontSize: 9, lineHeight: "14px", padding: "0 2px", margin: "0 2px 0 0" }}
+                  onClick={(e) => { e.stopPropagation(); setTagFilter(t); }}>{t}</Tag>
+              ))}
               {(s.message_count ?? 0) > 0 && (
                 <span style={{ fontSize: 10, color: "#999" }}>{s.message_count}</span>
               )}
+              <Button size="small" type="text" style={{ fontSize: 9, padding: "0 2px" }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const tags = prompt("Tags (comma-separated):", s.tags || "");
+                  if (tags === null) return;
+                  api.put(`/conversation/sessions/${s.id}/tags`, null, { params: { tags } })
+                    .then(() => loadSessions())
+                    .catch(() => message.error("Failed to set tags"));
+                }}>🏷</Button>
               <Button size="small" type="text" danger icon={<DeleteOutlined />}
                 onClick={(e) => { e.stopPropagation(); handleDeleteSession(s.id); }} />
             </List.Item>

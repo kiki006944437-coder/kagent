@@ -126,10 +126,13 @@ async def list_sessions(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     q: str = "",
+    tag: str = "",
 ):
     stmt = select(Conversation).where(Conversation.user_id == user.id)
     if q:
         stmt = stmt.where(Conversation.title.ilike(f"%{q}%"))
+    if tag:
+        stmt = stmt.where(Conversation.tags.like(f"%{tag}%"))
     result = await db.execute(stmt.order_by(Conversation.created_at.desc()))
     conversations = result.scalars().all()
     # Batch-fetch message counts in one query to avoid N+1
@@ -148,6 +151,7 @@ async def list_sessions(
             {
                 "id": c.id,
                 "title": c.title,
+                "tags": c.tags or "",
                 "created_at": c.created_at.isoformat() if c.created_at else None,
                 "message_count": count_map.get(c.id, 0),
             }
@@ -171,6 +175,24 @@ async def rename_session(
     conv.title = title
     await db.commit()
     return {"code": 0, "message": "Renamed"}
+
+
+@router.put("/sessions/{session_id}/tags")
+async def update_tags(
+    session_id: str,
+    tags: str = "",
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404)
+    conv.tags = tags.strip() or None
+    await db.commit()
+    return {"code": 0, "data": {"tags": tags.strip()}}
 
 
 @router.post("/sessions/{session_id}/share")
