@@ -45,12 +45,20 @@ app.add_middleware(
 # Rate limit
 app.add_middleware(RateLimitMiddleware)
 
-# Global exception handler
+# Global exception handler — hide internal details in production
+import os as _os_exc
+
+_IS_PROD = _os_exc.environ.get("ENV", "").lower() == "production"
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
         status_code=500,
-        content={"code": 5000, "message": f"Internal error: {exc}"},
+        content={
+            "code": 5000,
+            "message": "Internal server error" if _IS_PROD else f"Internal error: {exc}",
+        },
     )
 
 app.include_router(auth_router)

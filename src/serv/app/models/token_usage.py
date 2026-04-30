@@ -16,7 +16,7 @@ class TokenUsage(Base, UUIDMixin):
     cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     model: Mapped[str] = mapped_column(String(128), nullable=False, default="unknown")
-    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False, index=True)
 
     @property
     def total_tokens(self) -> int:

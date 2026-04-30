@@ -3,13 +3,21 @@ from logging.config import fileConfig
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+import sys
+from pathlib import Path
+
+# Add src/serv to path so we can import app models
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "serv"))
+
 from alembic import context
+from app.models.base import Base  # noqa: E402
+from app.models import *  # noqa: E402, F403 — ensure all models are loaded
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
