@@ -72,6 +72,9 @@ export default function WorkspacePage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
+      // Don't intercept when focus is in terminal or text input
+      const target = e.target as HTMLElement;
+      if (target?.closest(".xterm") || target?.closest("input, textarea, [contenteditable]")) return;
       const map: Record<string, string> = { "1": "qa", "2": "dev", "3": "terminal" };
       const t = map[e.key];
       if (t) {

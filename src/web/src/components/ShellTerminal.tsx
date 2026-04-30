@@ -7,6 +7,10 @@ import { Tag, Button, Space, Tooltip } from "antd";
 import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
+function getFontSize(): number {
+  return parseInt(localStorage.getItem("termFontSize") || "14", 10);
+}
+
 export default function ShellTerminal({ fullscreen, sessionId, workerId }: { fullscreen?: boolean; sessionId?: string; workerId?: string }) {
   const termRef = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
@@ -14,23 +18,25 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   const wsRef = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [key, setKey] = useState(0);
-  const [fontSize, setFontSize] = useState(() => {
-    return parseInt(localStorage.getItem("termFontSize") || "14", 10);
-  });
+  const [fontSize, setFontSize] = useState(getFontSize);
 
-  const updateFontSize = (s: number) => {
+  const updateFontSize = useCallback((s: number) => {
     setFontSize(s);
     localStorage.setItem("termFontSize", String(s));
-  };
-
-  const doReconnect = useCallback(() => {
-    setKey((k) => k + 1);
+    // Update font size without reconnecting
+    if (term.current) {
+      term.current.options.fontSize = s;
+      fitAddon.current?.fit();
+    }
   }, []);
+
+  const doReconnect = useCallback(() => setKey((k) => k + 1), []);
 
   useEffect(() => {
     let retries = 0;
     const maxRetries = 3;
     let disposed = false;
+    let pingInterval: ReturnType<typeof setInterval>;
 
     if (!termRef.current) return;
 
@@ -43,26 +49,13 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
       letterSpacing: 0,
       allowTransparency: false,
       theme: {
-        background: "#1e1e1e",
-        foreground: "#d4d4d4",
-        cursor: "#d4d4d4",
+        background: "#1e1e1e", foreground: "#d4d4d4", cursor: "#d4d4d4",
         selectionBackground: "#264f78",
-        black: "#000000",
-        red: "#cd3131",
-        green: "#0dbc79",
-        yellow: "#e5e510",
-        blue: "#2472c8",
-        magenta: "#bc3fbc",
-        cyan: "#11a8cd",
-        white: "#e5e5e5",
-        brightBlack: "#666666",
-        brightRed: "#f14c4c",
-        brightGreen: "#23d18b",
-        brightYellow: "#f5f543",
-        brightBlue: "#3b8eea",
-        brightMagenta: "#d670d6",
-        brightCyan: "#29b8db",
-        brightWhite: "#ffffff",
+        black: "#000000", red: "#cd3131", green: "#0dbc79", yellow: "#e5e510",
+        blue: "#2472c8", magenta: "#bc3fbc", cyan: "#11a8cd", white: "#e5e5e5",
+        brightBlack: "#666666", brightRed: "#f14c4c", brightGreen: "#23d18b",
+        brightYellow: "#f5f543", brightBlue: "#3b8eea", brightMagenta: "#d670d6",
+        brightCyan: "#29b8db", brightWhite: "#ffffff",
       },
       allowProposedApi: true,
       scrollback: 5000,
@@ -73,10 +66,7 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     const fit = new FitAddon();
     fitAddon.current = fit;
     t.loadAddon(fit);
-
-    const webLinks = new WebLinksAddon();
-    t.loadAddon(webLinks);
-
+    t.loadAddon(new WebLinksAddon());
     t.open(termRef.current);
     fit.fit();
 
@@ -85,16 +75,20 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     const sessionParam = sessionId ? `&session=${encodeURIComponent(sessionId)}` : "";
     const workerParam = workerId ? `&worker_id=${encodeURIComponent(workerId)}` : "";
     const envParam = `&env_group=${localStorage.getItem("activeEnvGroup") || "default"}`;
-    const wsUrl = `${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}${envParam}`;
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(`${protocol}://${location.host}/ws/terminal?token=${token}${sessionParam}${workerParam}${envParam}`);
     wsRef.current = ws;
-    // Use binary for better performance with PTY data
     ws.binaryType = "arraybuffer";
 
     ws.onopen = () => {
       if (disposed) return;
       setStatus("connected");
       retries = 0;
+      // Keepalive ping every 30s to prevent proxy timeouts
+      pingInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }));
+        }
+      }, 30000);
     };
 
     ws.onmessage = (ev) => {
@@ -106,57 +100,47 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
       }
     };
 
-    ws.onclose = () => {
-      if (disposed) return;
-      setStatus("disconnected");
-    };
+    ws.onclose = () => { if (!disposed) setStatus("disconnected"); };
 
     ws.onerror = () => {
       if (disposed) return;
       setStatus("disconnected");
       if (retries < maxRetries) {
         retries++;
-        setTimeout(() => {
-          if (!disposed) doReconnect();
-        }, 1500 * retries);
+        setTimeout(() => { if (!disposed) doReconnect(); }, 1500 * retries);
       }
     };
 
-    // Forward keystrokes to the PTY
     t.onData((data: string) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(data);
-      }
+      if (ws.readyState === WebSocket.OPEN) ws.send(data);
     });
 
-    // Resize the PTY when the terminal is resized
     t.onResize((size: { cols: number; rows: number }) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "resize", cols: size.cols, rows: size.rows }));
       }
     });
 
-    const handleResize = () => {
-      fit.fit();
-    };
+    const handleResize = () => fit.fit();
     window.addEventListener("resize", handleResize);
 
-    // ResizeObserver for container size changes
-    const observer = new ResizeObserver(() => {
-      fit.fit();
-    });
-    if (termRef.current) {
-      observer.observe(termRef.current);
-    }
+    const observer = new ResizeObserver(() => fit.fit());
+    if (termRef.current) observer.observe(termRef.current);
+
+    // Periodic width check: refit every 2s to handle layout changes
+    const widthCheck = setInterval(() => fit.fit(), 2000);
 
     return () => {
       disposed = true;
+      clearInterval(pingInterval);
+      clearInterval(widthCheck);
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
       ws.close();
       t.dispose();
     };
-  }, [key, fontSize]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   const statusTag = {
     connecting: <Tag color="orange" style={{ margin: "2px 6px" }}>Connecting...</Tag>,
@@ -186,30 +170,17 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
           <Tooltip title="Clear terminal">
             <Button size="small" icon={<ClearOutlined />} onClick={() => {
               term.current?.clear();
-              // Send Ctrl+L to redraw prompt
-              if (wsRef.current?.readyState === WebSocket.OPEN) {
-                wsRef.current.send("\x0c");
-              }
+              if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x0c");
             }} />
           </Tooltip>
           <Tooltip title="Ctrl+C (interrupt)">
             <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
-              if (wsRef.current?.readyState === WebSocket.OPEN) {
-                wsRef.current.send("\x03");
-              }
+              if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
             }} />
           </Tooltip>
         </Space>
       </div>
-      <div
-        ref={termRef}
-        style={{
-          width: "100%",
-          height: fullscreen ? "calc(100vh - 50px)" : "100%",
-          background: "#1e1e1e",
-          flex: 1,
-        }}
-      />
+      <div ref={termRef} style={{ width: "100%", height: fullscreen ? "calc(100vh - 50px)" : "100%", background: "#1e1e1e", flex: 1 }} />
     </div>
   );
 }
