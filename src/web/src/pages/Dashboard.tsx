@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Table, Tag, Space, Spin, message, Popconfirm, Progress } from "antd";
+import { Card, Button, Table, Tag, Space, Spin, Skeleton, message, Popconfirm, Progress } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ThunderboltOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -156,8 +156,14 @@ export default function DashboardPage() {
   const runningCount = workers.filter((w) => w.status === "running").length;
 
   return (
-    <Spin spinning={loading}>
-      {health && (
+    <>
+      {loading && workers.length === 0 && (
+        <div style={{ padding: 16 }}>
+          <Skeleton active paragraph={{ rows: 6 }} />
+        </div>
+      )}
+      <Spin spinning={loading && workers.length > 0}>
+        {health && (
         <div style={{ marginBottom: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Tag color={health.db === "connected" ? "green" : "red"}>DB: {health.db}</Tag>
           <Tag color="blue">API: {health.api_latency_ms}ms</Tag>
@@ -342,5 +348,6 @@ export default function DashboardPage() {
         )}
       </Card>
     </Spin>
+  </>
   );
 }
