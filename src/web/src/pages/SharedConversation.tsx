@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Layout, Spin, Empty, Typography, Card, Tag } from "antd";
 import { MessageOutlined } from "@ant-design/icons";
 import api from "../api/client";
+import MarkdownMessage from "../components/MarkdownMessage";
 
 const { Content, Header } = Layout;
 
@@ -58,9 +59,13 @@ export default function SharedConversationPage() {
                   </span>
                 }
               >
-                <Typography.Paragraph style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 13 }}>
-                  {m.content}
-                </Typography.Paragraph>
+                {m.role === "assistant" ? (
+                  <div style={{ fontSize: 13 }}><MarkdownMessage content={m.content} /></div>
+                ) : (
+                  <Typography.Paragraph style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 13 }}>
+                    {m.content}
+                  </Typography.Paragraph>
+                )}
               </Card>
             ))}
           </div>

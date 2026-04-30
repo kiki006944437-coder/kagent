@@ -188,7 +188,11 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
                 <FileTextOutlined />
               </Button>
               <Button size="small" type="text"
-                onClick={() => window.open(`/api/containers/files/download?path=${encodeURIComponent(selectedPath)}`, "_blank")}
+                onClick={() => {
+                  const params = new URLSearchParams({ path: selectedPath });
+                  if (workerId) params.set("worker_id", workerId);
+                  window.open(`/api/containers/files/download?${params}`, "_blank");
+                }}
                 title="Download">
                 <DownloadOutlined />
               </Button>
