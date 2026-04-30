@@ -35,7 +35,7 @@
 ## 平台状态
 
 ```
-v0.9.5 | 500+ commits | 85+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
+v0.9.7 | 500+ commits | 90+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
 ```
 
 ---
@@ -117,8 +117,11 @@ v0.9.5 | 500+ commits | 85+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 
 - [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中 (延续)
 - [x] 对话内图片粘贴 — Ctrl+V 粘贴图片到聊天输入框，自动上传 ✅ v0.9.7
-- [ ] Git 状态集成 — FileTree 显示 git status (modified/staged)
+- [ ] Git 状态集成 — FileTree 显示 git status (modified/staged)  
 - [ ] Worker 快照备份 — 保存 worker 容器状态，恢复工作环境
+- [ ] 代码搜索 — Workspace 内全文搜索文件内容 (ripgrep)
+- [ ] 对话导出为 PDF — 支持 Markdown 渲染导出 PDF 文件
+- [ ] Agent 配置模板市场 — 分享和导入 agent config 模板
 
 ---
 
