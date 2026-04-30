@@ -49,6 +49,10 @@ export default function WorkerListPage() {
   const [schedStart, setSchedStart] = useState<string | undefined>();
   const [schedStop, setSchedStop] = useState<string | undefined>();
   const [schedDays, setSchedDays] = useState<string>("0,1,2,3,4");
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptTitle, setPromptTitle] = useState("");
+  const [promptValue, setPromptValue] = useState("");
+  const [promptAction, setPromptAction] = useState<(() => void) | null>(null);
   const [logsLoading, setLogsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -110,30 +114,37 @@ export default function WorkerListPage() {
     } catch { message.error("Failed to stop"); }
   }
 
+  function openPrompt(title: string, value: string, action: () => void) {
+    setPromptTitle(title);
+    setPromptValue(value);
+    setPromptOpen(true);
+    setPromptAction(() => action);
+  }
+
   async function handleClone(worker: Worker) {
-    const cloneName = prompt("Clone worker name:", worker.name + "-clone");
-    if (!cloneName) return;
-    try {
-      await api.post("/containers/workers", {
-        name: cloneName,
-        agent_config_id: selectedConfig,
-        env_group: selectedEnv,
-        skill_group: selectedSkills,
-        repo_ids: selectedRepos,
-      });
-      message.success(`Worker "${cloneName}" created`);
-      fetchAll();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
+    const cloneName = `${worker.name}-clone`;
+    openPrompt("Clone Worker", cloneName, async () => {
+      try {
+        await api.post("/containers/workers", {
+          name: promptValue || cloneName,
+          agent_config_id: selectedConfig, env_group: selectedEnv,
+          skill_group: selectedSkills, repo_ids: selectedRepos,
+        });
+        message.success(`Worker created`);
+        fetchAll();
+      } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
+    });
   }
 
   async function handleRename(worker: Worker) {
-    const newName = prompt("New name:", worker.name);
-    if (!newName || newName === worker.name) return;
-    try {
-      await api.put(`/containers/workers/${worker.id}/rename`, { name: newName });
-      message.success(`Renamed to "${newName}"`);
-      fetchAll();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Rename failed"); }
+    openPrompt("Rename Worker", worker.name, async () => {
+      if (!promptValue || promptValue === worker.name) return;
+      try {
+        await api.put(`/containers/workers/${worker.id}/rename`, { name: promptValue });
+        message.success(`Renamed`);
+        fetchAll();
+      } catch (e: any) { message.error(e.response?.data?.detail || "Rename failed"); }
+    });
   }
 
   async function handleExport(worker: Worker) {
@@ -310,22 +321,23 @@ export default function WorkerListPage() {
                 )}
                 <Dropdown menu={{ items: [
                   { key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => handleRename(record) },
-                  { key: "desc", icon: <EditOutlined />, label: "Set Description", onClick: async () => {
-                    const desc = prompt("Description:", record.description || "");
-                    if (desc === null) return;
-                    try {
-                      await api.put(`/containers/workers/${record.id}/rename`, { name: record.name, description: desc });
-                      message.success("Description updated");
-                      fetchAll();
-                    } catch { message.error("Failed"); }
+                  { key: "desc", icon: <EditOutlined />, label: "Set Description", onClick: () => {
+                    openPrompt("Description", record.description || "", async () => {
+                      try {
+                        await api.put(`/containers/workers/${record.id}/rename`, { name: record.name, description: promptValue });
+                        message.success("Description updated");
+                        fetchAll();
+                      } catch { message.error("Failed"); }
+                    });
                   }},
-                  { key: "tpl", icon: <SaveOutlined />, label: "Save as Template", onClick: async () => {
-                    const name = prompt("Template name:", record.name);
-                    if (!name) return;
-                    try {
-                      await api.post("/containers/templates", { worker_id: record.id, name });
-                      message.success(`Template "${name}" saved`);
-                    } catch { message.error("Failed to save template"); }
+                  { key: "tpl", icon: <SaveOutlined />, label: "Save as Template", onClick: () => {
+                    openPrompt("Template Name", record.name, async () => {
+                      if (!promptValue) return;
+                      try {
+                        await api.post("/containers/templates", { worker_id: record.id, name: promptValue });
+                        message.success("Template saved");
+                      } catch { message.error("Failed to save template"); }
+                    });
                   }},
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
@@ -374,6 +386,12 @@ export default function WorkerListPage() {
         <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
           {logsLoading ? "Loading..." : logsContent}
         </pre>
+      </Modal>
+      <Modal title={promptTitle} open={promptOpen}
+        onCancel={() => setPromptOpen(false)}
+        onOk={() => { promptAction?.(); setPromptOpen(false); }}>
+        <Input value={promptValue} onChange={(e) => setPromptValue(e.target.value)}
+          onPressEnter={() => { promptAction?.(); setPromptOpen(false); }} autoFocus />
       </Modal>
       <Modal title="Create Worker" open={open} onCancel={() => setOpen(false)} onOk={handleCreate} width={440}>
         <Space direction="vertical" style={{ width: "100%" }} size={12}>
