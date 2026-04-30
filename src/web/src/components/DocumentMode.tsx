@@ -336,7 +336,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
                 color: m.role === "user" ? "#fff" : "#000",
                 border: m.role === "assistant" ? "1px solid #d9d9d9" : "none",
               }}>
-                {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
+                {m.role === "assistant" ? <MarkdownMessage content={m.content} workerId={workerId} /> : m.content}
               </div>
             </div>
           ))}

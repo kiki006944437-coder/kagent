@@ -295,6 +295,23 @@ async def create_container(
 
         dk_container = await run_container(**run_kwargs)
         await reload_container(dk_container)
+
+        # Check if container actually came up (brief delay for init)
+        import time as _t
+        _t.sleep(0.5)
+        await reload_container(dk_container)
+        if dk_container.status not in ("running", "created"):
+            # Capture logs for diagnostics
+            try:
+                logs = dk_container.logs(tail=50).decode("utf-8", errors="replace")
+            except Exception:
+                logs = "(unavailable)"
+            try:
+                dk_container.remove(force=True)
+            except Exception:
+                pass
+            raise RuntimeError(f"Container failed to start (status={dk_container.status}). Logs:\n{logs[-500:]}")
+
         port = None
         ports = dk_container.attrs.get("NetworkSettings", {}).get("Ports", {})
         if "8000/tcp" in ports and ports["8000/tcp"]:
