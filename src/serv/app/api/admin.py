@@ -344,6 +344,23 @@ async def update_quotas(
     return {"code": 0, "message": "Quotas updated"}
 
 
+@router.get("/db-backup")
+async def db_backup(
+    admin: User = Depends(get_current_user),
+):
+    """Download a SQLite database backup (admin only)."""
+    _require_admin(admin)
+    import os
+    from fastapi.responses import FileResponse
+
+    db_url = os.environ.get("DATABASE_URL", "sqlite:///./data/app.db")
+    db_path = db_url.replace("sqlite:///", "")
+    if not os.path.isfile(db_path):
+        raise HTTPException(status_code=404, detail=f"Database not found at {db_path}")
+
+    return FileResponse(db_path, filename="k-agent-backup.db", media_type="application/octet-stream")
+
+
 @router.get("/logs")
 async def server_logs(
     lines: int = 200,
