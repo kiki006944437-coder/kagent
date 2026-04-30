@@ -117,7 +117,7 @@ v0.9.7 | 500+ commits | 90+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 
 - [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中 (延续)
 - [x] 对话内图片粘贴 — Ctrl+V 粘贴图片到聊天输入框，自动上传 ✅ v0.9.7
-- [ ] Git 状态集成 — FileTree 显示 git status (modified/staged)  
+- [x] Git 状态集成 — FileTree 显示彩色圆点 (M/modified, ??/untracked, staged) ✅ v0.9.7
 - [ ] Worker 快照备份 — 保存 worker 容器状态，恢复工作环境
 - [x] 代码搜索 — Workspace 侧边栏 grep 搜索文件内容 ✅ v0.9.7
 - [ ] 对话导出为 PDF — 支持 Markdown 渲染导出 PDF 文件
