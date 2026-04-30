@@ -56,7 +56,7 @@ export default function HelpModal({ open, onClose }: Props) {
           label: "About",
           children: (
             <div style={{ fontSize: 13, lineHeight: 1.8 }}>
-              <p><strong>K-Agent v0.1.5</strong></p>
+              <p><strong>K-Agent v0.9.2</strong></p>
               <p>Multi-tenant cloud agent platform — use Claude in your browser with isolated Docker containers.</p>
               <p><strong>Quick Start:</strong></p>
               <ol style={{ paddingLeft: 20 }}>

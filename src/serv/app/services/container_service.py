@@ -208,7 +208,8 @@ async def create_container(
 
     # Per-user quota
     user_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "max_user_workers"))
-    max_user = int(user_result.scalar_one_or_none().value) if user_result.scalar_one_or_none() else 3
+    user_setting = user_result.scalar_one_or_none()
+    max_user = int(user_setting.value) if user_setting and user_setting.value else 3
 
     user_running = await _count_user_running(db, user_id)
     if user_running >= max_user:
@@ -223,7 +224,8 @@ async def create_container(
     )
     global_count = global_running.scalar() or 0
     global_result = await db.execute(_sel(SystemSetting).where(SystemSetting.key == "max_global_workers"))
-    max_global = int(global_result.scalar_one_or_none().value) if global_result.scalar_one_or_none() else 8
+    global_setting = global_result.scalar_one_or_none()
+    max_global = int(global_setting.value) if global_setting and global_setting.value else 8
 
     if global_count >= max_global:
         raise RuntimeError(
@@ -391,10 +393,15 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
 
     result = await db.execute(select(Container).order_by(Container.created_at.desc()))
     containers = result.scalars().all()
+    # Pre-fetch all users in one query to avoid N+1
+    user_ids = list({c.user_id for c in containers})
+    user_map: dict[str, str] = {}
+    if user_ids:
+        u_result = await db.execute(select(User.id, User.username).where(User.id.in_(user_ids)))
+        user_map = {row[0]: row[1] for row in u_result.all()}
     data = []
     for c in containers:
-        u_result = await db.execute(select(User).where(User.id == c.user_id))
-        user = u_result.scalar_one_or_none()
+        username = user_map.get(c.user_id, "unknown")
         uptime = None
         if c.status == "running" and c.container_id:
             try:
@@ -413,7 +420,7 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
             {
                 "id": c.id,
                 "user_id": c.user_id,
-                "username": user.username if user else "unknown",
+                "username": username,
                 "name": c.name,
                 "status": c.status,
                 "container_id": c.container_id,

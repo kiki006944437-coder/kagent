@@ -121,7 +121,8 @@ export default function GlobalMonitor() {
       </Card>
 
       <Card title="User Usage Breakdown">
-        <Table dataSource={userStats} rowKey="user_id" size="small" pagination={false}
+        <Table dataSource={userStats} rowKey="user_id" size="small"
+          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t: number) => `${t} users` }}
           columns={[
             { title: "User", dataIndex: "username", render: (n: string, r: UserStat) => (
               <Space>{n}{r.is_admin && <Tag color="blue">admin</Tag>}{!r.is_active && <Tag color="red">inactive</Tag>}</Space>
@@ -139,7 +140,7 @@ export default function GlobalMonitor() {
         <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{serverLogs}</pre>
       </Modal>
       <div style={{ textAlign: "center", marginTop: 16, color: "#999", fontSize: 12 }}>
-        K-Agent v0.1.5
+        K-Agent v0.9.2
       </div>
     </Spin>
   );

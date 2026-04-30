@@ -88,17 +88,25 @@ async def list_sessions(
         .where(Conversation.user_id == user.id)
         .order_by(Conversation.created_at.desc())
     )
-    sessions = []
-    for c in result.scalars().all():
+    conversations = result.scalars().all()
+    # Batch-fetch message counts in one query to avoid N+1
+    conv_ids = [c.id for c in conversations]
+    count_map: dict[str, int] = {}
+    if conv_ids:
         cnt_result = await db.execute(
-            select(func.count()).select_from(Message).where(Message.conversation_id == c.id)
+            select(Message.conversation_id, func.count())
+            .where(Message.conversation_id.in_(conv_ids))
+            .group_by(Message.conversation_id)
         )
+        count_map = {row[0]: row[1] for row in cnt_result.all()}
+    sessions = []
+    for c in conversations:
         sessions.append(
             {
                 "id": c.id,
                 "title": c.title,
                 "created_at": c.created_at.isoformat() if c.created_at else None,
-                "message_count": cnt_result.scalar() or 0,
+                "message_count": count_map.get(c.id, 0),
             }
         )
     return {"code": 0, "data": {"sessions": sessions}}

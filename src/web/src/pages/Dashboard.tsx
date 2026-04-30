@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Table, Tag, Space, Spin, message } from "antd";
+import { Card, Button, Table, Tag, Space, Spin, message, Popconfirm } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ThunderboltOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -79,7 +79,7 @@ export default function DashboardPage() {
       const running = data.data?.workers?.filter((w: Worker) => w.status === "running").length || 0;
       document.title = running > 0 ? `● K-Agent (${running})` : "○ K-Agent";
     } catch {
-      setWorkers([]);
+      // keep existing state on error
     } finally {
       setLoading(false);
     }
@@ -166,7 +166,8 @@ export default function DashboardPage() {
                 {item.done ? (
                   <span style={{ color: "#52c41a" }}>{item.label} — done</span>
                 ) : (
-                  <a href={item.path}>{item.label} — {item.desc}</a>
+                  <span style={{ color: "#1677ff", cursor: "pointer" }}
+                    onClick={() => navigate(item.path)}>{item.label} — {item.desc}</span>
                 )}
               </div>
             ))}
@@ -265,11 +266,12 @@ export default function DashboardPage() {
                           onClick={() => navigate(`/workers/${record.id}/workspace/terminal`)}>
                           Terminal
                         </Button>
-                        <Button size="small" icon={<PauseCircleOutlined />}
-                          onClick={() => handleStop(record)}
-                          loading={actingWorker === record.id}>
-                          Stop
-                        </Button>
+                        <Popconfirm title="Stop this worker?" onConfirm={() => handleStop(record)}>
+                          <Button size="small" icon={<PauseCircleOutlined />}
+                            loading={actingWorker === record.id}>
+                            Stop
+                          </Button>
+                        </Popconfirm>
                       </>
                     ) : (
                       <Button size="small" icon={<PlayCircleOutlined />}

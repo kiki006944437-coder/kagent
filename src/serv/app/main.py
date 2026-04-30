@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="K-Agent",
-    version="0.3.4",
+    version="0.9.2",
     description="Multi-tenant cloud agent platform — isolated Claude Code environments per user",
     lifespan=lifespan,
 )
@@ -84,7 +84,7 @@ def _get_version() -> str:
             return result.stdout.strip().lstrip("v")
     except Exception:
         pass
-    return "0.3.5"
+    return "0.9.2"
 
 
 @app.middleware("http")

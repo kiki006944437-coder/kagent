@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select, Tooltip } from "antd";
 import {
@@ -46,6 +46,7 @@ export default function AppLayout() {
   const [announcement, setAnnouncement] = useState("");
   const [announceDismissed, setAnnounceDismissed] = useState(false);
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
+  const [version, setVersion] = useState("");
   // Auto-collapse sidebar on narrow screens
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
@@ -122,6 +123,11 @@ export default function AppLayout() {
           const settings = aRes.data?.data?.settings || aRes.data?.settings || {};
           setAnnouncement(settings.announcement || "");
         } catch { /* ignore */ }
+        // Fetch version from health endpoint
+        try {
+          const hRes = await api.get("/health");
+          if (hRes.data?.version) setVersion(hRes.data.version);
+        } catch { /* ignore */ }
       } catch { setBackendOnline(false); }
     };
     update();
@@ -132,7 +138,7 @@ export default function AppLayout() {
   if (loading) return <Spin size="large" style={{ display: "block", margin: "200px auto" }} />;
   if (!user) { navigate("/login"); return null; }
 
-  const menuItems = [
+  const menuItems = useMemo(() => [
     { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
     { key: "/workers", icon: <CloudServerOutlined />, label: (
       <Tooltip title={workerList.filter(w => w.status === "running").map(w => w.name).join(", ") || ""}>
@@ -156,7 +162,7 @@ export default function AppLayout() {
           { key: "/admin/settings", icon: <ToolOutlined />, label: t("settings") },
         ]
       : []),
-  ];
+  ], [runningWorkers, user.is_admin, viewAsAdmin, t, workerList]);
 
   const langItems = [
     { key: "en", label: "English" },
@@ -186,7 +192,7 @@ export default function AppLayout() {
           />
           {!collapsed && (
             <div style={{ padding: "8px 16px", fontSize: 11, color: "#999", borderTop: "1px solid #f0f0f0", textAlign: "center" }}>
-              K-Agent v0.3.4
+              K-Agent v{version || "0.9.2"}
             </div>
           )}
         </div>

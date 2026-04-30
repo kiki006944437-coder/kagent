@@ -45,17 +45,21 @@ async def list_users(
     _require_admin(admin)
     result = await db.execute(select(User).order_by(User.created_at.desc()))
     users = result.scalars().all()
+    # Pre-fetch containers for all users in one query to avoid N+1
+    user_ids = [u.id for u in users]
+    c_result = await db.execute(
+        select(Container.user_id, Container.status).where(Container.user_id.in_(user_ids))
+    )
+    container_status_map = {row[0]: row[1] for row in c_result.all()}
     data = []
     for u in users:
-        c_result = await db.execute(select(Container).where(Container.user_id == u.id))
-        container = c_result.scalar_one_or_none()
         data.append(
             {
                 "id": u.id,
                 "username": u.username,
                 "is_admin": u.is_admin,
                 "is_active": u.is_active,
-                "container_status": container.status if container else "none",
+                "container_status": container_status_map.get(u.id, "none"),
                 "last_login": u.last_login.isoformat() if u.last_login else None,
                 "created_at": u.created_at.isoformat() if u.created_at else None,
             }
