@@ -16,6 +16,53 @@ from ..services.stats_service import record_usage
 router = APIRouter(prefix="/api/conversation", tags=["conversation"])
 
 
+@router.get("/export-all")
+async def export_all_sessions(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Export all user conversations as a ZIP archive."""
+    import io
+    import json as _json
+    import zipfile
+
+    result = await db.execute(
+        select(Conversation)
+        .where(Conversation.user_id == user.id)
+        .order_by(Conversation.created_at.desc())
+    )
+    convs = result.scalars().all()
+
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for conv in convs:
+            msg_result = await db.execute(
+                select(Message)
+                .where(Message.conversation_id == conv.id)
+                .order_by(Message.created_at.asc())
+            )
+            messages = [
+                {"role": m.role, "content": m.content, "created_at": m.created_at.isoformat() if m.created_at else None}
+                for m in msg_result.scalars().all()
+            ]
+            data = _json.dumps({
+                "title": conv.title,
+                "created_at": conv.created_at.isoformat() if conv.created_at else None,
+                "messages": messages,
+            }, indent=2, ensure_ascii=False)
+            # Sanitize filename
+            safe_name = "".join(c for c in conv.title if c.isalnum() or c in " _-")[:50] or "chat"
+            zf.writestr(f"{safe_name}-{conv.id[:8]}.json", data)
+
+    zip_buf.seek(0)
+    from fastapi.responses import StreamingResponse
+    return StreamingResponse(
+        zip_buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename=k-agent-conversations-{len(convs)}.zip"},
+    )
+
+
 @router.get("/search")
 async def search_messages(
     q: str,

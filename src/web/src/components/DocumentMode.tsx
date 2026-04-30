@@ -199,6 +199,11 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
+              {sessions.length > 0 && (
+                <Button size="small" type="text" icon={<DownloadOutlined />}
+                  href="/api/conversation/export-all" target="_blank"
+                  title="Export all conversations as ZIP" />
+              )}
               {selectMode && selectedSessions.size > 0 && (
                 <Popconfirm title={`Delete ${selectedSessions.size} sessions?`} onConfirm={async () => {
                   try {

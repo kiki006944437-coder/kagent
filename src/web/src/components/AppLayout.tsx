@@ -173,6 +173,7 @@ export default function AppLayout() {
     { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
     { key: "/snippets", icon: <CodeOutlined />, label: "Snippets" },
     { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
+    { key: "/notifications", icon: <BellOutlined />, label: "Notifications" },
     { key: "/activity", icon: <HistoryOutlined />, label: "Activity" },
     ...(user.is_admin && viewAsAdmin
       ? [

@@ -27,6 +27,7 @@ const ContainerList = lazy(() => import("./pages/admin/ContainerList"));
 const TerminalPage = lazy(() => import("./pages/TerminalPage"));
 const FileViewPage = lazy(() => import("./pages/FileView"));
 const ActivityFeedPage = lazy(() => import("./pages/ActivityFeed"));
+const NotificationHistoryPage = lazy(() => import("./pages/NotificationHistory"));
 const SnippetsPage = lazy(() => import("./pages/SnippetsPage"));
 const SharedConversationPage = lazy(() => import("./pages/SharedConversation"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/ext" element={<Lazy><ExtPage /></Lazy>} />
           <Route path="/repo" element={<Lazy><RepoPage /></Lazy>} />
           <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
+          <Route path="/notifications" element={<Lazy><NotificationHistoryPage /></Lazy>} />
           <Route path="/snippets" element={<Lazy><SnippetsPage /></Lazy>} />
           <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
           <Route path="/activity" element={<Lazy><ActivityFeedPage /></Lazy>} />
