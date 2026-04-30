@@ -23,14 +23,7 @@
 
 ---
 
-## issue
-
-http://192.168.31.101:5181/api/containers/workers
-重点在 dev 1 ， 修复 启动 worker, 并且在 worker terminal 交互的过程优化
-review 代码中的bug, 主动学习开源代码, 参考 doc/terminal/design.md
-持续优化问题
-
-
+---
 
 ## 项目目标
 
@@ -82,6 +75,22 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 ### 优化
 
 - [x] Rate limiter 多 worker 支持 — DB-backed 替代 Redis ✅ v0.9.2
+- [x] antd → MUI 全量迁移 (36 files) ✅ v0.9.4
+- [x] Terminal 生命周期分离 — WS 重连不销毁 Terminal ✅ v0.9.4
+- [x] Terminal v2 优化 — ResizeObserver, debounce, font.ready, smoothScroll, max tabs ✅ v0.9.4
+- [x] React 19 兼容 — plugin-react-swc, Box component=form 移除 ✅ v0.9.4
+- [x] WebSocket StrictMode — 双侧修复 (ShellTerminal + useNotifications) ✅ v0.9.4
+- [x] 部署隔离 — dev1/dev2/dev3 + stable + prod 环境设计 ✅ v0.9.4
+
+### v0.9.4 规划
+
+- [x] dev1 环境部署 + worker 启动修复 ✅
+- [x] E2E 29/29 全部通过 ✅
+- [ ] Terminal 移动端触屏适配
+- [ ] Dark mode 全页面覆盖验证
+- [ ] Worker 列表增加资源使用率实时显示 (CPU/Mem sparkline)
+- [ ] 会话搜索增强 — 支持正则 + 时间范围过滤
+- [ ] 通知桌面推送 (Notification API)
 
 ---
 
