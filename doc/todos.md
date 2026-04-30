@@ -30,7 +30,7 @@
 ## 平台状态
 
 ```
-v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
+v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
 ```
 
 ---
@@ -39,20 +39,11 @@ v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 
 ### 新功能
 
-- [x] Activity Feed — 用户操作时间线 ✅ v0.9.2
-- [x] 会话搜索 + 导出 — 客户端搜索已实现, 服务端搜索已添加, 导出 MD/JSON ✅ v0.9.2
-- [x] WebSocket 通知推送 — 实时推送系统通知 ✅ v0.9.2
-- [x] 对话分享链接 — 团队协作查看共享对话 ✅ v0.9.2
-- [x] Token Usage DB 索引 (`recorded_at`) ✅ v0.9.2
-- [x] Messages 复合索引 (`conversation_id, created_at`) ✅ v0.9.2
-- [x] Global exception handler — 生产环境隐藏内部细节 ✅ v0.9.2
+- [ ] 消息内搜索 — 对话内容全文搜索 (目前仅标题搜索)
+- [ ] 工作区模板 — 预配置环境的新建向导
+- [ ] 批量操作 — 多 worker 启停/删除
 
-### 优化 (未完成)
-
-- [x] Docker SDK 调用 → `run_in_executor` ✅ v0.9.2 (container层完成, conversation/terminal待处理)
-- [x] Repo auth credentials 加密 ✅ v0.9.2
-
-### 优化 (未完成)
+### 优化
 
 - [ ] Rate limiter → Redis (支持多 worker)
 
@@ -65,7 +56,16 @@ v0.9.2 | 383 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 | P1-P14 全 Phase + Playwright E2E + Terminal 深度优化 | v0.8.x |
 | 对话持久化 + 多会话管理 + 文件操作 | v0.9.0 |
 | 移动端响应式优化 (侧边栏自适应) | v0.9.1 |
-| 版本号同步修复 + SystemSetting null-safety + Dashboard UX (Setup Progress/错误保持/停止确认/菜单优化/监控分页) | v0.9.2 |
-| Playwright E2E 自动测试框架 | v0.8.2 |
-| 登录失败 (DB连接池耗尽) | v0.8.7 |
-| React Router v7 警告 | v0.8.8 |
+| v0.9.2 全部功能 (详见下方) | v0.9.2 |
+
+### v0.9.2 功能清单
+
+| 类别 | 功能 |
+|------|------|
+| UX | Activity Feed (统一事件时间线), 会话搜索+导出, Dashboard预算仪表盘 |
+| 实时 | WebSocket 通知推送 (通知铃铛+未读badge) |
+| 协作 | 对话分享链接 (只读) |
+| 安全 | 命令注入修复 (shlex.quote), Repo auth Fernet加密, 异常详情隐藏(生产), Rate limiter asyncio.Lock |
+| 性能 | Docker SDK → run_in_executor异步, DB索引(token_usage/messages), N+1查询修复(3处) |
+| Bug修复 | SystemSetting null-safety, terminal ping leak, closed DB session, MultiTerminal stale closure, terminal auto-reconnect, rate limiter memory leak |
+| 部署 | Container idle timeout 5分钟倒数警告 |
