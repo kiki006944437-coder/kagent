@@ -23,6 +23,15 @@
 
 ---
 
+## issue
+
+http://192.168.31.101:5181/api/containers/workers
+重点在 dev 1 ， 修复 启动 worker, 并且在 worker terminal 交互的过程优化
+review 代码中的bug, 主动学习开源代码, 参考 doc/terminal/design.md
+持续优化问题
+
+
+
 ## 项目目标
 
 > 支持多人贡献的 web agent 平台, 让用户可以便捷的使用到云端 claude
@@ -33,7 +42,7 @@
 ## 平台状态
 
 ```
-v0.9.2 | 486 commits | 75 releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓
+v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean | Ruff clean | Build ✓ | Dev1 ✓
 ```
 
 ---
@@ -103,8 +112,10 @@ v0.9.2 | 486 commits | 75 releases | 55 unit tests | 29 e2e tests | TSC clean | 
 - [x] **Terminal 宽度仅 ~1/3 浏览器** — 容器 `overflow: auto` 导致 xterm 无法正确填充 → 已修复：改为 overflow: hidden + minHeight: 0
 - [x] **Terminal 长行换行堆叠** — 2 秒定时 fit() 导致尺寸抖动 + CSS padding 干扰 → 已修复：移除定时器，改用 ResizeObserver
 - [x] **Terminal 未置顶** — Tabs `flex: 1` 抢占空间 + 容器布局异常 → 已修复：Tabs 改为 flexShrink: 0
-- [ ] **Terminal 全屏模式 bug** — 待全面验证修复效果
+- [x] **Terminal 全屏模式 bug** — 已验证修复：flex布局、ResizeObserver、字体加载等待、smoothScroll:0、reconnect消息、useReducer ctrl ✅
 - [ ] **Terminal 移动端适配** — xterm 在触屏设备上的输入体验需优化
+- [x] **dev1 部署 + worker 启动** — 修复 USER_CONTAINER_IMAGE=stock-agent:latest + 数据路径 ✅
+- [x] **E2E dev1 验证** — 29/29 全部通过 (148s) ✅
 
 ---
 
