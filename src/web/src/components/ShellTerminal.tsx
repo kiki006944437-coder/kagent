@@ -4,7 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import { Tag, Button, Space, Tooltip } from "antd";
-import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
+import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined, ControlOutlined } from "@ant-design/icons";
 import { getToken } from "../api/auth";
 
 function getFontSize(): number {
@@ -19,6 +19,9 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [key, setKey] = useState(0);
   const [fontSize, setFontSize] = useState(getFontSize);
+  const [ctrlActive, setCtrlActive] = useState(false);
+  const ctrlRef = useRef(false);
+  ctrlRef.current = ctrlActive;
 
   const updateFontSize = useCallback((s: number) => {
     setFontSize(s);
@@ -112,7 +115,19 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     };
 
     t.onData((data: string) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(data);
+      if (ws.readyState !== WebSocket.OPEN) return;
+      // If Ctrl is toggled, convert lowercase letters to their Ctrl equivalent
+      if (ctrlRef.current && data.length === 1) {
+        const code = data.charCodeAt(0);
+        // a-z (97-122) → Ctrl+a to Ctrl+z (1-26)
+        if (code >= 97 && code <= 122) {
+          ws.send(String.fromCharCode(code - 96));
+          return;
+        }
+        // @ (64) → Ctrl+@ (0)
+        if (code === 64) { ws.send("\x00"); return; }
+      }
+      ws.send(data);
     });
 
     t.onResize((size: { cols: number; rows: number }) => {
@@ -130,7 +145,20 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     // Periodic width check: refit every 2s to handle layout changes
     const widthCheck = setInterval(() => fit.fit(), 2000);
 
+    // Prevent browser from intercepting terminal shortcuts (capture phase)
+    const preventBrowserShortcuts = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.metaKey) return;
+      // Check if focus is inside this terminal
+      if (!termRef.current?.contains(e.target as Node)) return;
+      const blocked = ["d", "w", "t", "n", "h", "j", "k", "q", "r", "s", "p"];
+      if (blocked.includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", preventBrowserShortcuts, true);
+
     return () => {
+      window.removeEventListener("keydown", preventBrowserShortcuts, true);
       disposed = true;
       clearInterval(pingInterval);
       clearInterval(widthCheck);
@@ -160,6 +188,14 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
           )}
         </Space>
         <Space size={4} style={{ margin: "2px 6px" }}>
+          <Tooltip title={ctrlActive ? "Ctrl ON — click to release" : "Ctrl OFF — click to activate"}>
+            <Button size="small" type={ctrlActive ? "primary" : "text"}
+              icon={<ControlOutlined />}
+              onClick={() => setCtrlActive((c) => !c)}
+              style={{ fontWeight: ctrlActive ? "bold" : "normal" }}>
+              Ctrl
+            </Button>
+          </Tooltip>
           <Tooltip title="Decrease font">
             <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
           </Tooltip>
