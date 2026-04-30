@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, Table, Tag, Space, Spin, message, Popconfirm } from "antd";
+import { Card, Button, Table, Tag, Space, Spin, message, Popconfirm, Progress } from "antd";
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, PlusOutlined, ThunderboltOutlined, CodeOutlined, CommentOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -19,6 +19,7 @@ export default function DashboardPage() {
   const [lastRefresh, setLastRefresh] = useState("");
   const [health, setHealth] = useState<{ db: string; version: string; api_latency_ms: number } | null>(null);
   const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
+  const [budget, setBudget] = useState<{ daily_pct: number; weekly_pct: number; weekly_cap: number }>({ daily_pct: 0, weekly_pct: 0, weekly_cap: 0 });
   const [workerStats, setWorkerStats] = useState<Record<string, { cpu_percent: number; mem_usage_mb: number }>>({});
   const [quickStarting, setQuickStarting] = useState(false);
   const [setupProgress, setSetupProgress] = useState({ config: false, env: false, skills: false, worker: false });
@@ -63,6 +64,13 @@ export default function DashboardPage() {
     } catch { /* ignore */ }
   }
 
+  async function fetchBudget() {
+    try {
+      const { data } = await api.get("/stats/tokens/budget");
+      setBudget(data.data || { daily_pct: 0, weekly_pct: 0, weekly_cap: 0 });
+    } catch { /* ignore */ }
+  }
+
   async function fetchWorkerStats() {
     try {
       const { data } = await api.get("/containers/workers/stats");
@@ -86,7 +94,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    checkHealth(); fetchWorkers(); fetchMyTokens(); checkSetup();
+    checkHealth(); fetchWorkers(); fetchMyTokens(); fetchBudget(); checkSetup();
     const interval = setInterval(() => { checkHealth(); fetchWorkers(); fetchWorkerStats(); }, 10000);
     return () => clearInterval(interval);
   }, []);
@@ -148,6 +156,20 @@ export default function DashboardPage() {
               Tokens: {myTokens.today >= 1000 ? `${(myTokens.today / 1000).toFixed(1)}K` : myTokens.today} today
               {myTokens.total > myTokens.today && ` / ${myTokens.total >= 1000000 ? `${(myTokens.total / 1000000).toFixed(1)}M` : myTokens.total >= 1000 ? `${(myTokens.total / 1000).toFixed(1)}K` : myTokens.total} total`}
             </Tag>
+          )}
+          {budget.weekly_cap > 0 && (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <Progress
+                type="circle"
+                percent={Math.min(budget.weekly_pct, 100)}
+                size={18}
+                strokeColor={budget.weekly_pct > 80 ? "#ff4d4f" : budget.weekly_pct > 50 ? "#faad14" : "#52c41a"}
+                format={() => ""}
+              />
+              <span style={{ fontSize: 11, color: "#999" }}>
+                {budget.weekly_pct > 0 ? `${budget.weekly_pct}%` : ""}
+              </span>
+            </div>
           )}
         </div>
       )}
