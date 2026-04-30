@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Input, Button, message, Layout, Modal, Space, Spin, List } from "antd";
-import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined, UpOutlined, ShareAltOutlined } from "@ant-design/icons";
+import { SendOutlined, CompressOutlined, PlusOutlined, MessageOutlined, DownloadOutlined, DeleteOutlined, DownOutlined, UpOutlined, ShareAltOutlined, RedoOutlined } from "@ant-design/icons";
 import api from "../api/client";
 import ContextBar from "./ContextBar";
 import FileTree from "./FileTree";
@@ -356,6 +356,18 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
         </div>
         <div style={{ padding: "8px 16px", borderTop: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
           <Button icon={<CompressOutlined />} onClick={handleCompress} loading={compressing}>Compress</Button>
+          <Button icon={<RedoOutlined />} onClick={async () => {
+            if (!sessionId) return;
+            try {
+              await api.post(`/conversation/sessions/${sessionId}/regenerate`);
+              // Re-send the last user message
+              const lastUserMsg = [...messages].reverse().find((m) => m.role === "user");
+              if (lastUserMsg) {
+                setMessages((m) => m.filter((x) => x.role !== "assistant" || x.timestamp < lastUserMsg.timestamp));
+                setInput(lastUserMsg.content);
+              }
+            } catch { message.error("Regenerate failed"); }
+          }} disabled={!sessionId}>Regenerate</Button>
           <Input.TextArea autoFocus value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); handleSend(); } }}
             placeholder="Type a message... (Ctrl+Enter to send)" autoSize={{ minRows: 1, maxRows: 6 }} showCount maxLength={4000} />

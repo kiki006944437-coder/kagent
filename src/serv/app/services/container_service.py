@@ -1,3 +1,4 @@
+import logging
 import os
 from datetime import UTC
 from pathlib import Path
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
 from .docker_async import (
+
+logger = logging.getLogger("container_service")
     exec_create,
     exec_start,
     get_client,
@@ -66,8 +69,8 @@ async def _inject_startup_config(
                     container_id, ["/bin/sh", "-c", script],
                 )
                 await exec_start(exec_result["Id"])
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"settings.json injection failed: {e}")
 
         # 2. Inject env vars from env group
         from ..models.env_group import EnvGroup
@@ -93,8 +96,8 @@ async def _inject_startup_config(
                         container_id, ["/bin/sh", "-c", script],
                     )
                     await exec_start(exec_result["Id"])
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning(f"env injection failed: {e}")
 
         # 3. Deploy skills to ~/.claude/skills/
         if skill_group_name:
@@ -127,8 +130,8 @@ async def _inject_startup_config(
                                 container_id, ["/bin/sh", "-c", script],
                             )
                             await exec_start(exec_result["Id"])
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.warning(f"skill deploy failed for {skill.name}: {e}")
 
         # 4. Clone repos to /work/<repo_name>
         if repo_ids:
@@ -178,8 +181,8 @@ async def _inject_startup_config(
                         container_id, ["/bin/sh", "-c", setup_script],
                     )
                     await exec_start(exec_result["Id"])
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning(f"repo clone failed for {repo.name}: {e}")
 
 
 def shlex_quote(s: str) -> str:

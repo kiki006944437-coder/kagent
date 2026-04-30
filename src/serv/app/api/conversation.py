@@ -409,6 +409,36 @@ async def delete_session(
     return {"code": 0, "message": "Deleted"}
 
 
+@router.post("/sessions/{session_id}/regenerate")
+async def regenerate_last(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete last assistant message (for regeneration by client re-sending)."""
+    conv_result = await db.execute(
+        select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user.id)
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    # Delete the last assistant message
+    last_msg_result = await db.execute(
+        select(Message)
+        .where(Message.conversation_id == session_id, Message.role == "assistant")
+        .order_by(Message.created_at.desc())
+        .limit(1)
+    )
+    last_msg = last_msg_result.scalar_one_or_none()
+    if last_msg:
+        await db.delete(last_msg)
+        await db.commit()
+        return {"code": 0, "message": "Last response removed — re-send to regenerate"}
+
+    return {"code": 0, "message": "No assistant message to regenerate"}
+
+
 @router.post("/sessions/bulk-delete")
 async def bulk_delete_sessions(
     session_ids: list[str],
