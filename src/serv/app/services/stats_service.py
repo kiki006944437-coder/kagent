@@ -28,7 +28,55 @@ async def record_usage(
     db.add(entry)
     await db.commit()
     await db.refresh(entry)
+
+    # Check quota and alert if threshold exceeded (async, best-effort)
+    try:
+        await _check_quota_alert(db, user_id)
+    except Exception:
+        pass
+
     return entry
+
+
+async def _check_quota_alert(db: AsyncSession, user_id: str):
+    """Check if user has exceeded 80% of token budget and send WS notification."""
+    from ..models.settings import SystemSetting
+
+    summary = await get_summary(db, user_id)
+    today_total = summary["today"]["total"]
+    week_total = summary["this_week"]["total"]
+
+    budget_result = await db.execute(
+        select(SystemSetting).where(
+            SystemSetting.key.in_(["default_token_budget_weekly", "default_token_budget_daily"])
+        )
+    )
+    budget_map = {s.key: int(s.value) for s in budget_result.scalars().all() if s.value and s.value.isdigit()}
+    weekly_cap = budget_map.get("default_token_budget_weekly", 0)
+    daily_cap = budget_map.get("default_token_budget_daily", 0)
+
+    triggered = False
+    detail = ""
+
+    if daily_cap > 0 and today_total >= daily_cap * 0.8 and today_total < daily_cap:
+        triggered = True
+        pct = round(today_total / daily_cap * 100)
+        detail = f"Token budget: {pct}% of daily cap used ({today_total}/{daily_cap})"
+    elif daily_cap > 0 and today_total >= daily_cap:
+        triggered = True
+        detail = f"Daily token cap reached! ({today_total}/{daily_cap})"
+
+    if not triggered and weekly_cap > 0 and week_total >= weekly_cap * 0.8:
+        triggered = True
+        pct = round(week_total / weekly_cap * 100)
+        detail = f"Token budget: {pct}% of weekly cap used ({week_total}/{weekly_cap})"
+
+    if triggered:
+        from ..services.event_bus import bus
+        await bus.publish(user_id, "quota_warning", detail, {
+            "today": today_total, "this_week": week_total,
+            "daily_cap": daily_cap, "weekly_cap": weekly_cap,
+        })
 
 
 async def get_time_series(
