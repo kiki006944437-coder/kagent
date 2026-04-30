@@ -367,3 +367,27 @@ async def delete_session(
     await db.delete(conv)
     await db.commit()
     return {"code": 0, "message": "Deleted"}
+
+
+@router.post("/sessions/bulk-delete")
+async def bulk_delete_sessions(
+    session_ids: list[str],
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete multiple conversations at once."""
+    deleted = 0
+    for sid in session_ids:
+        conv_result = await db.execute(
+            select(Conversation).where(Conversation.id == sid, Conversation.user_id == user.id)
+        )
+        conv = conv_result.scalar_one_or_none()
+        if conv is None:
+            continue
+        msg_result = await db.execute(select(Message).where(Message.conversation_id == sid))
+        for m in msg_result.scalars().all():
+            await db.delete(m)
+        await db.delete(conv)
+        deleted += 1
+    await db.commit()
+    return {"code": 0, "data": {"deleted": deleted, "total": len(session_ids)}}

@@ -41,6 +41,8 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [sessionSearch, setSessionSearch] = useState("");
   const [searchResults, setSearchResults] = useState<{ conversation_id: string; conversation_title: string; role: string; snippet: string }[]>([]);
   const [searching, setSearching] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedSessions, setSelectedSessions] = useState<Set<string>>(new Set());
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -191,6 +193,24 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
+              {selectMode && selectedSessions.size > 0 && (
+                <Popconfirm title={`Delete ${selectedSessions.size} sessions?`} onConfirm={async () => {
+                  try {
+                    await api.post("/conversation/sessions/bulk-delete", [...selectedSessions]);
+                    message.success(`${selectedSessions.size} sessions deleted`);
+                    setSelectedSessions(new Set());
+                    setSelectMode(false);
+                    if (selectedSessions.has(sessionId || "")) { setSessionId(null); setMessages([]); }
+                    loadSessions();
+                  } catch { message.error("Failed"); }
+                }}>
+                  <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+                </Popconfirm>
+              )}
+              <Button size="small" type="text" onClick={() => { setSelectMode(!selectMode); setSelectedSessions(new Set()); }}
+                style={{ color: selectMode ? "#1677ff" : "#999", fontWeight: selectMode ? 600 : 400 }}>
+                {selectMode ? "Done" : "Select"}
+              </Button>
               {sessionId && (<>
                 <Button size="small" type="text" icon={<ShareAltOutlined />}
                   title="Share conversation"
@@ -234,10 +254,17 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
           locale={{ emptyText: "No sessions yet — Start a chat in Q&A!" }}
           renderItem={(s) => (
             <List.Item
-              onClick={() => handleSelectSession(s.id)}
-              onDoubleClick={() => handleRenameSession(s.id)}
-              style={{ cursor: "pointer", padding: "4px 12px", background: s.id === sessionId ? "#e6f4ff" : undefined }}
+              onClick={() => selectMode
+                ? setSelectedSessions((prev) => { const n = new Set(prev); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })
+                : handleSelectSession(s.id)}
+              onDoubleClick={() => { if (!selectMode) handleRenameSession(s.id); }}
+              style={{ cursor: "pointer", padding: "4px 12px", background: selectMode && selectedSessions.has(s.id) ? "#e6f4ff" : s.id === sessionId ? "#f0f0f0" : undefined }}
             >
+              {selectMode && (
+                <span style={{ marginRight: 6, color: selectedSessions.has(s.id) ? "#1677ff" : "#ccc", fontSize: 14 }}>
+                  {selectedSessions.has(s.id) ? "☑" : "☐"}
+                </span>
+              )}
               <MessageOutlined style={{ marginRight: 8, fontSize: 12, color: "#999" }} />
               <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                 {s.title || "Chat"}
