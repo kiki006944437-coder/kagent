@@ -491,17 +491,18 @@ async def get_all_containers(db: AsyncSession) -> list[dict]:
 
 
 async def touch_container(user_id: str, db: AsyncSession | None = None) -> None:
-    """Update last-active timestamp on the container (DB + Docker label)."""
+    """Update last-active timestamp on the container (DB bulk update + Docker label)."""
     import time
     from datetime import datetime, UTC
 
-    # Update DB
+    # Update DB with bulk UPDATE (no SELECT+loop)
     if db:
-        result = await db.execute(
-            select(Container).where(Container.user_id == user_id, Container.status == "running")
+        from sqlalchemy import update as _update
+        await db.execute(
+            _update(Container)
+            .where(Container.user_id == user_id, Container.status == "running")
+            .values(last_active_at=datetime.now(UTC))
         )
-        for c in result.scalars().all():
-            c.last_active_at = datetime.now(UTC)
         await db.commit()
 
     # Update Docker labels (best effort)
