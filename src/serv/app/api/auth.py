@@ -1,6 +1,6 @@
 import time as _time
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -92,12 +92,44 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)):
     }
 
 
+def _validate_password_strength(password: str) -> str | None:
+    """Return error message if password is too weak, else None."""
+    if len(password) < 8:
+        return "Password must be at least 8 characters"
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_special = any(not c.isalnum() for c in password)
+    types = sum([has_upper, has_lower, has_digit, has_special])
+    if types < 2:
+        return "Password must contain at least 2 of: uppercase, lowercase, digit, special character"
+    return None
+
+
+# Registration rate limit: 5 per 10 minutes per IP
+_reg_attempts: dict[str, list[float]] = {}
+
+
 @router.post("/register")
-async def register(req: LoginRequest, db: AsyncSession = Depends(get_db)):
+async def register(req: LoginRequest, db: AsyncSession = Depends(get_db), request: Request = None):
     if len(req.username) < 3:
         raise HTTPException(status_code=400, detail="Username must be at least 3 characters")
-    if len(req.password) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+
+    pw_err = _validate_password_strength(req.password)
+    if pw_err:
+        raise HTTPException(status_code=400, detail=pw_err)
+
+    # Rate limit registration by IP
+    import time as _t
+    ip = getattr(request, "client", None)
+    ip_str = ip.host if ip else "unknown"
+    now = _t.time()
+    _reg_attempts.setdefault(ip_str, [])
+    _reg_attempts[ip_str] = [t for t in _reg_attempts[ip_str] if t > now - 600]
+    if len(_reg_attempts[ip_str]) >= 5:
+        raise HTTPException(status_code=429, detail="Too many registration attempts. Try again later.")
+    _reg_attempts[ip_str].append(now)
+
     existing = await db.execute(select(User).where(User.username == req.username))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="Username already exists")
