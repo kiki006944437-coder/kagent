@@ -563,6 +563,93 @@ async def idle_timeout(
     }
 
 
+# ── Worker Templates ──────────────────────────────────────────────────
+
+
+class CreateTemplateRequest(BaseModel):
+    worker_id: str
+    name: str
+    description: str | None = None
+
+
+@router.get("/templates")
+async def list_templates(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from ..models.template import WorkerTemplate
+
+    result = await db.execute(
+        select(WorkerTemplate)
+        .where(WorkerTemplate.user_id == user.id)
+        .order_by(WorkerTemplate.name)
+    )
+    templates = [
+        {"id": t.id, "name": t.name, "description": t.description,
+         "created_at": t.created_at.isoformat() if t.created_at else None}
+        for t in result.scalars().all()
+    ]
+    return {"code": 0, "data": {"templates": templates}}
+
+
+@router.post("/templates")
+async def save_template(
+    req: CreateTemplateRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from ..models.template import WorkerTemplate
+
+    c = await get_container_by_id(db, req.worker_id)
+    if c is None or c.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+
+    import json as _json
+    config = _json.dumps(_container_to_dict(c))
+    tmpl = WorkerTemplate(user_id=user.id, name=req.name, description=req.description, config_json=config)
+    db.add(tmpl)
+    await db.commit()
+    await db.refresh(tmpl)
+    return {"code": 0, "data": {"id": tmpl.id, "name": tmpl.name}}
+
+
+@router.get("/templates/{template_id}")
+async def get_template(
+    template_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from ..models.template import WorkerTemplate
+
+    result = await db.execute(
+        select(WorkerTemplate).where(WorkerTemplate.id == template_id, WorkerTemplate.user_id == user.id)
+    )
+    tmpl = result.scalar_one_or_none()
+    if tmpl is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    import json as _json
+    return {"code": 0, "data": {"id": tmpl.id, "name": tmpl.name, "config": _json.loads(tmpl.config_json)}}
+
+
+@router.delete("/templates/{template_id}")
+async def delete_template(
+    template_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from ..models.template import WorkerTemplate
+
+    result = await db.execute(
+        select(WorkerTemplate).where(WorkerTemplate.id == template_id, WorkerTemplate.user_id == user.id)
+    )
+    tmpl = result.scalar_one_or_none()
+    if tmpl is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    await db.delete(tmpl)
+    await db.commit()
+    return {"code": 0, "message": "Deleted"}
+
+
 # ── Settings sync ─────────────────────────────────────────────────────
 
 

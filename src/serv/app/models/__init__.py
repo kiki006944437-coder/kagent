@@ -11,5 +11,6 @@ from .repo import RepoAuth as RepoAuth  # noqa: F401
 from .settings import SystemSetting as SystemSetting  # noqa: F401
 from .skill import Skill as Skill  # noqa: F401
 from .skill import SkillGroup as SkillGroup  # noqa: F401
+from .template import WorkerTemplate as WorkerTemplate  # noqa: F401
 from .token_usage import TokenUsage as TokenUsage  # noqa: F401
 from .user import User as User  # noqa: F401

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined } from "@ant-design/icons";
+import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined, SaveOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
 interface Worker {
@@ -233,6 +233,14 @@ export default function WorkerListPage() {
                       message.success("Description updated");
                       fetchAll();
                     } catch { message.error("Failed"); }
+                  }},
+                  { key: "tpl", icon: <SaveOutlined />, label: "Save as Template", onClick: async () => {
+                    const name = prompt("Template name:", record.name);
+                    if (!name) return;
+                    try {
+                      await api.post("/containers/templates", { worker_id: record.id, name });
+                      message.success(`Template "${name}" saved`);
+                    } catch { message.error("Failed to save template"); }
                   }},
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
