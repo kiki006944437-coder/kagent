@@ -41,7 +41,7 @@ async def list_published(
         "code": 0,
         "data": {
             "items": [{
-                "id": i.id, "username": i.username, "item_type": i.item_type,
+                "id": i.id, "user_id": i.user_id, "username": i.username, "item_type": i.item_type,
                 "name": i.name, "title": i.title, "description": i.description,
                 "created_at": i.created_at.isoformat() if i.created_at else None,
             } for i in items],
@@ -225,7 +225,7 @@ async def my_publications(
         "code": 0,
         "data": {
             "items": [{
-                "id": i.id, "username": i.username, "item_type": i.item_type,
+                "id": i.id, "user_id": i.user_id, "username": i.username, "item_type": i.item_type,
                 "name": i.name, "title": i.title, "description": i.description,
                 "created_at": i.created_at.isoformat() if i.created_at else None,
             } for i in items],

@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { Button, Table, Tag, Space, Tabs, message, Card, Empty, Input } from "antd";
 import { ReloadOutlined, ImportOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import api from "../api/client";
+import { useAuthStore } from "../stores/authStore";
 
 interface Published {
-  id: string; username: string; item_type: string; name: string;
+  id: string; user_id?: string; username: string; item_type: string; name: string;
   title: string; description: string | null; created_at: string | null;
 }
 
@@ -19,6 +20,7 @@ export default function ExtPage() {
   const [importing, setImporting] = useState<string | null>(null);
   const [myMode, setMyMode] = useState(false);
   const [search, setSearch] = useState("");
+  const { user } = useAuthStore();
   const navigate = useNavigate();
 
   async function fetchItems() {
@@ -92,7 +94,10 @@ export default function ExtPage() {
           { title: "Title", dataIndex: "title", key: "title" },
           { title: "Type", dataIndex: "item_type", key: "type",
             render: (t: string) => <Tag color={typeColors[t]}>{typeLabels[t] || t}</Tag> },
-          { title: "Author", dataIndex: "username", key: "author" },
+          { title: "Author", dataIndex: "username", key: "author",
+            render: (name: string, r: Published) => (
+              <Space size={4}>{name}{r.user_id === user?.id && <Tag color="blue" style={{ fontSize: 10 }}>Yours</Tag>}</Space>
+            )},
           { title: "Description", dataIndex: "description", key: "desc",
             render: (d: string | null) => d || "-" },
           { title: "Published", dataIndex: "created_at", key: "created",
