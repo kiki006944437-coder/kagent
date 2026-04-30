@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.token_usage import TokenUsage
@@ -121,29 +121,42 @@ async def get_time_series(
 
 
 async def get_summary(db: AsyncSession, user_id: str) -> dict:
-
+    """Return today/this_week/this_month token usage in a single query."""
     now = datetime.now(UTC).replace(tzinfo=None)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_start = today_start - timedelta(days=now.weekday())
-
-    async def _sum_since(since: datetime) -> dict:
-        result = await db.execute(
-            select(
-                func.coalesce(func.sum(TokenUsage.input_tokens), 0),
-                func.coalesce(func.sum(TokenUsage.output_tokens), 0),
-            ).where(
-                TokenUsage.user_id == user_id,
-                TokenUsage.recorded_at >= since,
-            )
-        )
-        inp, out = result.one()
-        return {"input": inp, "output": out, "total": inp + out}
-
     month_start = today_start.replace(day=1)
+
+    result = await db.execute(
+        select(
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= today_start, TokenUsage.input_tokens), else_=0)
+            ), 0).label("today_input"),
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= today_start, TokenUsage.output_tokens), else_=0)
+            ), 0).label("today_output"),
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= week_start, TokenUsage.input_tokens), else_=0)
+            ), 0).label("week_input"),
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= week_start, TokenUsage.output_tokens), else_=0)
+            ), 0).label("week_output"),
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= month_start, TokenUsage.input_tokens), else_=0)
+            ), 0).label("month_input"),
+            func.coalesce(func.sum(
+                case((TokenUsage.recorded_at >= month_start, TokenUsage.output_tokens), else_=0)
+            ), 0).label("month_output"),
+        ).where(TokenUsage.user_id == user_id)
+    )
+    row = result.one()
     return {
-        "today": await _sum_since(today_start),
-        "this_week": await _sum_since(week_start),
-        "this_month": await _sum_since(month_start),
+        "today": {"input": row.today_input, "output": row.today_output,
+                   "total": row.today_input + row.today_output},
+        "this_week": {"input": row.week_input, "output": row.week_output,
+                       "total": row.week_input + row.week_output},
+        "this_month": {"input": row.month_input, "output": row.month_output,
+                        "total": row.month_input + row.month_output},
     }
 
 
