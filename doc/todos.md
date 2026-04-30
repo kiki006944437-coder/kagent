@@ -111,7 +111,14 @@ v0.9.5 | 500+ commits | 85+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] 对话 Markdown 导出 — 单会话 .md 导出 + ZIP 批量导出 ✅ v0.9.2
 - [x] 键盘快捷键参考面板 — Help 弹窗增加完整快捷键速查表 ✅ v0.9.6
 - [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中
-- [ ] 代码块一键运行 — 从 Markdown 代码块直接执行 shell 命令
+- [x] 代码块一键运行 — bash/sh 代码块 "Run" 按钮复制到剪贴板 ✅ v0.9.6
+
+### v0.9.7 规划
+
+- [ ] 会话分组 (Folder) — 将多个对话组织到文件夹中 (延续)
+- [ ] 对话内图片粘贴 — 从剪贴板粘贴图片到聊天
+- [ ] Git 状态集成 — FileTree 显示 git status (modified/staged)
+- [ ] Worker 快照备份 — 保存 worker 容器状态，恢复工作环境
 
 ---
 
