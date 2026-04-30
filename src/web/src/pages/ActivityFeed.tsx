@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Card, Timeline, Tag, Spin, Button, Empty, Typography } from "antd";
-import {
-  LoginOutlined, CloudServerOutlined, ThunderboltOutlined,
-  MessageOutlined, ReloadOutlined,
-} from "@ant-design/icons";
+import { Card, CardContent, Box, Chip, CircularProgress, Button, Typography, Stack, Divider } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import LoginIcon from "@mui/icons-material/Login";
+import CloudIcon from "@mui/icons-material/Cloud";
+import BoltIcon from "@mui/icons-material/Bolt";
+import MessageIcon from "@mui/icons-material/Message";
 import api from "../api/client";
 
 interface ActivityEvent {
@@ -14,19 +15,19 @@ interface ActivityEvent {
 }
 
 const eventIcons: Record<string, React.ReactNode> = {
-  "worker.created": <CloudServerOutlined style={{ color: "#52c41a" }} />,
-  "worker.started": <ThunderboltOutlined style={{ color: "#1677ff" }} />,
-  "worker.stopped": <ThunderboltOutlined style={{ color: "#faad14" }} />,
-  login: <LoginOutlined style={{ color: "#1677ff" }} />,
-  conversation_started: <MessageOutlined style={{ color: "#722ed1" }} />,
+  "worker.created": <CloudIcon sx={{ color: "#52c41a" }} fontSize="small" />,
+  "worker.started": <BoltIcon sx={{ color: "#1677ff" }} fontSize="small" />,
+  "worker.stopped": <BoltIcon sx={{ color: "#faad14" }} fontSize="small" />,
+  login: <LoginIcon sx={{ color: "#1677ff" }} fontSize="small" />,
+  conversation_started: <MessageIcon sx={{ color: "#722ed1" }} fontSize="small" />,
 };
 
-const eventColors: Record<string, string> = {
-  "worker.created": "green",
-  "worker.started": "blue",
-  "worker.stopped": "orange",
-  login: "blue",
-  conversation_started: "purple",
+const eventColors: Record<string, "success" | "primary" | "warning" | "secondary" | "default"> = {
+  "worker.created": "success",
+  "worker.started": "primary",
+  "worker.stopped": "warning",
+  login: "primary",
+  conversation_started: "secondary",
 };
 
 function fmtTime(ts: string | null): string {
@@ -56,34 +57,43 @@ export default function ActivityFeedPage() {
   useEffect(() => { fetchFeed(); }, []);
 
   return (
-    <Card
-      title="Activity Feed"
-      extra={<Button icon={<ReloadOutlined />} loading={loading} onClick={fetchFeed}>Refresh</Button>}
-    >
-      {events.length === 0 ? (
-        <Empty description="No activity yet. Start a conversation or create a worker to see events." />
-      ) : (
-        <Spin spinning={loading}>
-          <Timeline
-            items={events.map((e) => ({
-              dot: eventIcons[e.event_type] || undefined,
-              children: (
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Tag color={eventColors[e.event_type] || "default"}>
-                      {e.event_type}
-                    </Tag>
-                    <Typography.Text style={{ fontSize: 12, color: "#999" }}>
-                      {fmtTime(e.timestamp)}
-                    </Typography.Text>
-                  </div>
-                  <div style={{ marginTop: 4 }}>{e.detail}</div>
-                </div>
-              ),
-            }))}
-          />
-        </Spin>
-      )}
+    <Card>
+      <CardContent>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+          <Typography variant="h6">Activity Feed</Typography>
+          <Button startIcon={<RefreshIcon />} loading={loading} onClick={fetchFeed}>Refresh</Button>
+        </Stack>
+        {events.length === 0 ? (
+          <Box sx={{ textAlign: "center", py: 5, color: "text.disabled" }}>
+            <Typography>No activity yet. Start a conversation or create a worker to see events.</Typography>
+          </Box>
+        ) : (
+          <>
+            {loading && <CircularProgress size={24} sx={{ display: "block", mx: "auto", mb: 1 }} />}
+            <Stack spacing={0}>
+              {events.map((e, i) => (
+                <Box key={i} sx={{ position: "relative", pl: 5, pb: i < events.length - 1 ? 2.5 : 0 }}>
+                  <Box sx={{
+                    position: "absolute", left: 0, top: 4,
+                    width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                    bgcolor: "action.hover",
+                  }}>
+                    {eventIcons[e.event_type] || <BoltIcon fontSize="small" />}
+                  </Box>
+                  {i < events.length - 1 && <Divider orientation="vertical" sx={{ position: "absolute", left: 15, top: 40, bottom: 0, height: "auto" }} />}
+                  <Box>
+                    <Stack direction="row" alignItems="center" gap={1}>
+                      <Chip label={e.event_type} color={eventColors[e.event_type] || "default"} size="small" />
+                      <Typography variant="caption" color="text.disabled">{fmtTime(e.timestamp)}</Typography>
+                    </Stack>
+                    <Typography variant="body2" sx={{ mt: 0.5 }}>{e.detail}</Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Stack>
+          </>
+        )}
+      </CardContent>
     </Card>
   );
 }

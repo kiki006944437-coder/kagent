@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Input, Button, message, Card, Space, Empty, Tooltip, Spin, notification, Popconfirm, Layout, List, Typography } from "antd";
-import { SendOutlined, CopyOutlined, ReloadOutlined, ClearOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MessageOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { Box, TextField, Button, Card, CardContent, Stack, CircularProgress, Typography, IconButton, List, ListItemButton, ListItemText, Dialog, DialogTitle, DialogActions } from "@mui/material";
+import SendIcon from "@mui/icons-material/Send";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import ClearAllIcon from "@mui/icons-material/ClearAll";
+import MenuOpenIcon from "@mui/icons-material/MenuOpen";
+import MenuIcon from "@mui/icons-material/Menu";
+import MessageIcon from "@mui/icons-material/Message";
+import DeleteIcon from "@mui/icons-material/Delete";
+import AddIcon from "@mui/icons-material/Add";
+import { useToast } from "../hooks/useToast";
 import MarkdownMessage from "./MarkdownMessage";
 import api from "../api/client";
-
-const { Sider, Content } = Layout;
-const { Text } = Typography;
 
 interface ChatMessage { role: "user" | "assistant"; content: string; timestamp: number; thinking?: string }
 interface Session { id: string; title: string; created_at: string | null; message_count?: number }
@@ -24,33 +29,28 @@ function relativeTime(d: string | null): string {
 
 export default function QAMode({ workerId }: { workerId?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [todayTokens, setTodayTokens] = useState(0);
   const [modelName, setModelName] = useState("");
-  const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [confirmClear, setConfirmClear] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const inputRef = useRef<any>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
+  const { success, error } = useToast();
   const suggestions = ["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document", "Create a React component", "Optimize SQL query"];
   const [placeholder] = useState(suggestions[Math.floor(Math.random() * suggestions.length)]);
 
   useEffect(() => {
     api.get("/users/me/agent-config").then(({ data }) => setModelName(data.data?.model || "Claude"));
-    api.get("/containers/status").then(({ data }) => {
-      if (data.data) setQuotaRemaining((data.data.max_containers || 2) - (data.data.status === "running" ? 1 : 0));
-    });
     loadSessions();
   }, []);
 
   useEffect(() => {
-    api.get("/stats/tokens/summary").then(({ data }) => {
-      setTodayTokens(data.data?.today?.total || 0);
-    });
+    api.get("/stats/tokens/summary").then(({ data }) => setTodayTokens(data.data?.today?.total || 0));
   }, [messages]);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
@@ -71,45 +71,17 @@ export default function QAMode({ workerId }: { workerId?: string }) {
     } catch { setMessages([]); }
   }
 
-  function handleNewChat() {
-    setSessionId(null);
-    setMessages([]);
-    inputRef.current?.focus();
-  }
-
-  function handleSelectSession(id: string) {
-    setSessionId(id);
-    loadMessages(id);
-  }
+  function handleNewChat() { setSessionId(null); setMessages([]); inputRef.current?.focus(); }
+  function handleSelectSession(id: string) { setSessionId(id); loadMessages(id); }
 
   async function handleDeleteSession(id: string) {
-    try {
-      await api.delete(`/conversation/sessions/${id}`);
-      if (sessionId === id) { setSessionId(null); setMessages([]); }
-      loadSessions();
-      message.success("Deleted");
-    } catch { message.error("Delete failed"); }
+    try { await api.delete(`/conversation/sessions/${id}`); if (sessionId === id) { setSessionId(null); setMessages([]); } loadSessions(); success("Deleted"); }
+    catch { error("Delete failed"); }
   }
 
-  async function handleRetry() {
-    const userMsgs = messages.filter((m) => m.role === "user");
-    if (userMsgs.length === 0) return;
-    const lastUser = userMsgs[userMsgs.length - 1];
-    setMessages((m) => m.slice(0, -1));
-    doSend(lastUser.content);
-  }
+  function handleStop() { abortRef.current?.abort(); setSending(false); }
 
-  function handleStop() {
-    abortRef.current?.abort();
-    setSending(false);
-  }
-
-  async function handleSend() {
-    const text = input.trim();
-    if (!text) return;
-    setInput("");
-    doSend(text);
-  }
+  async function handleSend() { const text = input.trim(); if (!text) return; setInput(""); doSend(text); }
 
   async function doSend(prompt: string) {
     if (!prompt.trim()) return;
@@ -123,13 +95,8 @@ export default function QAMode({ workerId }: { workerId?: string }) {
     try {
       const token = localStorage.getItem("access_token");
       const response = await fetch("/api/conversation/stream", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          prompt,
-          conversation_id: sessionId || undefined,
-          worker_id: workerId || undefined,
-        }),
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ prompt, conversation_id: sessionId || undefined, worker_id: workerId || undefined }),
         signal: controller.signal,
       });
       const reader = response.body?.getReader();
@@ -161,177 +128,148 @@ export default function QAMode({ workerId }: { workerId?: string }) {
       if (!sessionId) { await loadSessions(); }
     } catch {
       try {
-        const { data } = await api.post("/conversation/send", {
-          prompt,
-          conversation_id: sessionId || undefined,
-          worker_id: workerId || undefined,
-        });
-        setMessages((m) => m.map((msg2, i) =>
-          i === m.length - 1 ? { ...msg2, content: data.data.response } : msg2
-        ));
-        if (!sessionId && data.data?.conversation_id) {
-          setSessionId(data.data.conversation_id);
-          await loadSessions();
-        }
+        const { data } = await api.post("/conversation/send", { prompt, conversation_id: sessionId || undefined, worker_id: workerId || undefined });
+        setMessages((m) => m.map((msg2, i) => i === m.length - 1 ? { ...msg2, content: data.data.response } : msg2));
+        if (!sessionId && data.data?.conversation_id) { setSessionId(data.data.conversation_id); await loadSessions(); }
       } catch (e: any) {
-        const key = `retry-${Date.now()}`;
         const detail = e.response?.data?.detail || e.response?.statusText || "";
-        let desc = "Is your worker running?";
-        if (detail.includes("No running worker") || detail.includes("Container not running"))
-          desc = "No running worker. Start one from the Dashboard.";
-        else if (detail.includes("401") || detail.includes("auth"))
-          desc = "API authentication failed. Check your Agent Config token.";
-        else if (detail.includes("timed out") || detail.includes("timeout"))
-          desc = "Request timed out. The API may be slow or unreachable.";
-        else if (detail)
-          desc = detail;
-        notification.error({
-          message: "Send failed",
-          description: desc,
-          btn: <Space>
-            <Button size="small" onClick={() => { notification.destroy(key); doSend(prompt); }}>Retry</Button>
-            <Button size="small" onClick={() => { notification.destroy(key); navigate("/workers"); }}>Workers</Button>
-          </Space>,
-          key,
-          duration: 0,
-        });
+        error(detail || "Send failed — is your worker running?");
         setMessages((m) => m.slice(0, -1));
       }
-    } finally {
-      setSending(false);
-    }
+    } finally { setSending(false); }
   }
 
+  const SIDEBAR_W = 220;
+
   return (
-    <Layout style={{ background: "#fff", height: "100%" }}>
+    <Box sx={{ display: "flex", height: "100%", bgcolor: "background.paper" }}>
       {sidebarOpen && (
-        <Sider width={200} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
-          <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontWeight: 600, fontSize: 13 }}>History</span>
-            <Space size={2}>
-              <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewChat} />
-              <Button size="small" type="text" icon={<MenuFoldOutlined />} onClick={() => setSidebarOpen(false)} />
-            </Space>
-          </div>
-          <List
-            size="small"
-            dataSource={sessions}
-            locale={{ emptyText: <div style={{ textAlign: "center", color: "#bbb", fontSize: 11, padding: 16 }}>No conversations yet</div> }}
-            renderItem={(s) => (
-              <List.Item
+        <Box sx={{ width: SIDEBAR_W, bgcolor: "#fafafa", borderRight: 1, borderColor: "divider", overflow: "auto", flexShrink: 0 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ p: 1, borderBottom: 1, borderColor: "divider" }}>
+            <Typography variant="body2" fontWeight={600}>History</Typography>
+            <Stack direction="row" gap={0.5}>
+              <IconButton size="small" onClick={handleNewChat}><AddIcon fontSize="small" /></IconButton>
+              <IconButton size="small" onClick={() => setSidebarOpen(false)}><MenuOpenIcon fontSize="small" /></IconButton>
+            </Stack>
+          </Stack>
+          <List dense disablePadding>
+            {sessions.length === 0 ? (
+              <Box sx={{ textAlign: "center", color: "text.disabled", fontSize: 11, py: 2 }}>No conversations yet</Box>
+            ) : sessions.map((s) => (
+              <ListItemButton key={s.id} selected={s.id === sessionId}
                 onClick={() => handleSelectSession(s.id)}
-                style={{ cursor: "pointer", padding: "6px 12px", background: s.id === sessionId ? "#e6f4ff" : undefined }}
-              >
-                <MessageOutlined style={{ marginRight: 8, fontSize: 11, color: "#999", flexShrink: 0 }} />
-                <Text ellipsis style={{ fontSize: 11, flex: 1 }}>{s.title || "Chat"}</Text>
-                <span style={{ fontSize: 10, color: "#bbb", marginRight: 2, flexShrink: 0 }}>{relativeTime(s.created_at)}</span>
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} style={{ fontSize: 10 }}
-                  onClick={(e) => { e.stopPropagation(); handleDeleteSession(s.id); }} />
-              </List.Item>
-            )}
-          />
-        </Sider>
+                sx={{ px: 1.5, py: 0.5 }}>
+                <MessageIcon sx={{ mr: 1, fontSize: 11, color: "text.disabled", flexShrink: 0 }} />
+                <ListItemText primary={s.title || "Chat"} primaryTypographyProps={{ fontSize: 11, noWrap: true }} />
+                <Typography variant="caption" color="text.disabled" sx={{ mr: 0.5, flexShrink: 0 }}
+                  onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleDeleteSession(s.id); }}>
+                  {relativeTime(s.created_at)}
+                </Typography>
+                <IconButton size="small" sx={{ fontSize: 10 }}
+                  onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleDeleteSession(s.id); }}><DeleteIcon sx={{ fontSize: 12 }} /></IconButton>
+              </ListItemButton>
+            ))}
+          </List>
+        </Box>
       )}
-      <Content style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ textAlign: "center", padding: "4px 12px", fontSize: 12, color: "#999", background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Space size={4}>
-            {!sidebarOpen && (
-              <Button size="small" type="text" icon={<MenuUnfoldOutlined />} onClick={() => setSidebarOpen(true)} />
-            )}
-            <span>{modelName && `Model: ${modelName}`}{quotaRemaining !== null && ` | Quota: ${quotaRemaining} slots free`}</span>
-          </Space>
-          <Space size={8}>
+      <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
+          <Stack direction="row" spacing={0.5} alignItems="center">
+            {!sidebarOpen && <IconButton size="small" onClick={() => setSidebarOpen(true)}><MenuIcon fontSize="small" /></IconButton>}
+            <Typography variant="caption" color="text.disabled">
+              {modelName && `Model: ${modelName}`}
+            </Typography>
+          </Stack>
+          <Stack direction="row" spacing={1} alignItems="center">
             {messages.length > 0 && (<>
-              <Button size="small" type="text" onClick={() => {
+              <IconButton size="small" onClick={() => {
                 const text = messages.map((m) => `${m.role === "user" ? "You" : "Claude"}: ${m.content}`).join("\n\n");
-                navigator.clipboard.writeText(text);
-                message.success("Copied all");
-              }}>Copy All</Button>
-              <Popconfirm title="Clear?" onConfirm={handleNewChat}>
-                <Button size="small" type="text" icon={<ClearOutlined />}>Clear</Button>
-              </Popconfirm>
+                navigator.clipboard.writeText(text); success("Copied all");
+              }}><ContentCopyIcon fontSize="small" /></IconButton>
+              <IconButton size="small" onClick={() => setConfirmClear(true)}><ClearAllIcon fontSize="small" /></IconButton>
             </>)}
-            {todayTokens > 0 && <span>Tokens today: {todayTokens >= 1000 ? `${(todayTokens / 1000).toFixed(1)}K` : todayTokens}</span>}
-          </Space>
-        </div>
-        <div style={{ flex: 1, display: "flex" }}>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto", padding: 16 }}>
-            <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+            {todayTokens > 0 && <Typography variant="caption" color="text.disabled">Tokens: {todayTokens >= 1000 ? `${(todayTokens/1000).toFixed(1)}K` : todayTokens}</Typography>}
+          </Stack>
+        </Stack>
+        <Box sx={{ flex: 1, display: "flex" }}>
+          <Box sx={{ flex: 1, display: "flex", flexDirection: "column", maxWidth: 700, mx: "auto", p: 2 }}>
+            <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
               {sending && messages.length > 0 && messages[messages.length - 1].role === "user" && (
-                <Card size="small" style={{ marginBottom: 12, background: "#fff", borderColor: "#d9d9d9" }}
-                  title="Claude" extra={<span style={{ fontSize: 11, color: "#999" }}>Thinking...</span>}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", padding: 12 }}>
-                    <Spin size="small" /><span style={{ color: "#999" }}>Waiting for response...</span>
-                  </div>
+                <Card sx={{ mb: 1.5, bgcolor: "background.paper" }}>
+                  <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <CircularProgress size={16} />
+                      <Typography variant="body2" color="text.secondary">Waiting for response...</Typography>
+                    </Stack>
+                  </CardContent>
                 </Card>
               )}
               {messages.length === 0 ? (
-                <div style={{ textAlign: "center", marginTop: 80 }}>
-                  <Empty description="Ask Claude anything" />
-                  <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 16 }}>
+                <Box sx={{ textAlign: "center", mt: 10 }}>
+                  <Typography variant="body1" color="text.disabled">Ask Claude anything</Typography>
+                  <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" sx={{ mt: 2 }}>
                     {["Explain quantum computing", "Write a Python script", "Debug this error", "Summarize a document"].map((s) => (
-                      <Button key={s} size="small" onClick={() => { setInput(s); }}>{s}</Button>
+                      <Button key={s} size="small" variant="outlined" onClick={() => setInput(s)}>{s}</Button>
                     ))}
-                  </div>
-                </div>
+                  </Stack>
+                </Box>
               ) : (
                 messages.map((m, i) => (
-                  <Card
-                    key={i}
-                    size="small"
-                    className="msg-enter"
-                    style={{
-                      marginBottom: 12,
-                      background: m.role === "user" ? "#e6f4ff" : "#fff",
-                      borderColor: m.role === "user" ? "#91caff" : "#d9d9d9",
-                    }}
-                    title={m.role === "user" ? "You" : "Claude"}
-                    extra={
-                      <Space size={4}>
-                        <span style={{ fontSize: 11, color: "#999" }}>{new Date(m.timestamp).toLocaleTimeString()}</span>
-                        {m.role === "assistant" && (<>
-                          <Tooltip title="Copy"><Button size="small" type="text" icon={<CopyOutlined />}
-                            onClick={() => { navigator.clipboard.writeText(m.content); message.success("Copied"); }} /></Tooltip>
-                          <Tooltip title="Retry"><Button size="small" type="text" icon={<ReloadOutlined />}
-                            onClick={handleRetry} /></Tooltip>
-                        </>)}
-                      </Space>
-                    }
-                  >
-                    <div style={{ fontSize: 14 }}>
+                  <Card key={i} sx={{ mb: 1.5, bgcolor: m.role === "user" ? "#e6f4ff" : "background.paper", borderColor: m.role === "user" ? "#91caff" : "divider" }}>
+                    <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
+                        <Typography variant="caption" fontWeight={600}>{m.role === "user" ? "You" : "Claude"}</Typography>
+                        <Stack direction="row" spacing={0.5} alignItems="center">
+                          <Typography variant="caption" color="text.disabled">{new Date(m.timestamp).toLocaleTimeString()}</Typography>
+                          {m.role === "assistant" && (<>
+                            <IconButton size="small" onClick={() => { navigator.clipboard.writeText(m.content); success("Copied"); }}><ContentCopyIcon sx={{ fontSize: 14 }} /></IconButton>
+                            <IconButton size="small" onClick={async () => {
+                              const userMsgs = messages.filter((x) => x.role === "user");
+                              if (userMsgs.length === 0) return;
+                              const lastUser = userMsgs[userMsgs.length - 1];
+                              setMessages((x) => x.slice(0, -1));
+                              doSend(lastUser.content);
+                            }}><RefreshIcon sx={{ fontSize: 14 }} /></IconButton>
+                          </>)}
+                        </Stack>
+                      </Stack>
                       {m.role === "assistant" && (m as any).thinking && (
                         <details style={{ marginBottom: 8 }}>
                           <summary style={{ color: "#999", cursor: "pointer", fontSize: 12 }}>Thinking...</summary>
-                          <div style={{ color: "#666", fontSize: 12, marginTop: 4, padding: 8, background: "#f5f5f5", borderRadius: 4, whiteSpace: "pre-wrap" }}>{(m as any).thinking}</div>
+                          <Box sx={{ color: "text.secondary", fontSize: 12, mt: 0.5, p: 1, bgcolor: "#f5f5f5", borderRadius: 1, whiteSpace: "pre-wrap" }}>{(m as any).thinking}</Box>
                         </details>
                       )}
-                      {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
-                    </div>
+                      <Box sx={{ fontSize: 14 }}>
+                        {m.role === "assistant" ? <MarkdownMessage content={m.content} /> : m.content}
+                      </Box>
+                    </CardContent>
                   </Card>
                 ))
               )}
               <div ref={chatEnd} />
-            </div>
-            <div style={{ display: "flex", gap: 8, padding: "8px 0" }}>
-              <Input.TextArea
-                ref={inputRef}
-                autoFocus
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
+            </Box>
+            <Box sx={{ display: "flex", gap: 1, py: 1 }}>
+              <TextField multiline minRows={1} maxRows={4} fullWidth autoFocus size="small"
+                value={input} onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                 placeholder={`e.g. "${placeholder}"`}
-                autoSize={{ minRows: 1, maxRows: 4 }}
-                showCount maxLength={4000}
-              />
+                slotProps={{ htmlInput: { maxLength: 4000 } }} />
               {sending ? (
-                <Button danger onClick={handleStop}>Stop</Button>
+                <Button color="error" onClick={handleStop}>Stop</Button>
               ) : (
-                <Button type="primary" icon={<SendOutlined />} onClick={handleSend}>Send</Button>
+                <Button variant="contained" endIcon={<SendIcon />} onClick={handleSend}>Send</Button>
               )}
-            </div>
-          </div>
-        </div>
-      </Content>
-    </Layout>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+      <Dialog open={confirmClear} onClose={() => setConfirmClear(false)}>
+        <DialogTitle>Clear conversation?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
+          <Button onClick={() => { handleNewChat(); setConfirmClear(false); }}>Clear</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

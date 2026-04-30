@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Layout, Spin, Empty, Typography, Card, Tag } from "antd";
-import { MessageOutlined } from "@ant-design/icons";
+import { Box, CircularProgress, Typography, Card, CardContent, Chip, AppBar, Toolbar } from "@mui/material";
+import MessageIcon from "@mui/icons-material/Message";
 import api from "../api/client";
 import MarkdownMessage from "../components/MarkdownMessage";
-
-const { Content, Header } = Layout;
 
 interface SharedMsg { role: string; content: string; created_at: string | null }
 
@@ -29,51 +27,57 @@ export default function SharedConversationPage() {
     })();
   }, [token]);
 
-  if (loading) return <Spin size="large" style={{ display: "block", margin: "80px auto" }} />;
+  if (loading) return <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}><CircularProgress /></Box>;
 
   return (
-    <Layout style={{ minHeight: "100vh", background: "#f5f5f5" }}>
-      <Header style={{ background: "#fff", borderBottom: "1px solid #f0f0f0", display: "flex", alignItems: "center", gap: 16 }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title>
-        <Tag color="blue">Shared</Tag>
-      </Header>
-      <Content style={{ maxWidth: 800, margin: "0 auto", padding: 24, width: "100%" }}>
+    <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+      <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: "divider" }}>
+        <Toolbar sx={{ gap: 2 }}>
+          <Typography variant="h6">{title}</Typography>
+          <Chip label="Shared" color="primary" size="small" />
+        </Toolbar>
+      </AppBar>
+      <Box sx={{ maxWidth: 800, mx: "auto", p: 3 }}>
         {error ? (
-          <Empty description={error} />
+          <Box sx={{ textAlign: "center", py: 10, color: "text.disabled" }}>
+            <Typography>{error}</Typography>
+          </Box>
         ) : (
-          <div>
+          <Box>
             {messages.map((m, i) => (
               <Card
                 key={i}
-                size="small"
-                style={{ marginBottom: 12, background: m.role === "assistant" ? "#f6ffed" : "#f0f5ff" }}
-                title={
-                  <span style={{ fontSize: 12 }}>
-                    <MessageOutlined style={{ marginRight: 6 }} />
+                sx={{
+                  mb: 1.5,
+                  bgcolor: m.role === "assistant" ? "#f6ffed" : "#f0f5ff",
+                }}
+              >
+                <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+                  <Typography variant="caption">
+                    <MessageIcon fontSize="inherit" sx={{ mr: 0.5, verticalAlign: "middle" }} />
                     {m.role === "user" ? "User" : "Claude"}
                     {m.created_at && (
-                      <span style={{ color: "#999", marginLeft: 8, fontSize: 10 }}>
+                      <Typography component="span" variant="caption" color="text.disabled" sx={{ ml: 1 }}>
                         {new Date(m.created_at).toLocaleString()}
-                      </span>
+                      </Typography>
                     )}
-                  </span>
-                }
-              >
-                {m.role === "assistant" ? (
-                  <div style={{ fontSize: 13 }}><MarkdownMessage content={m.content} /></div>
-                ) : (
-                  <Typography.Paragraph style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 13 }}>
-                    {m.content}
-                  </Typography.Paragraph>
-                )}
+                  </Typography>
+                  <Box sx={{ mt: 0.5, fontSize: 13 }}>
+                    {m.role === "assistant" ? (
+                      <MarkdownMessage content={m.content} />
+                    ) : (
+                      <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>{m.content}</Typography>
+                    )}
+                  </Box>
+                </CardContent>
               </Card>
             ))}
-          </div>
+          </Box>
         )}
-        <div style={{ textAlign: "center", marginTop: 24, color: "#999", fontSize: 11 }}>
+        <Typography variant="caption" color="text.disabled" textAlign="center" sx={{ mt: 3, display: "block" }}>
           Shared from K-Agent
-        </div>
-      </Content>
-    </Layout>
+        </Typography>
+      </Box>
+    </Box>
   );
 }

@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Tabs, Alert, Button, Space, message, Breadcrumb } from "antd";
-import { FileTextOutlined, CodeOutlined, CommentOutlined, HomeOutlined } from "@ant-design/icons";
+import { Tabs, Tab, Alert, AlertTitle, Button, Stack, Breadcrumbs, Link, Typography, Box } from "@mui/material";
+import HomeIcon from "@mui/icons-material/Home";
+import CommentIcon from "@mui/icons-material/Comment";
+import CodeIcon from "@mui/icons-material/Code";
+import DescriptionIcon from "@mui/icons-material/Description";
+import { useToast } from "../hooks/useToast";
 import QAMode from "../components/QAMode";
 import DocumentMode from "../components/DocumentMode";
 import MultiTerminal from "../components/MultiTerminal";
 import api from "../api/client";
 
-const TAB_MAP: Record<string, string> = {
-  qa: "qa",
-  dev: "document",
-  terminal: "shell",
-};
+const TAB_MAP: Record<string, string> = { qa: "qa", dev: "document", terminal: "shell" };
 
 function tabToRoute(tab: string): string {
   const r: Record<string, string> = { qa: "qa", document: "dev", shell: "terminal" };
@@ -19,12 +19,8 @@ function tabToRoute(tab: string): string {
 }
 
 interface WorkerInfo {
-  id: string;
-  name: string;
-  status: string;
-  port: number | null;
-  container_id: string | null;
-  description?: string | null;
+  id: string; name: string; status: string;
+  port: number | null; container_id: string | null; description?: string | null;
 }
 
 export default function WorkspacePage() {
@@ -33,46 +29,35 @@ export default function WorkspacePage() {
   const [worker, setWorker] = useState<WorkerInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { success, error } = useToast();
 
   useEffect(() => {
     const checkWorker = async () => {
       setLoading(true);
       try {
-        // If we have a workerId, check that specific worker
         if (workerId) {
-          const { data } = await api.get("/containers/status", {
-            params: { worker_id: workerId },
-          });
+          const { data } = await api.get("/containers/status", { params: { worker_id: workerId } });
           if (data.data) setWorker(data.data);
         } else {
-          // Auto-select first running worker
           const { data } = await api.get("/containers/workers");
           const workers = data.data?.workers || [];
           const running = workers.find((w: WorkerInfo) => w.status === "running");
           if (running) {
             setWorker(running);
-            // Redirect to canonical URL
             navigate(`/workers/${running.id}/workspace/${tabToRoute(activeKey)}`, { replace: true });
-          } else {
-            setWorker(null);
-          }
+          } else { setWorker(null); }
         }
-      } catch {
-        setWorker(null);
-      } finally {
-        setLoading(false);
-      }
+      } catch { setWorker(null); }
+      finally { setLoading(false); }
     };
     checkWorker();
     const interval = setInterval(checkWorker, 15000);
     return () => clearInterval(interval);
   }, [workerId]);
 
-  // Keyboard shortcuts: Ctrl+1/2/3 for QA/Dev/Terminal
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
-      // Don't intercept when focus is in terminal or text input
       const target = e.target as HTMLElement;
       if (target?.closest(".xterm") || target?.closest("input, textarea, [contenteditable]")) return;
       const map: Record<string, string> = { "1": "qa", "2": "dev", "3": "terminal" };
@@ -91,67 +76,65 @@ export default function WorkspacePage() {
 
   if (!worker || worker.status !== "running") {
     return (
-      <Alert
-        type="warning" showIcon
-        message="No Running Worker"
-        description={
-          <Space direction="vertical" style={{ marginTop: 8 }}>
-            <span>Create or start a worker before using the Workspace.</span>
-            <Space>
-              <Button type="primary" onClick={async () => {
-                if (workerId) {
-                  try {
-                    await api.post("/containers/start", null, { params: { worker_id: workerId } });
-                    message.success("Worker starting...");
-                    window.location.reload();
-                  } catch (e: any) {
-                    message.error(e.response?.data?.detail || "Failed to start");
-                  }
-                }
-              }}>Start Worker</Button>
-              <Button onClick={() => navigate("/workers")}>Go to Workers</Button>
-              <Button type="primary" onClick={async () => {
-                try {
-                  const { data } = await api.post("/containers/workers", { name: "default" });
-                  message.success("Worker created! Refreshing...");
-                  navigate(`/workers/${data.data.id}/workspace/qa`);
-                } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
-              }}>Quick Create Worker</Button>
-            </Space>
-          </Space>
-        }
-      />
+      <Alert severity="warning">
+        <AlertTitle>No Running Worker</AlertTitle>
+        <Typography variant="body2" sx={{ mb: 1 }}>Create or start a worker before using the Workspace.</Typography>
+        <Stack direction="row" spacing={1}>
+          <Button variant="contained" onClick={async () => {
+            if (workerId) {
+              try {
+                await api.post("/containers/start", null, { params: { worker_id: workerId } });
+                success("Worker starting...");
+                window.location.reload();
+              } catch (e: any) { error(e.response?.data?.detail || "Failed to start"); }
+            }
+          }}>Start Worker</Button>
+          <Button onClick={() => navigate("/workers")}>Go to Workers</Button>
+          <Button variant="contained" onClick={async () => {
+            try {
+              const { data } = await api.post("/containers/workers", { name: "default" });
+              success("Worker created! Refreshing...");
+              navigate(`/workers/${data.data.id}/workspace/qa`);
+            } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
+          }}>Quick Create Worker</Button>
+        </Stack>
+      </Alert>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 110px)" }}>
-      <Breadcrumb style={{ padding: "4px 16px", fontSize: 12, borderBottom: "1px solid #f0f0f0", flexShrink: 0 }}
-        items={[
-          { title: <a href="/"><HomeOutlined /></a> },
-          { title: <a href="/workers">Workers</a> },
-          { title: worker.name },
-        ]} />
-      <div style={{ padding: "2px 16px", fontSize: 12, color: "#999", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 16, alignItems: "center", flexShrink: 0 }}>
-        {worker.description && <span style={{ color: "#666" }}>{worker.description}</span>}
-        {worker.port && <span>Port: {worker.port}</span>}
-        <span>Dir: /work</span>
-        <span style={{ marginLeft: "auto", color: "#bbb" }}>Ctrl+1/2/3 switch tabs</span>
-      </div>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 110px)" }}>
+      <Box sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
+        <Breadcrumbs sx={{ fontSize: 12 }}>
+          <Link href="/" underline="hover" color="inherit"><HomeIcon fontSize="inherit" sx={{ mr: 0.5 }} />Home</Link>
+          <Link href="/workers" underline="hover" color="inherit">Workers</Link>
+          <Typography variant="caption">{worker.name}</Typography>
+        </Breadcrumbs>
+      </Box>
+      <Box sx={{ display: "flex", gap: 2, alignItems: "center", px: 2, py: 0.5, fontSize: 12, color: "text.disabled", borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
+        {worker.description && <Typography variant="caption" color="text.secondary">{worker.description}</Typography>}
+        {worker.port && <Typography variant="caption">Port: {worker.port}</Typography>}
+        <Typography variant="caption">Dir: /work</Typography>
+        <Typography variant="caption" sx={{ ml: "auto" }} color="text.disabled">Ctrl+1/2/3 switch tabs</Typography>
+      </Box>
       <Tabs
-        activeKey={activeKey}
-        onChange={(key) => {
+        value={activeKey}
+        onChange={(_, key) => {
           localStorage.setItem("workspaceTab", key);
           const base = workerId ? `/workers/${workerId}/workspace` : "/workspace";
           navigate(`${base}/${tabToRoute(key)}`, { replace: true });
         }}
-        style={{ flex: 1, display: "flex", flexDirection: "column" }}
-        items={[
-          { key: "qa", label: <span><CommentOutlined /> Q&A</span>, children: <QAMode workerId={worker.id} /> },
-          { key: "document", label: <span><FileTextOutlined /> Dev Mode</span>, children: <DocumentMode workerId={worker.id} /> },
-          { key: "shell", label: <span><CodeOutlined /> Terminal</span>, children: <MultiTerminal workerId={worker.id} /> },
-        ]}
-      />
-    </div>
+        sx={{ flex: 1, display: "flex", flexDirection: "column", "& .MuiTabs-flexContainer": { borderBottom: 1, borderColor: "divider" } }}
+      >
+        <Tab value="qa" label={<><CommentIcon fontSize="small" sx={{ mr: 0.5 }} />Q&A</>} />
+        <Tab value="document" label={<><DescriptionIcon fontSize="small" sx={{ mr: 0.5 }} />Dev Mode</>} />
+        <Tab value="shell" label={<><CodeIcon fontSize="small" sx={{ mr: 0.5 }} />Terminal</>} />
+      </Tabs>
+      <Box sx={{ flex: 1, overflow: "auto" }}>
+        {activeKey === "qa" && <QAMode workerId={worker.id} />}
+        {activeKey === "document" && <DocumentMode workerId={worker.id} />}
+        {activeKey === "shell" && <MultiTerminal workerId={worker.id} />}
+      </Box>
+    </Box>
   );
 }

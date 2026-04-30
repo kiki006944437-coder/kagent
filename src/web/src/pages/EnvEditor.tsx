@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { Button, Table, Modal, Input, Space, message, Popconfirm, Tag, Form, Tooltip } from "antd";
-import { PlusOutlined, DeleteOutlined, CopyOutlined, ReloadOutlined, InfoCircleOutlined, CloudUploadOutlined } from "@ant-design/icons";
+import { Button, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Stack, Chip, Box, Typography, IconButton, Tooltip } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import InfoIcon from "@mui/icons-material/Info";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 import { loadDraft, clearDraft } from "../hooks/useDraft";
 
@@ -12,19 +18,24 @@ interface EnvGroup {
   created_at: string | null;
 }
 
+interface VarPair { key: string; value: string }
+
 export default function EnvEditorPage() {
   const [groups, setGroups] = useState<EnvGroup[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<EnvGroup | null>(null);
-  const [form] = Form.useForm();
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+  const [vars, setVars] = useState<VarPair[]>([{ key: "", value: "" }]);
+  const { success, error } = useToast();
 
   async function fetchGroups() {
     setLoading(true);
     try {
       const { data } = await api.get("/env/groups");
       setGroups(data.data?.groups || []);
-    } catch { message.error("Failed to load env groups"); }
+    } catch { error("Failed to load env groups"); }
     finally { setLoading(false); }
   }
 
@@ -32,163 +43,167 @@ export default function EnvEditorPage() {
 
   function handleEdit(group: EnvGroup) {
     setEditing(group);
-    const pairs = Object.entries(group.vars).map(([k, v]) => ({ key: k, value: v }));
-    form.setFieldsValue({ name: group.name, description: group.description, vars: pairs });
+    setName(group.name);
+    setDesc(group.description || "");
+    setVars(Object.entries(group.vars).map(([k, v]) => ({ key: k, value: v })));
     setOpen(true);
   }
 
   function handleNew() {
     setEditing(null);
     const draft = loadDraft("env-form");
-    form.resetFields();
-    if (draft) {
-      form.setFieldsValue(draft);
+    if (draft && (draft as any).vars) {
+      setName((draft as any).name || "");
+      setDesc((draft as any).description || "");
+      setVars((draft as any).vars || [{ key: "", value: "" }]);
     } else {
-      form.setFieldsValue({ name: "", description: "", vars: [{ key: "", value: "" }] });
+      setName("");
+      setDesc("");
+      setVars([{ key: "", value: "" }]);
     }
     setOpen(true);
   }
 
-  async function handleSave(values: { name: string; description?: string; vars?: { key: string; value: string }[] }) {
+  async function handleSave() {
+    const v = vars.filter((v) => v.key.trim());
     try {
       await api.post("/env/groups", {
-        name: values.name,
-        description: values.description || "",
-        vars: (values.vars || []).filter((v) => v.key.trim()),
+        name,
+        description: desc,
+        vars: v,
       });
-      message.success(editing ? "Updated" : "Created");
+      success(editing ? "Updated" : "Created");
       clearDraft("env-form");
       setOpen(false);
       fetchGroups();
     } catch (e: any) {
-      message.error(e.response?.data?.detail || "Failed to save");
+      error(e.response?.data?.detail || "Failed to save");
     }
   }
 
   async function handleDelete(name: string) {
     try {
       await api.delete(`/env/groups/${name}`);
-      message.success("Deleted");
+      success("Deleted");
       fetchGroups();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
   async function handleCopy(group: EnvGroup) {
-    const targetName = group.name + "-copy";
-    if (!targetName) return;
     try {
-      await api.post("/env/groups/copy", { source_name: group.name, target_name: targetName });
-      message.success("Copied");
+      await api.post("/env/groups/copy", { source_name: group.name, target_name: group.name + "-copy" });
+      success("Copied");
       fetchGroups();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
   async function handlePublish(group: EnvGroup) {
     try {
       const { data } = await api.post("/ext/publish", {
-        item_type: "env", name: group.name,
-        title: group.name,
-        description: group.description,
+        item_type: "env", name: group.name, title: group.name, description: group.description,
       });
-      message.success(data.data?.message || "Published to Extensions");
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+      success(data.data?.message || "Published to Extensions");
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
+  const isSensitive = (k: string) => /(KEY|TOKEN|SECRET|PASSWORD|AUTH|PWD|CRED)/i.test(k);
+
   return (
-    <div>
-      <Space style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleNew}>New Group</Button>
-        <Button icon={<ReloadOutlined />} onClick={fetchGroups}>Refresh</Button>
+    <Box>
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={handleNew}>New Group</Button>
+        <Button startIcon={<RefreshIcon />} onClick={fetchGroups}>Refresh</Button>
         <Tooltip title="Env vars from the selected group are injected when a worker starts or a new terminal tab is opened. Running terminals are not affected by env changes.">
-          <Tag icon={<InfoCircleOutlined />} color="blue" style={{ cursor: "help" }}>How env works</Tag>
+          <Chip icon={<InfoIcon />} label="How env works" color="primary" variant="outlined" size="small" />
         </Tooltip>
-      </Space>
+      </Stack>
 
-      <Table
-        dataSource={groups}
-        rowKey="id"
-        loading={loading}
-        columns={[
-          { title: "Name", dataIndex: "name", key: "name", render: (n: string) => <strong>{n}</strong> },
-          { title: "Description", dataIndex: "description", key: "desc", render: (d: string | null) => d || "-" },
-          { title: "Created", dataIndex: "created_at", key: "created",
-            render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
-          {
-            title: "Variables", dataIndex: "vars", key: "vars",
-            render: (v: Record<string, string>) => {
-              const keys = Object.keys(v);
-              const isSensitive = (k: string) =>
-                /(KEY|TOKEN|SECRET|PASSWORD|AUTH|PWD|CRED)/i.test(k);
-              return keys.length === 0
-                ? <span style={{ color: "#bbb" }}>empty</span>
-                : <Space size={4} wrap>{keys.map((k) => (
-                    <Tag key={k}>{k}={isSensitive(k) ? "••••••" : v[k]}</Tag>
-                  ))}</Space>;
-            },
-          },
-          {
-            title: "Actions", key: "actions",
-            render: (_: unknown, record: EnvGroup) => (
-              <Space size="small">
-                <Button size="small" onClick={() => handleEdit(record)}>Edit</Button>
-                <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(record)}>Copy</Button>
-                <Button size="small" icon={<CloudUploadOutlined />} onClick={() => handlePublish(record)}
-                  title="Publish to Community Extensions">Publish</Button>
-                {record.name !== "default" && (
-                  <Popconfirm title="Delete?" onConfirm={() => handleDelete(record.name)}>
-                    <Button size="small" danger icon={<DeleteOutlined />} />
-                  </Popconfirm>
-                )}
-              </Space>
-            ),
-          },
-        ]}
-      />
-
-      <Modal
-        title={editing ? `Edit: ${editing.name}` : "New Env Group"}
-        open={open}
-        onCancel={() => setOpen(false)}
-        onOk={() => form.submit()}
-        width={600}
-      >
-        <Form form={form} layout="vertical" onFinish={handleSave}
-          onValuesChange={(_, all) => {
-            if (all.name || all.description || all.vars?.length)
-              localStorage.setItem("draft:env-form", JSON.stringify(all));
-          }}>
-          <Form.Item name="name" label="Group Name" rules={[{ required: true }]}>
-            <Input placeholder="e.g. production, staging, dev" disabled={!!editing} />
-          </Form.Item>
-          <Form.Item name="description" label="Description">
-            <Input placeholder="What is this group for?" />
-          </Form.Item>
-          <Form.List name="vars">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...rest }) => (
-                  <Space key={key} style={{ display: "flex", marginBottom: 8 }} align="baseline">
-                    <Form.Item {...rest} name={[name, "key"]} rules={[{ required: true, message: "Key" }]}>
-                      <Input placeholder="KEY" style={{ width: 200 }} />
-                    </Form.Item>
-                    <span>=</span>
-                    <Form.Item {...rest} name={[name, "value"]} rules={[{ required: true, message: "Value" }]}>
-                      <Input placeholder="value" style={{ width: 250 }} />
-                    </Form.Item>
-                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} />
-                  </Space>
-                ))}
-                <Button type="dashed" onClick={() => add({ key: "", value: "" })} block>
-                  + Add Variable
-                </Button>
-              </>
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Created</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Variables</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableRow><TableCell colSpan={5} align="center">Loading...</TableCell></TableRow>
+            ) : groups.length === 0 ? (
+              <TableRow><TableCell colSpan={5} align="center">No env groups yet</TableCell></TableRow>
+            ) : (
+              groups.map((g) => (
+                <TableRow key={g.id}>
+                  <TableCell><strong>{g.name}</strong></TableCell>
+                  <TableCell>{g.description || "-"}</TableCell>
+                  <TableCell>{g.created_at ? new Date(g.created_at).toLocaleDateString() : "-"}</TableCell>
+                  <TableCell>
+                    <Stack direction="row" gap={0.5} flexWrap="wrap">
+                      {Object.keys(g.vars).length === 0 ? (
+                        <Typography variant="caption" color="text.disabled">empty</Typography>
+                      ) : (
+                        Object.entries(g.vars).map(([k, v]) => (
+                          <Chip key={k} label={`${k}=${isSensitive(k) ? "••••••" : v}`} size="small" variant="outlined" />
+                        ))
+                      )}
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Stack direction="row" gap={0.5}>
+                      <Button size="small" onClick={() => handleEdit(g)}>Edit</Button>
+                      <IconButton size="small" onClick={() => handleCopy(g)}><ContentCopyIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" onClick={() => handlePublish(g)} title="Publish"><CloudUploadIcon fontSize="small" /></IconButton>
+                      {g.name !== "default" && (
+                        <IconButton size="small" color="error" onClick={() => handleDelete(g.name)}><DeleteIcon fontSize="small" /></IconButton>
+                      )}
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
-          </Form.List>
-          <div style={{ fontSize: 11, color: "#999", marginTop: 8 }}>
-            <InfoCircleOutlined /> Running terminals are NOT affected by env changes. Open a new terminal tab to pick up updated env vars.
-          </div>
-        </Form>
-      </Modal>
-    </div>
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>{editing ? `Edit: ${editing.name}` : "New Env Group"}</DialogTitle>
+        <DialogContent>
+          <TextField label="Group Name" fullWidth margin="normal" size="small"
+            value={name} onChange={(e) => setName(e.target.value)}
+            disabled={!!editing} placeholder="e.g. production, staging, dev" required />
+          <TextField label="Description" fullWidth margin="normal" size="small"
+            value={desc} onChange={(e) => setDesc(e.target.value)}
+            placeholder="What is this group for?" />
+          <Typography variant="body2" sx={{ mt: 2, mb: 1, fontWeight: 600 }}>Variables</Typography>
+          {vars.map((v, i) => (
+            <Stack key={i} direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+              <TextField size="small" placeholder="KEY" value={v.key}
+                onChange={(e) => { const n = [...vars]; n[i] = { ...n[i], key: e.target.value }; setVars(n); }}
+                sx={{ width: 200 }} />
+              <Typography>=</Typography>
+              <TextField size="small" placeholder="value" value={v.value}
+                onChange={(e) => { const n = [...vars]; n[i] = { ...n[i], value: e.target.value }; setVars(n); }}
+                sx={{ width: 250 }} />
+              <IconButton size="small" color="error" onClick={() => { const n = vars.filter((_, j) => j !== i); setVars(n.length ? n : [{ key: "", value: "" }]); }}>
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          ))}
+          <Button size="small" onClick={() => setVars([...vars, { key: "", value: "" }])} fullWidth>
+            + Add Variable
+          </Button>
+          <Typography variant="caption" color="text.disabled" sx={{ mt: 1, display: "flex", alignItems: "center", gap: 0.5 }}>
+            <InfoIcon fontSize="inherit" /> Running terminals are NOT affected by env changes. Open a new terminal tab to pick up updated env vars.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={handleSave} disabled={!name.trim()}>Save</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

@@ -35,8 +35,8 @@ def page(browser):
 def _login(page: Page):
     """Log in via the frontend login form and return the access token."""
     page.goto(f"{BASE_URL}/login")
-    page.wait_for_selector("input[id*='username']", timeout=10000)
-    page.fill("input[id*='username']", ADMIN_USER)
+    page.wait_for_selector("input[type='text']", timeout=10000)
+    page.fill("input[type='text']", ADMIN_USER)
     page.fill("input[type='password']", ADMIN_PASS)
     page.click("button[type='submit']")
     # Wait for navigation to dashboard
@@ -49,7 +49,7 @@ def _login(page: Page):
 
 def test_login_page_loads(page: Page):
     page.goto(f"{BASE_URL}/login")
-    expect(page.locator("input[id*='username']")).to_be_visible()
+    expect(page.locator("input[type='text']")).to_be_visible()
     expect(page.locator("input[type='password']")).to_be_visible()
     expect(page.locator("button[type='submit']")).to_be_visible()
 
@@ -61,7 +61,7 @@ def test_login_success(page: Page):
 
 def test_login_bad_password(page: Page):
     page.goto(f"{BASE_URL}/login")
-    page.fill("input[id*='username']", "admin")
+    page.fill("input[type='text']", "admin")
     page.fill("input[type='password']", "wrongpassword")
     page.click("button[type='submit']")
     # Should see error message

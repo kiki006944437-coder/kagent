@@ -2,9 +2,11 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneLight, oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { Button, Input, message, Modal } from "antd";
-import { CopyOutlined, CodeOutlined } from "@ant-design/icons";
+import { Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, IconButton, Box } from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import CodeIcon from "@mui/icons-material/Code";
 import { useThemeStore } from "../stores/themeStore";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
 interface Props {
@@ -17,6 +19,7 @@ function CodeBlock({ language, code, workerId }: { language: string; code: strin
   const [applyOpen, setApplyOpen] = useState(false);
   const [applyPath, setApplyPath] = useState("");
   const { mode } = useThemeStore();
+  const { success, error } = useToast();
 
   async function handleApply() {
     if (!applyPath.trim()) return;
@@ -25,41 +28,50 @@ function CodeBlock({ language, code, workerId }: { language: string; code: strin
         path: applyPath.startsWith("/") ? applyPath : "/" + applyPath,
         content: code,
       }, { params: workerId ? { worker_id: workerId } : {} });
-      message.success(`Applied to ${applyPath}`);
+      success(`Applied to ${applyPath}`);
       setApplyOpen(false);
-    } catch { message.error("Failed to write file"); }
+    } catch { error("Failed to write file"); }
   }
 
   return (
-    <div style={{ position: "relative" }}>
-      <div style={{ position: "absolute", top: 4, right: 4, zIndex: 1, display: "flex", gap: 4 }}>
+    <Box sx={{ position: "relative" }}>
+      <Box sx={{ position: "absolute", top: 4, right: 4, zIndex: 1, display: "flex", gap: 0.5 }}>
         {workerId && (
-          <Button size="small" type="text" icon={<CodeOutlined />}
-            style={{ opacity: 0.6 }}
-            onClick={() => { setApplyPath(""); setApplyOpen(true); }}>
-            Apply
-          </Button>
+          <IconButton size="small" onClick={() => { setApplyPath(""); setApplyOpen(true); }} sx={{ opacity: 0.6 }}>
+            <CodeIcon fontSize="small" />
+          </IconButton>
         )}
-        <Button size="small" type="text" icon={<CopyOutlined />}
-          style={{ opacity: 0.6 }}
-          onClick={() => {
-            navigator.clipboard.writeText(code);
-            setCopied(true);
-            message.success("Copied");
-            setTimeout(() => setCopied(false), 2000);
-          }}>
-          {copied ? "Copied!" : "Copy"}
-        </Button>
-      </div>
+        <IconButton size="small" sx={{ opacity: 0.6 }} onClick={() => {
+          navigator.clipboard.writeText(code);
+          setCopied(true);
+          success("Copied");
+          setTimeout(() => setCopied(false), 2000);
+        }}>
+          <ContentCopyIcon fontSize="small" />
+        </IconButton>
+        {copied && <Button size="small" variant="text" sx={{ fontSize: 11 }}>Copied!</Button>}
+      </Box>
       <SyntaxHighlighter style={mode === "dark" ? oneDark : oneLight} language={language} PreTag="div">
         {code}
       </SyntaxHighlighter>
-      <Modal title="Apply Code to File" open={applyOpen} onCancel={() => setApplyOpen(false)} onOk={handleApply}
-        okText="Apply">
-        <Input placeholder="File path (e.g. /work/main.py)" value={applyPath}
-          onChange={(e) => setApplyPath(e.target.value)} onPressEnter={handleApply} />
-      </Modal>
-    </div>
+      <Dialog open={applyOpen} onClose={() => setApplyOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Apply Code to File</DialogTitle>
+        <DialogContent>
+          <TextField
+            placeholder="File path (e.g. /work/main.py)"
+            value={applyPath}
+            onChange={(e) => setApplyPath(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleApply()}
+            fullWidth
+            autoFocus
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setApplyOpen(false)}>Cancel</Button>
+          <Button onClick={handleApply} variant="contained">Apply</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }
 

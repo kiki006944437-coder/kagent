@@ -1,12 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { message } from "antd";
+import { SnackbarProvider } from "notistack";
 import App from "./App";
-
-message.config({ maxCount: 3, top: 60 });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <SnackbarProvider maxSnack={3} autoHideDuration={3000} anchorOrigin={{ vertical: "top", horizontal: "center" }}>
+      <App />
+    </SnackbarProvider>
   </StrictMode>,
 );

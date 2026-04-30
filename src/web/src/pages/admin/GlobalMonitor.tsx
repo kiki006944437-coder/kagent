@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
-import { Card, Row, Col, Statistic, Spin, Button, Space, message, Table, Tag, Select, Modal } from "antd";
-import { CloudServerOutlined, UserOutlined, ContainerOutlined, ThunderboltOutlined, HeartOutlined, ApiOutlined, DownloadOutlined } from "@ant-design/icons";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { Card, CardContent, Grid, Typography, Button, Stack, Chip, Box, CircularProgress, Dialog, DialogTitle, DialogContent, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead } from "@mui/material";
+import PersonIcon from "@mui/icons-material/Person";
+import CloudIcon from "@mui/icons-material/Cloud";
+import ContainerIcon from "@mui/icons-material/Storage";
+import BoltIcon from "@mui/icons-material/Bolt";
+import ApiIcon from "@mui/icons-material/Api";
+import DownloadIcon from "@mui/icons-material/Download";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, ResponsiveContainer, Legend } from "recharts";
+import { useToast } from "../../hooks/useToast";
 import api from "../../api/client";
 
 interface MonitorData {
@@ -26,6 +33,7 @@ export default function GlobalMonitor() {
   const [requestCount, setRequestCount] = useState(0);
   const [logsOpen, setLogsOpen] = useState(false);
   const [serverLogs, setServerLogs] = useState("");
+  const { success, error } = useToast();
 
   useEffect(() => { fetchData(); }, [days]);
 
@@ -50,15 +58,15 @@ export default function GlobalMonitor() {
       const { data } = await api.get("/admin/logs", { params: { lines: 100 } });
       setServerLogs(data.data?.logs || "No logs");
       setLogsOpen(true);
-    } catch { message.error("Failed to fetch logs"); }
+    } catch { error("Failed to fetch logs"); }
   }
 
   async function runAction(url: string, label: string) {
     try {
       const { data } = await api.post(url);
-      message.success(`${label}: ${data.data?.stopped || data.data?.restarted || 'done'}`);
+      success(`${label}: ${data.data?.stopped || data.data?.restarted || 'done'}`);
       fetchData();
-    } catch { message.error(`${label} failed`); }
+    } catch { error(`${label} failed`); }
   }
 
   const totalStorage = userStats.reduce((s, u) => s + u.storage_mb, 0);
@@ -66,12 +74,13 @@ export default function GlobalMonitor() {
   const totalTokens = userStats.reduce((s, u) => s + u.token_total, 0);
 
   return (
-    <Spin spinning={loading}>
-      <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ThunderboltOutlined />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
-        <Button icon={<HeartOutlined />} onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
+    <Box>
+      {loading && <CircularProgress size={24} sx={{ display: "block", mx: "auto", mb: 1 }} />}
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap">
+        <Button startIcon={<BoltIcon />} onClick={() => runAction("/admin/cleanup-idle", "Cleanup")}>Cleanup Idle</Button>
+        <Button onClick={() => runAction("/admin/health-check", "Health Check")}>Health Check</Button>
         <Button onClick={showLogs}>Server Logs</Button>
-        <Button icon={<DownloadOutlined />} onClick={async () => {
+        <Button startIcon={<DownloadIcon />} onClick={async () => {
           const token = localStorage.getItem("access_token");
           const resp = await fetch("/api/admin/user-stats/csv", { headers: { Authorization: `Bearer ${token}` } });
           const blob = await resp.blob();
@@ -88,69 +97,93 @@ export default function GlobalMonitor() {
           const a = document.createElement("a");
           a.href = url; a.download = "k-agent-backup.db"; a.click();
           URL.revokeObjectURL(url);
-          message.success("Database backup downloaded");
+          success("Database backup downloaded");
         }}>Backup DB</Button>
-        <Select value={days} onChange={setDays} size="small" style={{ width: 100 }}
-          options={[
-            { value: 1, label: "1 day" }, { value: 3, label: "3 days" },
-            { value: 7, label: "7 days" }, { value: 30, label: "30 days" },
-            { value: 90, label: "90 days" }, { value: 180, label: "180 days" },
-            { value: 360, label: "360 days" },
-          ]} />
-        <Button onClick={fetchData}>Refresh</Button>
-        {refreshed && <span style={{ fontSize: 12, color: "#999" }}>Updated: {refreshed}</span>}
-      </Space>
+        <Stack direction="row" spacing={0.5} alignItems="center">
+          {[1,3,7,30,90,180,360].map((d) => (
+            <Chip key={d} label={`${d}d`} size="small" variant={days===d?"filled":"outlined"}
+              onClick={() => setDays(d)} color={days===d?"primary":"default"} />
+          ))}
+        </Stack>
+        <Button startIcon={<RefreshIcon />} onClick={fetchData}>Refresh</Button>
+        {refreshed && <Typography variant="caption" color="text.disabled">Updated: {refreshed}</Typography>}
+      </Stack>
 
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col span={6}><Card><Statistic title="Total Users" value={userStats.length} prefix={<UserOutlined />} /></Card></Col>
-        <Col span={6}><Card><Statistic title="Workers" value={totalWorkers} prefix={<CloudServerOutlined />} valueStyle={{ color: "#3f8600" }} /></Card></Col>
-        <Col span={6}><Card><Statistic title="Storage" value={fmtStorage(totalStorage)} prefix={<ContainerOutlined />} /></Card></Col>
-        <Col span={6}><Card><Statistic title="Tokens" value={fmtTokens(totalTokens)} prefix={<ThunderboltOutlined />} /></Card></Col>
-      </Row>
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col span={6}><Card><Statistic title="API Requests" value={requestCount} prefix={<ApiOutlined />} /></Card></Col>
-      </Row>
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        <Grid item xs={3}><Card><CardContent><Typography variant="h4">{userStats.length}</Typography><Typography variant="caption" color="text.secondary"><PersonIcon fontSize="inherit" /> Total Users</Typography></CardContent></Card></Grid>
+        <Grid item xs={3}><Card><CardContent><Typography variant="h4">{totalWorkers}</Typography><Typography variant="caption" color="text.secondary"><CloudIcon fontSize="inherit" /> Workers</Typography></CardContent></Card></Grid>
+        <Grid item xs={3}><Card><CardContent><Typography variant="h4">{fmtStorage(totalStorage)}</Typography><Typography variant="caption" color="text.secondary"><ContainerIcon fontSize="inherit" /> Storage</Typography></CardContent></Card></Grid>
+        <Grid item xs={3}><Card><CardContent><Typography variant="h4">{fmtTokens(totalTokens)}</Typography><Typography variant="caption" color="text.secondary"><BoltIcon fontSize="inherit" /> Tokens</Typography></CardContent></Card></Grid>
+      </Grid>
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        <Grid item xs={3}><Card><CardContent><Typography variant="h4">{requestCount}</Typography><Typography variant="caption" color="text.secondary"><ApiIcon fontSize="inherit" /> API Requests</Typography></CardContent></Card></Grid>
+      </Grid>
 
-      <Card title="Global Token Usage" style={{ marginBottom: 16 }}>
-        {(!data?.token_history || data.token_history.length === 0) ? (
-          <div style={{ textAlign: "center", color: "#999", padding: 40 }}>No token data yet.</div>
-        ) : (
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={data.token_history} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="timestamp" tickFormatter={(t: string) => t.slice(0, 10)} />
-              <YAxis />
-              <Tooltip labelFormatter={(t: string) => t.slice(0, 10)} />
-              <Legend />
-              <Line type="monotone" dataKey="total_tokens" stroke="#1677ff" name="Tokens" dot={false} />
-              <Line type="monotone" dataKey="user_count" stroke="#52c41a" name="Users" dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        )}
+      <Card sx={{ mb: 2 }}>
+        <CardContent>
+          <Typography variant="h6">Global Token Usage</Typography>
+          {(!data?.token_history || data.token_history.length === 0) ? (
+            <Typography textAlign="center" color="text.disabled" sx={{ py: 5 }}>No token data yet.</Typography>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={data.token_history} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="timestamp" tickFormatter={(t: string) => t.slice(0, 10)} />
+                <YAxis />
+                <ReTooltip labelFormatter={(t: string) => t.slice(0, 10)} />
+                <Legend />
+                <Line type="monotone" dataKey="total_tokens" stroke="#1677ff" name="Tokens" dot={false} />
+                <Line type="monotone" dataKey="user_count" stroke="#52c41a" name="Users" dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </CardContent>
       </Card>
 
-      <Card title="User Usage Breakdown">
-        <Table dataSource={userStats} rowKey="user_id" size="small"
-          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t: number) => `${t} users` }}
-          columns={[
-            { title: "User", dataIndex: "username", render: (n: string, r: UserStat) => (
-              <Space>{n}{r.is_admin && <Tag color="blue">admin</Tag>}{!r.is_active && <Tag color="red">inactive</Tag>}</Space>
-            )},
-            { title: "Workers", dataIndex: "worker_count" },
-            { title: "Skills", dataIndex: "skill_count" },
-            { title: "Tokens", dataIndex: "token_total", render: (v: number) => fmtTokens(v) },
-            { title: "Storage", dataIndex: "storage_mb", render: (v: number) => fmtStorage(v),
-              sorter: (a: UserStat, b: UserStat) => a.storage_mb - b.storage_mb, defaultSortOrder: "descend" as const },
-          ]}
-        />
+      <Card>
+        <CardContent>
+          <Typography variant="h6" sx={{ mb: 1 }}>User Usage Breakdown</Typography>
+          <TableContainer component={Paper} variant="outlined">
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Workers</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Skills</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Tokens</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Storage</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {userStats.map((u) => (
+                  <TableRow key={u.user_id}>
+                    <TableCell>
+                      <Stack direction="row" spacing={0.5} alignItems="center">
+                        {u.username}
+                        {u.is_admin && <Chip label="admin" color="primary" size="small" />}
+                        {!u.is_active && <Chip label="inactive" color="error" size="small" />}
+                      </Stack>
+                    </TableCell>
+                    <TableCell>{u.worker_count}</TableCell>
+                    <TableCell>{u.skill_count}</TableCell>
+                    <TableCell>{fmtTokens(u.token_total)}</TableCell>
+                    <TableCell>{fmtStorage(u.storage_mb)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </CardContent>
       </Card>
 
-      <Modal title="Server Logs" open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null} width={800}>
-        <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{serverLogs}</pre>
-      </Modal>
-      <div style={{ textAlign: "center", marginTop: 16, color: "#999", fontSize: 12 }}>
-        K-Agent v0.9.2
-      </div>
-    </Spin>
+      <Dialog open={logsOpen} onClose={() => setLogsOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Server Logs</DialogTitle>
+        <DialogContent>
+          <Box component="pre" sx={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1.5, borderRadius: 1, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            {serverLogs}
+          </Box>
+        </DialogContent>
+      </Dialog>
+    </Box>
   );
 }

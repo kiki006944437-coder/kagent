@@ -1,21 +1,35 @@
 import { useEffect, useState } from "react";
-import { Tree, Button, Input, message, Popconfirm, Space, Spin } from "antd";
-import React from "react";
-import { FolderOutlined, FileOutlined, FileAddOutlined, DeleteOutlined, DownloadOutlined, UploadOutlined, EditOutlined, CodeOutlined, FileImageOutlined, FileTextOutlined, FilePdfOutlined, FolderAddOutlined, CompressOutlined, CopyOutlined } from "@ant-design/icons";
-import type { DataNode } from "antd/es/tree";
+import { Box, Button, TextField, IconButton, Stack, CircularProgress, List, ListItemButton, ListItemText, ListItemIcon, Collapse, Dialog, DialogTitle, DialogActions } from "@mui/material";
+import FolderIcon from "@mui/icons-material/Folder";
+import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import UploadIcon from "@mui/icons-material/Upload";
+import CreateNewFolderIcon from "@mui/icons-material/CreateNewFolder";
+import NoteAddIcon from "@mui/icons-material/NoteAdd";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import DescriptionIcon from "@mui/icons-material/Description";
+import UnfoldLessIcon from "@mui/icons-material/UnfoldLess";
+import CodeIcon from "@mui/icons-material/Code";
+import ImageIcon from "@mui/icons-material/Image";
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import ArticleIcon from "@mui/icons-material/Article";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
 function fileIcon(name: string): React.ReactNode {
   const ext = name.split(".").pop()?.toLowerCase();
   const iconMap: Record<string, React.ReactNode> = {
-    ts: <CodeOutlined />, tsx: <CodeOutlined />, js: <CodeOutlined />, jsx: <CodeOutlined />,
-    py: <CodeOutlined />, go: <CodeOutlined />, rs: <CodeOutlined />, java: <CodeOutlined />,
-    css: <CodeOutlined />, html: <CodeOutlined />, json: <CodeOutlined />, yaml: <CodeOutlined />, yml: <CodeOutlined />,
-    png: <FileImageOutlined />, jpg: <FileImageOutlined />, jpeg: <FileImageOutlined />, gif: <FileImageOutlined />, svg: <FileImageOutlined />,
-    pdf: <FilePdfOutlined />,
-    md: <FileTextOutlined />, txt: <FileTextOutlined />,
+    ts: <CodeIcon fontSize="small" />, tsx: <CodeIcon fontSize="small" />, js: <CodeIcon fontSize="small" />, jsx: <CodeIcon fontSize="small" />,
+    py: <CodeIcon fontSize="small" />, go: <CodeIcon fontSize="small" />, rs: <CodeIcon fontSize="small" />, java: <CodeIcon fontSize="small" />,
+    css: <CodeIcon fontSize="small" />, html: <CodeIcon fontSize="small" />, json: <CodeIcon fontSize="small" />, yaml: <CodeIcon fontSize="small" />, yml: <CodeIcon fontSize="small" />,
+    png: <ImageIcon fontSize="small" />, jpg: <ImageIcon fontSize="small" />, jpeg: <ImageIcon fontSize="small" />, gif: <ImageIcon fontSize="small" />, svg: <ImageIcon fontSize="small" />,
+    pdf: <PictureAsPdfIcon fontSize="small" />,
+    md: <ArticleIcon fontSize="small" />, txt: <ArticleIcon fontSize="small" />,
   };
-  return iconMap[ext || ""] || <FileOutlined />;
+  return iconMap[ext || ""] || <InsertDriveFileIcon fontSize="small" />;
 }
 
 interface Props {
@@ -23,6 +37,11 @@ interface Props {
   workerId?: string;
   onFileSelect?: (path: string, name: string) => void;
   onRefresh?: () => void;
+}
+
+interface TreeNode {
+  name: string; path: string; type: "file" | "directory"; size: number;
+  children?: TreeNode[]; loaded?: boolean; expanded?: boolean;
 }
 
 function fmtSize(bytes: number): string {
@@ -33,56 +52,58 @@ function fmtSize(bytes: number): string {
 }
 
 export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh }: Props) {
-  const [tree, setTree] = useState<DataNode[]>([]);
+  const [nodes, setNodes] = useState<TreeNode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [newFileDir, setNewFileDir] = useState("/");
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [addingType, setAddingType] = useState<"file" | "folder">("file");
   const [newName, setNewName] = useState("");
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [newFileDir, setNewFileDir] = useState("/");
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [treeKey, setTreeKey] = useState(0);
+  const [renameValue, setRenameValue] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const { success, error } = useToast();
 
   useEffect(() => {
-    setLoading(true);
-    setTree([]);
-    loadDir("/").then((data) => { setTree(data); setLoading(false); });
+    setLoading(true); setNodes([]);
+    loadDir("/").then((data) => { setNodes(data); setLoading(false); });
   }, [refreshKey]);
 
-  async function loadDir(path: string): Promise<DataNode[]> {
+  async function loadDir(path: string): Promise<TreeNode[]> {
     try {
       const { data } = await api.get("/containers/files", { params: { path } });
       return data.data.entries.map((e: { name: string; type: string; size: number }) => ({
-        title: e.type === "file" ? `${e.name} (${fmtSize(e.size)})` : e.name,
-        key: path === "/" ? `/${e.name}` : `${path}/${e.name}`,
-        icon: e.type === "directory" ? <FolderOutlined /> : fileIcon(e.name),
-        isLeaf: e.type === "file",
-        ...(e.type === "file" ? {} : { children: [] }),
+        name: e.name, type: e.type, size: e.size,
+        path: path === "/" ? `/${e.name}` : `${path}/${e.name}`,
+        loaded: e.type === "file", expanded: false,
+        children: e.type === "directory" ? [] : undefined,
       }));
-    } catch {
-      return [];
+    } catch { return []; }
+  }
+
+  async function toggleExpand(node: TreeNode) {
+    if (node.type === "file") return;
+    if (node.expanded) { toggleNode(nodes, node.path, false); setNodes([...nodes]); return; }
+    if (!node.loaded && node.children) {
+      const children = await loadDir(node.path);
+      setChildren(nodes, node.path, children);
+    }
+    toggleNode(nodes, node.path, true);
+    setNodes([...nodes]);
+  }
+
+  function setChildren(list: TreeNode[], path: string, children: TreeNode[]): void {
+    for (const n of list) {
+      if (n.path === path) { n.children = children; n.loaded = true; return; }
+      if (n.children) setChildren(n.children, path, children);
     }
   }
 
-  async function onLoadData(node: DataNode) {
-    if (!node.key || node.children?.length) return;
-    const children = await loadDir(node.key as string);
-    setTree((prev) => updateTree(prev, node.key as string, children));
-  }
-
-  function updateTree(nodes: DataNode[], key: string, children: DataNode[]): DataNode[] {
-    return nodes.map((node) => {
-      if (node.key === key) return { ...node, children };
-      if (node.children) return { ...node, children: updateTree(node.children, key, children) };
-      return node;
-    });
-  }
-
-  async function handleNewFolder() {
-    setNewName("");
-    setNewFileDir(selectedPath || "/");
-    setAddingType("folder");
-    setAdding(true);
+  function toggleNode(list: TreeNode[], path: string, expanded: boolean): void {
+    for (const n of list) {
+      if (n.path === path) { n.expanded = expanded; return; }
+      if (n.children) toggleNode(n.children, path, expanded);
+    }
   }
 
   async function handleNewItem() {
@@ -91,147 +112,136 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
     try {
       if (addingType === "folder") {
         await api.post("/containers/files/write", { path: basePath + "/.gitkeep", content: "" });
-        message.success("Folder created");
+        success("Folder created");
       } else {
         await api.post("/containers/files/write", { path: basePath, content: "" });
-        message.success("File created");
+        success("File created");
       }
-      setAdding(false);
-      setNewName("");
-      onRefresh?.();
-    } catch {
-      message.error("Failed to create");
-    }
+      setAdding(false); setNewName(""); onRefresh?.();
+    } catch { error("Failed to create"); }
+  }
+
+  async function handleDelete(path: string) {
+    setConfirmDelete(null);
+    try { await api.delete("/containers/files/delete", { params: { path } }); success("Deleted"); onRefresh?.(); }
+    catch { error("Failed to delete"); }
   }
 
   async function handleRenameSave() {
-    if (!renaming || !newName.trim()) { setRenaming(null); return; }
+    if (!renaming || !renameValue.trim()) { setRenaming(null); return; }
     const oldName = renaming.split("/").pop() || "";
-    if (newName === oldName) { setRenaming(null); return; }
+    if (renameValue === oldName) { setRenaming(null); return; }
     try {
-      await api.post("/containers/files/rename", null, { params: { path: renaming, new_name: newName } });
-      message.success("Renamed");
-      onRefresh?.();
-    } catch { message.error("Rename failed"); }
+      await api.post("/containers/files/rename", null, { params: { path: renaming, new_name: renameValue } });
+      success("Renamed"); onRefresh?.();
+    } catch { error("Rename failed"); }
     setRenaming(null);
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      await api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } });
-      message.success("Uploaded");
-      onRefresh?.();
-    } catch {
-      message.error("Upload failed");
-    }
+    const file = e.target.files?.[0]; if (!file) return;
+    const form = new FormData(); form.append("file", file);
+    try { await api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } }); success("Uploaded"); onRefresh?.(); }
+    catch { error("Upload failed"); }
   }
 
-  async function handleRename(path: string) {
-    const baseName = path.split("/").pop() || "";
-    setNewName(baseName);
-    setRenaming(path);
-  }
-
-  async function handleDelete(path: string) {
-    try {
-      await api.delete("/containers/files/delete", { params: { path } });
-      message.success("Deleted");
-      onRefresh?.();
-    } catch {
-      message.error("Failed to delete");
-    }
-  }
-
-  async function handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      await api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } });
-      message.success(`Uploaded: ${file.name}`);
-      onRefresh?.();
-    } catch { message.error("Upload failed"); }
+  function renderNode(node: TreeNode, depth: number): React.ReactNode {
+    const isDir = node.type === "directory";
+    return (
+      <Box key={node.path}>
+        <ListItemButton
+          dense
+          selected={selectedPath === node.path}
+          onClick={() => {
+            setSelectedPath(node.path);
+            if (isDir) toggleExpand(node);
+            else if (onFileSelect) onFileSelect(node.path, node.name);
+          }}
+          sx={{ pl: 1 + depth * 2 }}
+        >
+          <ListItemIcon sx={{ minWidth: 24 }}>
+            {isDir ? (node.expanded ? <FolderOpenIcon fontSize="small" color="primary" /> : <FolderIcon fontSize="small" />) : fileIcon(node.name)}
+          </ListItemIcon>
+          <ListItemText
+            primary={isDir ? node.name : `${node.name} (${fmtSize(node.size)})`}
+            primaryTypographyProps={{ fontSize: 13, noWrap: true }}
+          />
+        </ListItemButton>
+        {isDir && node.children && (
+          <Collapse in={node.expanded}>
+            {node.children.map((child) => renderNode(child, depth + 1))}
+          </Collapse>
+        )}
+      </Box>
+    );
   }
 
   return (
-    <div onDrop={handleDrop} onDragOver={(e) => e.preventDefault()}>
-      <div style={{ padding: "4px 8px", borderBottom: "1px solid #f0f0f0" }}>
-        <Space size={4}>
+    <Box onDrop={(e: React.DragEvent) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0]; if (!file) return;
+      const form = new FormData(); form.append("file", file);
+      api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } })
+        .then(() => { success(`Uploaded: ${file.name}`); onRefresh?.(); })
+        .catch(() => error("Upload failed"));
+    }} onDragOver={(e) => e.preventDefault()}>
+      <Box sx={{ px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
+        <Stack direction="row" gap={0.5} flexWrap="wrap" alignItems="center">
           <input type="file" id="file-upload" hidden onChange={handleUpload} />
-          <Button size="small" type="text" icon={<UploadOutlined />}
-            onClick={() => document.getElementById("file-upload")?.click()}>Upload</Button>
-          <Button size="small" type="text" icon={<CompressOutlined />}
-            onClick={() => setTreeKey((k) => k + 1)} title="Collapse all" />
+          <IconButton size="small" onClick={() => document.getElementById("file-upload")?.click()} title="Upload"><UploadIcon fontSize="small" /></IconButton>
+          <IconButton size="small" onClick={() => { setNodes([]); loadDir("/").then(setNodes); }} title="Collapse all"><UnfoldLessIcon fontSize="small" /></IconButton>
           {!adding ? (<>
-            <Button size="small" type="text" icon={<FolderAddOutlined />}
-              onClick={() => { setAdding(true); setAddingType("folder"); setNewFileDir(selectedPath || "/"); setNewName(""); }}>
-              Folder
-            </Button>
-            <Button size="small" type="text" icon={<FileAddOutlined />}
-              onClick={() => { setAdding(true); setAddingType("file"); setNewFileDir(selectedPath || "/"); setNewName(""); }}>
-              File
-            </Button>
+            <IconButton size="small" onClick={() => { setAdding(true); setAddingType("folder"); setNewFileDir(selectedPath || "/"); setNewName(""); }} title="New Folder">
+              <CreateNewFolderIcon fontSize="small" />
+            </IconButton>
+            <IconButton size="small" onClick={() => { setAdding(true); setAddingType("file"); setNewFileDir(selectedPath || "/"); setNewName(""); }} title="New File">
+              <NoteAddIcon fontSize="small" />
+            </IconButton>
           </>) : (
-            <Input size="small" placeholder={addingType === "folder" ? "folder name" : "filename"} value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+            <TextField size="small" placeholder={addingType === "folder" ? "folder name" : "filename"}
+              value={newName} onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleNewItem(); if (e.key === "Escape") setAdding(false); }}
               onBlur={() => { if (!newName) setAdding(false); }}
-              autoFocus style={{ width: 140 }} />
+              autoFocus sx={{ width: 140 }} />
           )}
-          {selectedPath && (
-            <>
-              <Button size="small" type="text" title="Copy path"
-                onClick={() => { navigator.clipboard.writeText(selectedPath); message.success("Path copied"); }}>
-                <CopyOutlined />
-              </Button>
-              <Button size="small" type="text" title="Rename"
-                onClick={() => handleRename(selectedPath)}>
-                <EditOutlined />
-              </Button>
-              <Button size="small" type="text"
-                onClick={() => window.open(`/file-view?path=${encodeURIComponent(selectedPath)}&worker_id=${workerId || ""}`, "_blank")}
-                title="Open in Viewer">
-                <FileTextOutlined />
-              </Button>
-              <Button size="small" type="text"
-                onClick={() => {
-                  const params = new URLSearchParams({ path: selectedPath });
-                  if (workerId) params.set("worker_id", workerId);
-                  window.open(`/api/containers/files/download?${params}`, "_blank");
-                }}
-                title="Download">
-                <DownloadOutlined />
-              </Button>
-              <Popconfirm title="Delete?" onConfirm={() => handleDelete(selectedPath)}>
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-              </Popconfirm>
-            </>
-          )}
-        </Space>
-      </div>
-      {loading && tree.length === 0 ? (
-        <Spin size="small" style={{ display: "block", margin: "16px auto" }} />
+          {selectedPath && (<>
+            <IconButton size="small" onClick={() => { navigator.clipboard.writeText(selectedPath); success("Path copied"); }} title="Copy path"><ContentCopyIcon fontSize="small" /></IconButton>
+            <IconButton size="small" onClick={() => { setRenaming(selectedPath); setRenameValue(selectedPath.split("/").pop() || ""); }} title="Rename"><EditIcon fontSize="small" /></IconButton>
+            <IconButton size="small" onClick={() => window.open(`/file-view?path=${encodeURIComponent(selectedPath)}&worker_id=${workerId || ""}`, "_blank")} title="Open in Viewer"><DescriptionIcon fontSize="small" /></IconButton>
+            <IconButton size="small" onClick={() => {
+              const params = new URLSearchParams({ path: selectedPath });
+              if (workerId) params.set("worker_id", workerId);
+              window.open(`/api/containers/files/download?${params}`, "_blank");
+            }} title="Download"><DownloadIcon fontSize="small" /></IconButton>
+            <IconButton size="small" color="error" onClick={() => setConfirmDelete(selectedPath)} title="Delete"><DeleteIcon fontSize="small" /></IconButton>
+          </>)}
+        </Stack>
+      </Box>
+      {loading && nodes.length === 0 ? (
+        <CircularProgress size={16} sx={{ display: "block", mx: "auto", my: 2 }} />
       ) : (
-        <Tree
-          key={treeKey}
-          showIcon
-          loadData={onLoadData}
-          treeData={tree}
-          style={{ fontSize: 13 }}
-        onSelect={(keys, info) => {
-          setSelectedPath(keys[0] as string);
-          if (info.node.isLeaf && onFileSelect && keys[0]) {
-            onFileSelect(keys[0] as string, info.node.title as string);
-          }
-        }}
-      />
+        <List dense disablePadding>
+          {nodes.map((node) => renderNode(node, 0))}
+        </List>
       )}
-    </div>
+
+      <Dialog open={!!renaming} onClose={() => setRenaming(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Rename</DialogTitle>
+        <DialogActions sx={{ p: 2 }}>
+          <TextField size="small" fullWidth autoFocus value={renameValue} onChange={(e) => setRenameValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") handleRenameSave(); if (e.key === "Escape") setRenaming(null); }} />
+          <Button onClick={handleRenameSave}>Save</Button>
+          <Button onClick={() => setRenaming(null)}>Cancel</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
+        <DialogTitle>Delete "{confirmDelete?.split("/").pop()}"?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setConfirmDelete(null)}>Cancel</Button>
+          <Button color="error" onClick={() => confirmDelete && handleDelete(confirmDelete)}>Delete</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

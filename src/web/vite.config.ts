@@ -11,8 +11,8 @@ export default defineConfig({
           if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") ||
               id.includes("node_modules/react-router")) return "vendor";
           // Ant Design (large, split from vendor)
-          if (id.includes("node_modules/antd") || id.includes("node_modules/@ant-design"))
-            return "antd";
+          if (id.includes("node_modules/@mui"))
+            return "mui";
           // Charts
           if (id.includes("node_modules/recharts")) return "charts";
           // Terminal

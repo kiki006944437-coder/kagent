@@ -1,12 +1,10 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { ConfigProvider, Spin, theme } from "antd";
-import zhCN from "antd/locale/zh_CN";
-import enUS from "antd/locale/en_US";
+import { ThemeProvider, CssBaseline, CircularProgress, Box } from "@mui/material";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AppLayout from "./components/AppLayout";
 import { useThemeStore } from "./stores/themeStore";
-import { useTranslation } from "./i18n";
+import { lightTheme, darkTheme } from "./theme";
 
 const LoginPage = lazy(() => import("./pages/Login"));
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
@@ -39,71 +37,64 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function Lazy({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<Spin style={{ display: "block", margin: "40px auto" }} />}>{children}</Suspense>;
+  return (
+    <Suspense fallback={<Box sx={{ display: "flex", justifyContent: "center", mt: 5 }}><CircularProgress /></Box>}>
+      {children}
+    </Suspense>
+  );
 }
 
 export default function App() {
   const { mode } = useThemeStore();
-  const { lang } = useTranslation();
-  const locale = lang === "zh" ? zhCN : enUS;
 
   return (
-    <ConfigProvider locale={locale} theme={{ algorithm: mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
-    <ErrorBoundary>
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/share/:token" element={<Lazy><SharedConversationPage /></Lazy>} />
-        <Route path="/terminal" element={
-          <ProtectedRoute>
-            <Lazy><TerminalPage /></Lazy>
-          </ProtectedRoute>
-        } />
-        <Route path="/terminal/:sessionId" element={
-          <ProtectedRoute>
-            <Lazy><TerminalPage /></Lazy>
-          </ProtectedRoute>
-        } />
-        <Route path="/file-view" element={
-          <ProtectedRoute>
-            <Lazy><FileViewPage /></Lazy>
-          </ProtectedRoute>
-        } />
-        <Route
-          element={
-            <ProtectedRoute>
-              <AppLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/" element={<Lazy><DashboardPage /></Lazy>} />
-          {/* Worker-based routes */}
-          <Route path="/workers" element={<Lazy><WorkerListPage /></Lazy>} />
-          <Route path="/workers/:workerId/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
-          <Route path="/workers/:workerId/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
-          {/* Legacy workspace routes (backward compat) */}
-          <Route path="/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
-          <Route path="/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
-          <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />
-          <Route path="/env" element={<Lazy><EnvEditorPage /></Lazy>} />
-          <Route path="/skills" element={<Lazy><SkillsPage /></Lazy>} />
-          <Route path="/ext" element={<Lazy><ExtPage /></Lazy>} />
-          <Route path="/repo" element={<Lazy><RepoPage /></Lazy>} />
-          <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
-          <Route path="/notifications" element={<Lazy><NotificationHistoryPage /></Lazy>} />
-          <Route path="/snippets" element={<Lazy><SnippetsPage /></Lazy>} />
-          <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
-          <Route path="/activity" element={<Lazy><ActivityFeedPage /></Lazy>} />
-          <Route path="/admin/users" element={<Lazy><UserManager /></Lazy>} />
-          <Route path="/admin/monitoring" element={<Lazy><GlobalMonitor /></Lazy>} />
-          <Route path="/admin/audit-logs" element={<Lazy><AuditLogs /></Lazy>} />
-          <Route path="/admin/settings" element={<Lazy><SettingsPage /></Lazy>} />
-          <Route path="/admin/containers" element={<Lazy><ContainerList /></Lazy>} />
-        </Route>
-        <Route path="*" element={<Lazy><NotFound /></Lazy>} />
-      </Routes>
-    </BrowserRouter>
-    </ErrorBoundary>
-    </ConfigProvider>
+    <ThemeProvider theme={mode === "dark" ? darkTheme : lightTheme}>
+      <CssBaseline />
+      <ErrorBoundary>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/share/:token" element={<Lazy><SharedConversationPage /></Lazy>} />
+            <Route path="/terminal" element={
+              <ProtectedRoute><Lazy><TerminalPage /></Lazy></ProtectedRoute>
+            } />
+            <Route path="/terminal/:sessionId" element={
+              <ProtectedRoute><Lazy><TerminalPage /></Lazy></ProtectedRoute>
+            } />
+            <Route path="/file-view" element={
+              <ProtectedRoute><Lazy><FileViewPage /></Lazy></ProtectedRoute>
+            } />
+            <Route element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }>
+              <Route path="/" element={<Lazy><DashboardPage /></Lazy>} />
+              <Route path="/workers" element={<Lazy><WorkerListPage /></Lazy>} />
+              <Route path="/workers/:workerId/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
+              <Route path="/workers/:workerId/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
+              <Route path="/workspace" element={<Lazy><WorkspacePage /></Lazy>} />
+              <Route path="/workspace/:tab" element={<Lazy><WorkspacePage /></Lazy>} />
+              <Route path="/agent-config" element={<Lazy><AgentConfigPage /></Lazy>} />
+              <Route path="/env" element={<Lazy><EnvEditorPage /></Lazy>} />
+              <Route path="/skills" element={<Lazy><SkillsPage /></Lazy>} />
+              <Route path="/ext" element={<Lazy><ExtPage /></Lazy>} />
+              <Route path="/repo" element={<Lazy><RepoPage /></Lazy>} />
+              <Route path="/profile" element={<Lazy><ProfilePage /></Lazy>} />
+              <Route path="/notifications" element={<Lazy><NotificationHistoryPage /></Lazy>} />
+              <Route path="/snippets" element={<Lazy><SnippetsPage /></Lazy>} />
+              <Route path="/stats" element={<Lazy><TokenStatsPage /></Lazy>} />
+              <Route path="/activity" element={<Lazy><ActivityFeedPage /></Lazy>} />
+              <Route path="/admin/users" element={<Lazy><UserManager /></Lazy>} />
+              <Route path="/admin/monitoring" element={<Lazy><GlobalMonitor /></Lazy>} />
+              <Route path="/admin/audit-logs" element={<Lazy><AuditLogs /></Lazy>} />
+              <Route path="/admin/settings" element={<Lazy><SettingsPage /></Lazy>} />
+              <Route path="/admin/containers" element={<Lazy><ContainerList /></Lazy>} />
+            </Route>
+            <Route path="*" element={<Lazy><NotFound /></Lazy>} />
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }

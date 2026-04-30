@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Tabs, Button, Space } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { Tabs, Tab, Button, IconButton, Stack, Box } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
 import ShellTerminal from "../components/ShellTerminal";
 
 interface TermTab {
@@ -29,9 +29,7 @@ export default function TerminalPage() {
   const [counter, setCounter] = useState(1);
 
   const updateURL = useCallback(
-    (uuid: string) => {
-      navigate(`/terminal/${uuid}`, { replace: true });
-    },
+    (uuid: string) => { navigate(`/terminal/${uuid}`, { replace: true }); },
     [navigate],
   );
 
@@ -51,7 +49,7 @@ export default function TerminalPage() {
     }
   }
 
-  function handleTabChange(key: string) {
+  function handleTabChange(_: React.SyntheticEvent, key: string) {
     setActiveKey(key);
     const tab = terms.find((t) => t.key === key);
     if (tab) updateURL(tab.uuid);
@@ -60,34 +58,39 @@ export default function TerminalPage() {
   const fullHeight = "calc(100vh - 42px)";
 
   return (
-    <div style={{ background: "#1e1e1e", height: "100vh", overflow: "hidden" }}>
+    <Box sx={{ bgcolor: "#1e1e1e", height: "100vh", overflow: "hidden" }}>
       <Tabs
-        type="editable-card"
-        activeKey={activeKey}
+        value={activeKey}
         onChange={handleTabChange}
-        onEdit={(key, action) => {
-          if (action === "add") addTerminal();
-          if (action === "remove" && typeof key === "string") removeTerminal(key);
-        }}
-        style={{ background: "#1e1e1e" }}
-        tabBarStyle={{ background: "#252526", margin: 0, paddingTop: 4 }}
-        items={terms.map((t) => ({
-          key: t.key,
-          label: <span style={{ color: activeKey === t.key ? "#fff" : "#999" }}>{t.label}</span>,
-          children: activeKey === t.key
-            ? <ShellTerminal key={t.key} fullscreen sessionId={t.uuid} />
-            : <div style={{ height: fullHeight, background: "#1e1e1e" }} />,
-          closable: terms.length > 1,
-        }))}
-        tabBarExtraContent={
-          <Space size={4} style={{ marginRight: 8 }}>
-            <Button size="small" type="text" icon={<PlusOutlined />}
-              onClick={addTerminal} style={{ color: "#ccc" }}>
-              New Terminal
-            </Button>
-          </Space>
-        }
-      />
-    </div>
+        variant="scrollable"
+        sx={{ bgcolor: "#252526", "& .MuiTab-root": { color: "#999" }, "& .Mui-selected": { color: "#fff" } }}
+      >
+        {terms.map((t) => (
+          <Tab
+            key={t.key}
+            value={t.key}
+            label={
+              <Stack direction="row" alignItems="center" gap={0.5}>
+                <span>{t.label}</span>
+                {terms.length > 1 && (
+                  <IconButton size="small" component="span"
+                    onClick={(e) => { e.stopPropagation(); removeTerminal(t.key); }}>
+                    ×
+                  </IconButton>
+                )}
+              </Stack>
+            }
+          />
+        ))}
+      </Tabs>
+      <Stack direction="row" sx={{ justifyContent: "flex-end", p: 0.5, bgcolor: "#252526" }}>
+        <Button size="small" startIcon={<AddIcon />} onClick={addTerminal} sx={{ color: "#ccc" }}>New Terminal</Button>
+      </Stack>
+      {terms.map((t) => (
+        activeKey === t.key
+          ? <ShellTerminal key={t.key} fullscreen sessionId={t.uuid} />
+          : <Box key={t.key} sx={{ height: fullHeight, bgcolor: "#1e1e1e", display: activeKey === t.key ? "block" : "none" }} />
+      ))}
+    </Box>
   );
 }

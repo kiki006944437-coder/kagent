@@ -1,6 +1,12 @@
 import { useEffect, useState, useRef } from "react";
-import { Button, Table, Tag, Space, message, Popconfirm, Card, Tooltip, Input, Modal } from "antd";
-import { PlusOutlined, DeleteOutlined, ReloadOutlined, UploadOutlined, InboxOutlined, CloudUploadOutlined } from "@ant-design/icons";
+import { Button, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Chip, Stack, Card, CardContent, Tooltip, TextField, Dialog, DialogTitle, DialogContent, DialogActions, Typography, Box, IconButton } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import UploadIcon from "@mui/icons-material/Upload";
+import InboxIcon from "@mui/icons-material/Inbox";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
 interface Skill {
@@ -17,15 +23,15 @@ export default function SkillsPage() {
   const [groups, setGroups] = useState<SkillGroup[]>([]);
   const [activeGroup, setActiveGroup] = useState("default");
   const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishTitle, setPublishTitle] = useState("");
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { success, error } = useToast();
 
   async function fetchAll() {
-    setLoading(true);
     try {
       const [sRes, gRes] = await Promise.all([
         api.get("/skills/list"),
@@ -34,7 +40,6 @@ export default function SkillsPage() {
       setSkills(sRes.data.data?.skills || []);
       setGroups(gRes.data.data?.groups || []);
     } catch { /* ignore */ }
-    finally { setLoading(false); }
   }
 
   useEffect(() => { fetchAll(); }, []);
@@ -47,20 +52,21 @@ export default function SkillsPage() {
       await api.post("/skills/upload", form, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      message.success(`Uploaded: ${file.name}`);
+      success(`Uploaded: ${file.name}`);
       fetchAll();
       if (fileRef.current) fileRef.current.value = "";
     } catch (e: any) {
-      message.error(e.response?.data?.detail || "Upload failed");
+      error(e.response?.data?.detail || "Upload failed");
     } finally { setUploading(false); }
   }
 
   async function handleDelete(id: string) {
+    setDeleteConfirmId(null);
     try {
       await api.delete(`/skills/${id}`);
-      message.success("Deleted");
+      success("Deleted");
       fetchAll();
-    } catch { message.error("Delete failed"); }
+    } catch { error("Delete failed"); }
   }
 
   const currentGroup = groups.find((g) => g.name === activeGroup);
@@ -70,34 +76,29 @@ export default function SkillsPage() {
     const ids = [...(currentGroup?.skill_ids || []), skillId];
     try {
       await api.post("/skills/groups", { name: activeGroup, skill_ids: ids });
-      message.success("Added to group");
+      success("Added to group");
       fetchAll();
-    } catch { message.error("Failed"); }
+    } catch { error("Failed"); }
   }
 
   async function handleRemoveFromGroup(skillId: string) {
     const ids = (currentGroup?.skill_ids || []).filter((id) => id !== skillId);
     try {
       await api.post("/skills/groups", { name: activeGroup, skill_ids: ids });
-      message.success("Removed from group");
+      success("Removed from group");
       fetchAll();
-    } catch { message.error("Failed"); }
-  }
-
-  async function handleNewGroup() {
-    setNewGroupName("");
-    setNewGroupOpen(true);
+    } catch { error("Failed"); }
   }
 
   async function handleCreateGroup() {
-    const name = newGroupName.trim();
-    if (!name) return;
+    const n = newGroupName.trim();
+    if (!n) return;
     try {
-      await api.post("/skills/groups", { name, skill_ids: [] });
-      setActiveGroup(name);
+      await api.post("/skills/groups", { name: n, skill_ids: [] });
+      setActiveGroup(n);
       setNewGroupOpen(false);
       fetchAll();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
   async function handleDeleteGroup(name: string) {
@@ -105,12 +106,7 @@ export default function SkillsPage() {
       await api.delete(`/skills/groups/${name}`);
       setActiveGroup("default");
       fetchAll();
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
-  }
-
-  async function handlePublish() {
-    setPublishTitle(activeGroup);
-    setPublishOpen(true);
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
   async function handlePublishConfirm() {
@@ -120,128 +116,177 @@ export default function SkillsPage() {
         title: publishTitle || activeGroup,
         description: `Skill group: ${activeGroup}`,
       });
-      message.success(data.data?.message || "Published to Extensions");
+      success(data.data?.message || "Published to Extensions");
       setPublishOpen(false);
-    } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
+    } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
   }
 
   return (
-    <div>
-      {/* Top: Upload + Group tabs */}
-      <Card size="small" style={{ marginBottom: 16 }}>
-        <Space style={{ width: "100%", justifyContent: "space-between" }}>
-          <Space>
-            <input type="file" ref={fileRef} hidden
-              accept=".tar.gz,.tgz,.zip,.md"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); }} />
-            <Button type="primary" icon={<UploadOutlined />} loading={uploading}
-              onClick={() => fileRef.current?.click()}>
-              Upload Skill
-            </Button>
-            <span style={{ fontSize: 11, color: "#999" }}>
-              Supports .tar.gz, .zip, .md (max 50MB)
-            </span>
-          </Space>
-          <Space>
-            <Button icon={<CloudUploadOutlined />} onClick={handlePublish} title="Publish to Extensions">Publish</Button>
-            <Button icon={<ReloadOutlined />} onClick={fetchAll}>Refresh</Button>
-            <Button icon={<PlusOutlined />} onClick={handleNewGroup}>New Group</Button>
-          </Space>
-        </Space>
+    <Box>
+      <Card sx={{ mb: 2 }}>
+        <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center">
+              <input type="file" ref={fileRef} hidden
+                accept=".tar.gz,.tgz,.zip,.md"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); }} />
+              <Button variant="contained" startIcon={<UploadIcon />} loading={uploading}
+                onClick={() => fileRef.current?.click()}>
+                Upload Skill
+              </Button>
+              <Typography variant="caption" color="text.disabled">Supports .tar.gz, .zip, .md (max 50MB)</Typography>
+            </Stack>
+            <Stack direction="row" spacing={1}>
+              <Button startIcon={<CloudUploadIcon />} onClick={() => { setPublishTitle(activeGroup); setPublishOpen(true); }}>Publish</Button>
+              <Button startIcon={<RefreshIcon />} onClick={fetchAll}>Refresh</Button>
+              <Button startIcon={<AddIcon />} onClick={() => { setNewGroupName(""); setNewGroupOpen(true); }}>New Group</Button>
+            </Stack>
+          </Stack>
+        </CardContent>
       </Card>
 
-      {/* Group selector */}
-      <Space style={{ marginBottom: 12 }} wrap>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Groups:</span>
+      <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} flexWrap="wrap">
+        <Typography variant="body2" fontWeight={600}>Groups:</Typography>
         {groups.map((g) => (
-          <Tag
+          <Chip
             key={g.name}
-            color={g.name === activeGroup ? "blue" : "default"}
-            style={{ cursor: "pointer" }}
+            label={`${g.name} (${g.skill_ids.length})`}
+            color={g.name === activeGroup ? "primary" : "default"}
+            variant={g.name === activeGroup ? "filled" : "outlined"}
             onClick={() => setActiveGroup(g.name)}
-            closable={g.name !== "default"}
-            onClose={() => handleDeleteGroup(g.name)}
-          >
-            {g.name} ({g.skill_ids.length})
-          </Tag>
-        ))}
-      </Space>
-
-      {/* Group skills */}
-      <Card
-        title={`Skills in "${activeGroup}"`}
-        extra={<span style={{ fontSize: 12, color: "#999" }}>{groupSkills.length} skills</span>}
-      >
-        {groupSkills.length === 0 ? (
-          <div style={{ textAlign: "center", padding: 24, color: "#999" }}>
-            <InboxOutlined style={{ fontSize: 32 }} />
-            <p>No skills in this group. Upload skills and add them below.</p>
-          </div>
-        ) : (
-          <Table
-            dataSource={groupSkills} rowKey="id" size="small" pagination={false} loading={loading}
-            columns={[
-              { title: "Name", dataIndex: "name", key: "name" },
-              { title: "Files", dataIndex: "file_count", key: "files" },
-              { title: "SHA256", dataIndex: "sha256", key: "hash", render: (h: string) => <code style={{ fontSize: 10 }}>{h.slice(0, 12)}...</code> },
-              {
-                title: "", key: "remove",
-                render: (_: unknown, record: Skill) => (
-                  <Button size="small" danger onClick={() => handleRemoveFromGroup(record.id)}>Remove</Button>
-                ),
-              },
-            ]}
+            onDelete={g.name !== "default" ? () => handleDeleteGroup(g.name) : undefined}
           />
-        )}
+        ))}
+      </Stack>
+
+      <Card sx={{ mb: 2 }}>
+        <CardContent>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+            <Typography variant="subtitle1">Skills in "{activeGroup}"</Typography>
+            <Typography variant="caption" color="text.disabled">{groupSkills.length} skills</Typography>
+          </Stack>
+          {groupSkills.length === 0 ? (
+            <Box sx={{ textAlign: "center", py: 3, color: "text.disabled" }}>
+              <InboxIcon sx={{ fontSize: 32 }} />
+              <Typography>No skills in this group. Upload skills and add them below.</Typography>
+            </Box>
+          ) : (
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Files</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>SHA256</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }} />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {groupSkills.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell>{s.name}</TableCell>
+                      <TableCell>{s.file_count}</TableCell>
+                      <TableCell><code style={{ fontSize: 10 }}>{s.sha256.slice(0, 12)}...</code></TableCell>
+                      <TableCell>
+                        <Button size="small" color="error" onClick={() => handleRemoveFromGroup(s.id)}>Remove</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </CardContent>
       </Card>
 
-      {/* All skills (available to add) */}
-      <Card title="All Uploaded Skills" style={{ marginTop: 16 }}
-        extra={<span style={{ fontSize: 12, color: "#999" }}>{skills.length} total</span>}>
-        <Table
-          dataSource={skills} rowKey="id" size="small" loading={loading}
-          columns={[
-            { title: "Name", dataIndex: "name", key: "name" },
-            { title: "Files", dataIndex: "file_count", key: "files" },
-            { title: "Uploaded", dataIndex: "created_at", key: "created",
-              render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
-            {
-              title: "", key: "actions",
-              render: (_: unknown, record: Skill) => (
-                <Space size="small">
-                  {!currentGroup?.skill_ids?.includes(record.id) && (
-                    <Button size="small" onClick={() => handleAddToGroup(record.id)}>Add to Group</Button>
-                  )}
-                  <Popconfirm title="Delete?" onConfirm={() => handleDelete(record.id)}>
-                    <Button size="small" danger icon={<DeleteOutlined />} />
-                  </Popconfirm>
-                </Space>
-              ),
-            },
-          ]}
-        />
+      <Card>
+        <CardContent>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+            <Typography variant="subtitle1">All Uploaded Skills</Typography>
+            <Typography variant="caption" color="text.disabled">{skills.length} total</Typography>
+          </Stack>
+          <TableContainer component={Paper} variant="outlined">
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Files</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Uploaded</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {skills.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell>{s.name}</TableCell>
+                    <TableCell>{s.file_count}</TableCell>
+                    <TableCell>{s.created_at ? new Date(s.created_at).toLocaleDateString() : "-"}</TableCell>
+                    <TableCell>
+                      <Stack direction="row" gap={0.5}>
+                        {!currentGroup?.skill_ids?.includes(s.id) && (
+                          <Button size="small" onClick={() => handleAddToGroup(s.id)}>Add to Group</Button>
+                        )}
+                        <IconButton size="small" color="error" onClick={() => setDeleteConfirmId(s.id)}><DeleteIcon fontSize="small" /></IconButton>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </CardContent>
       </Card>
 
-      {/* Skills Hub links */}
-      <Modal title="New Skill Group" open={newGroupOpen} onCancel={() => setNewGroupOpen(false)} onOk={handleCreateGroup}>
-        <Input placeholder="Group name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} onPressEnter={handleCreateGroup} />
-      </Modal>
-      <Modal title="Publish to Extensions" open={publishOpen} onCancel={() => setPublishOpen(false)} onOk={handlePublishConfirm}>
-        <Input placeholder="Publication title" value={publishTitle} onChange={(e) => setPublishTitle(e.target.value)} onPressEnter={handlePublishConfirm} />
-      </Modal>
-      <Card size="small" style={{ marginTop: 16 }} title="Skills Hub">
-        <Space wrap>
-          <a href="https://openskills.io" target="_blank" rel="noopener">openskills.io</a>
-          <span style={{ color: "#ccc" }}>|</span>
-          <a href="https://github.com/topics/claude-code-skills" target="_blank" rel="noopener">GitHub: claude-code-skills</a>
-          <span style={{ color: "#ccc" }}>|</span>
-          <a href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener">Prompt Engineering Guide</a>
-          <span style={{ color: "#ccc" }}>|</span>
-          <Tooltip title="Install from URL: openskills install <url>">
-            <Tag color="blue" style={{ cursor: "help" }}>openskills install</Tag>
-          </Tooltip>
-        </Space>
+      <Dialog open={newGroupOpen} onClose={() => setNewGroupOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>New Skill Group</DialogTitle>
+        <DialogContent>
+          <TextField placeholder="Group name" fullWidth autoFocus
+            value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleCreateGroup()} />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNewGroupOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={handleCreateGroup}>Create</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={publishOpen} onClose={() => setPublishOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Publish to Extensions</DialogTitle>
+        <DialogContent>
+          <TextField placeholder="Publication title" fullWidth autoFocus
+            value={publishTitle} onChange={(e) => setPublishTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handlePublishConfirm()} />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPublishOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={handlePublishConfirm}>Publish</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!deleteConfirmId} onClose={() => setDeleteConfirmId(null)}>
+        <DialogTitle>Delete skill?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmId(null)}>Cancel</Button>
+          <Button color="error" onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}>Delete</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Card sx={{ mt: 2 }}>
+        <CardContent>
+          <Typography variant="subtitle1">Skills Hub</Typography>
+          <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+            <a href="https://openskills.io" target="_blank" rel="noopener">openskills.io</a>
+            <span>|</span>
+            <a href="https://github.com/topics/claude-code-skills" target="_blank" rel="noopener">GitHub: claude-code-skills</a>
+            <span>|</span>
+            <a href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener">Prompt Engineering Guide</a>
+            <span>|</span>
+            <Tooltip title="Install from URL: openskills install <url>">
+              <Chip label="openskills install" color="primary" variant="outlined" size="small" />
+            </Tooltip>
+          </Stack>
+        </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

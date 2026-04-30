@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Table, Tag, Space, Button, message, Popconfirm, Tooltip } from "antd";
-import { ReloadOutlined, PauseCircleOutlined } from "@ant-design/icons";
+import { Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Chip, Stack, Button, Dialog, DialogTitle, DialogActions, Typography, Box } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import PauseCircleIcon from "@mui/icons-material/PauseCircle";
+import { useToast } from "../../hooks/useToast";
 import api from "../../api/client";
 
 interface ContainerInfo {
@@ -11,59 +13,92 @@ interface ContainerInfo {
 
 export default function ContainerList() {
   const [containers, setContainers] = useState<ContainerInfo[]>([]);
-  const [loading, setLoading] = useState(false);
-
   const [refreshed, setRefreshed] = useState("");
+  const [stopConfirm, setStopConfirm] = useState<string | null>(null);
+  const { success, error } = useToast();
 
   async function fetch() {
-    setLoading(true);
     try {
       const { data } = await api.get("/admin/containers");
       setContainers(data.data.containers);
       setRefreshed(new Date().toLocaleTimeString());
-    } catch { message.error("Failed"); }
-    finally { setLoading(false); }
+    } catch { error("Failed"); }
   }
 
   useEffect(() => { fetch(); }, []);
 
-  const colors: Record<string, string> = { running: "green", stopped: "red", error: "orange", creating: "blue" };
+  const colors: Record<string, "success" | "error" | "warning" | "primary" | "default"> = {
+    running: "success", stopped: "error", error: "warning", creating: "primary",
+  };
+
+  async function handleStop(userId: string) {
+    setStopConfirm(null);
+    try { await api.post(`/admin/containers/${userId}/stop`); success("Stopped"); fetch(); }
+    catch { error("Failed"); }
+  }
 
   return (
-    <>
-      <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} onClick={fetch}>Refresh</Button>
-        {refreshed && <span style={{ fontSize: 12, color: "#999" }}>Updated: {refreshed}</span>}
-      </Space>
-      <Table dataSource={containers} rowKey="id" loading={loading} columns={[
-        { title: "User", dataIndex: "username" },
-        { title: "Status", dataIndex: "status", render: (s: string) => <Tag color={colors[s] || "default"}>{s}</Tag> },
-        { title: "Uptime", dataIndex: "uptime", render: (u: string | null) => u || "-" },
-        { title: "Port", dataIndex: "port", render: (p: number | null) => p ? (
-          <Tooltip title="Click to copy"><span style={{ cursor: "pointer" }} onClick={() => { navigator.clipboard.writeText(String(p)); message.success("Copied"); }}>{p}</span></Tooltip>
-        ) : "-" },
-        { title: "Container ID", dataIndex: "container_id", ellipsis: true, width: 150,
-          render: (id: string) => id ? (
-            <Tooltip title="Click to copy">
-              <span style={{ cursor: "pointer", fontFamily: "monospace", fontSize: 12 }}
-                onClick={() => { navigator.clipboard.writeText(id); message.success("Copied"); }}>
-                {id.slice(0, 12)}...
-              </span>
-            </Tooltip>
-          ) : "-" },
-        { title: "Image", dataIndex: "image_tag", ellipsis: true, width: 150 },
-        { title: "Created", dataIndex: "created_at", render: (d: string) => d ? new Date(d).toLocaleString() : "-" },
-        { title: "Actions", fixed: "right" as const, width: 100, render: (_: unknown, r: ContainerInfo) => (
-          r.status === "running" ? (
-            <Popconfirm title="Stop?" onConfirm={async () => {
-              await api.post(`/admin/containers/${r.user_id}/stop`);
-              message.success("Stopped"); fetch();
-            }}>
-              <Button size="small" icon={<PauseCircleOutlined />}>Stop</Button>
-            </Popconfirm>
-          ) : null
-        )},
-      ]} />
-    </>
+    <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+        <Button startIcon={<RefreshIcon />} onClick={fetch}>Refresh</Button>
+        {refreshed && <Typography variant="caption" color="text.disabled">Updated: {refreshed}</Typography>}
+      </Stack>
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Uptime</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Port</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Container ID</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Image</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Created</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {containers.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell>{c.username}</TableCell>
+                <TableCell><Chip label={c.status} color={colors[c.status] || "default"} size="small" /></TableCell>
+                <TableCell>{c.uptime || "-"}</TableCell>
+                <TableCell>
+                  {c.port ? (
+                    <Typography component="span" sx={{ cursor: "pointer", fontFamily: "monospace" }}
+                      onClick={() => { navigator.clipboard.writeText(String(c.port)); success("Copied"); }}>
+                      {c.port}
+                    </Typography>
+                  ) : "-"}
+                </TableCell>
+                <TableCell>
+                  {c.container_id ? (
+                    <Typography component="span" variant="caption" sx={{ cursor: "pointer", fontFamily: "monospace", fontSize: 12 }}
+                      onClick={() => { navigator.clipboard.writeText(c.container_id!); success("Copied"); }}>
+                      {c.container_id.slice(0, 12)}...
+                    </Typography>
+                  ) : "-"}
+                </TableCell>
+                <TableCell sx={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}>{c.image_tag}</TableCell>
+                <TableCell>{c.created_at ? new Date(c.created_at).toLocaleString() : "-"}</TableCell>
+                <TableCell>
+                  {c.status === "running" && (
+                    <Button size="small" color="error" startIcon={<PauseCircleIcon />}
+                      onClick={() => setStopConfirm(c.user_id)}>Stop</Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Dialog open={!!stopConfirm} onClose={() => setStopConfirm(null)}>
+        <DialogTitle>Stop this container?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setStopConfirm(null)}>Cancel</Button>
+          <Button color="error" onClick={() => stopConfirm && handleStop(stopConfirm)}>Stop</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

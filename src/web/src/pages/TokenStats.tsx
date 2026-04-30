@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Card, Row, Col, Statistic, Radio, Spin, DatePicker } from "antd";
-import dayjs from "dayjs";
+import { Card, CardContent, Grid, Typography, Box, CircularProgress, ToggleButton, ToggleButtonGroup, TextField } from "@mui/material";
 import TokenChart from "../components/TokenChart";
 import api from "../api/client";
 
@@ -22,7 +21,8 @@ export default function TokenStatsPage() {
   const [data, setData] = useState<Point[]>([]);
   const [summary, setSummary] = useState<{ today: Summary; this_week: Summary; this_month: Summary } | null>(null);
   const [period, setPeriod] = useState<"hourly" | "daily">("daily");
-  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -30,10 +30,8 @@ export default function TokenStatsPage() {
       setLoading(true);
       try {
         const params: Record<string, string> = { period };
-        if (dateRange) {
-          params.from = dateRange[0].toISOString();
-          params.to = dateRange[1].toISOString();
-        }
+        if (fromDate) params.from = new Date(fromDate).toISOString();
+        if (toDate) params.to = new Date(toDate).toISOString();
         const { data: chartResp } = await api.get("/stats/tokens", { params });
         setData(chartResp.data.points || []);
         const { data: sumResp } = await api.get("/stats/tokens/summary");
@@ -41,7 +39,7 @@ export default function TokenStatsPage() {
       } catch { /* ignore */ }
       finally { setLoading(false); }
     })();
-  }, [period, dateRange]);
+  }, [period, fromDate, toDate]);
 
   function fmt(n: number) {
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -50,28 +48,44 @@ export default function TokenStatsPage() {
   }
 
   return (
-    <Spin spinning={loading}>
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col span={6}><Card><Statistic title="Today" value={fmt(summary?.today?.total ?? 0)} suffix="tokens" /></Card></Col>
-        <Col span={6}><Card><Statistic title="This Week" value={fmt(summary?.this_week?.total ?? 0)} suffix="tokens" /></Card></Col>
-        <Col span={6}><Card><Statistic title="This Month" value={fmt(summary?.this_month?.total ?? 0)} suffix="tokens" /></Card></Col>
-        <Col span={6}>
+    <Box>
+      {loading && <CircularProgress sx={{ display: "block", mx: "auto", mb: 2 }} size={24} />}
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        <Grid item xs={3}>
+          <Card><CardContent><Typography variant="h5">{fmt(summary?.today?.total ?? 0)}</Typography><Typography variant="caption" color="text.secondary">Today · tokens</Typography></CardContent></Card>
+        </Grid>
+        <Grid item xs={3}>
+          <Card><CardContent><Typography variant="h5">{fmt(summary?.this_week?.total ?? 0)}</Typography><Typography variant="caption" color="text.secondary">This Week · tokens</Typography></CardContent></Card>
+        </Grid>
+        <Grid item xs={3}>
+          <Card><CardContent><Typography variant="h5">{fmt(summary?.this_month?.total ?? 0)}</Typography><Typography variant="caption" color="text.secondary">This Month · tokens</Typography></CardContent></Card>
+        </Grid>
+        <Grid item xs={3}>
           <Card>
-            <DatePicker.RangePicker size="small" value={dateRange as any} onChange={(v) => setDateRange(v as any)} style={{ marginBottom: 8 }} />
-            <Radio.Group value={period} onChange={(e) => setPeriod(e.target.value)}>
-              <Radio.Button value="daily">Daily</Radio.Button>
-              <Radio.Button value="hourly">Hourly</Radio.Button>
-            </Radio.Group>
+            <CardContent>
+              <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
+                <TextField type="date" size="small" label="From" InputLabelProps={{ shrink: true }} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+                <TextField type="date" size="small" label="To" InputLabelProps={{ shrink: true }} value={toDate} onChange={(e) => setToDate(e.target.value)} />
+              </Box>
+              <ToggleButtonGroup value={period} exclusive size="small" onChange={(_, v) => v && setPeriod(v)}>
+                <ToggleButton value="daily">Daily</ToggleButton>
+                <ToggleButton value="hourly">Hourly</ToggleButton>
+              </ToggleButtonGroup>
+            </CardContent>
           </Card>
-        </Col>
-      </Row>
+        </Grid>
+      </Grid>
       <Card>
-        {data.length === 0 ? (
-          <div style={{ textAlign: "center", color: "#999", padding: 40 }}>No token data yet. Start using the agent.</div>
-        ) : (
-          <TokenChart data={data} period={period} />
-        )}
+        <CardContent>
+          {data.length === 0 ? (
+            <Typography textAlign="center" color="text.disabled" sx={{ py: 5 }}>
+              No token data yet. Start using the agent.
+            </Typography>
+          ) : (
+            <TokenChart data={data} period={period} />
+          )}
+        </CardContent>
       </Card>
-    </Spin>
+    </Box>
   );
 }

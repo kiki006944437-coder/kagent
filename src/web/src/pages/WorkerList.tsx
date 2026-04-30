@@ -1,18 +1,34 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip, TimePicker, Checkbox } from "antd";
-import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined, SaveOutlined, FileTextOutlined } from "@ant-design/icons";
+import { Button, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Chip, Stack, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Select, MenuItem, FormControl, InputLabel, Checkbox, FormControlLabel, Typography, Box, IconButton, Menu, Tooltip } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import PauseIcon from "@mui/icons-material/Pause";
+import ApiIcon from "@mui/icons-material/Api";
+import DeleteIcon from "@mui/icons-material/Delete";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DownloadIcon from "@mui/icons-material/Download";
+import InputIcon from "@mui/icons-material/Input";
+import LinkIcon from "@mui/icons-material/Link";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import EditIcon from "@mui/icons-material/Edit";
+import SaveIcon from "@mui/icons-material/Save";
+import DescriptionIcon from "@mui/icons-material/Description";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
 interface Worker {
   id: string; name: string; status: string; container_id: string | null;
-  port: number | null; image_tag?: string; description?: string | null; created_at: string | null; uptime?: string; last_active?: string;
+  port: number | null; image_tag?: string; description?: string | null;
+  created_at: string | null; uptime?: string; last_active?: string;
+  schedule_enabled?: boolean; schedule_start?: string; schedule_stop?: string; schedule_days?: string;
 }
 interface AgentConfig { id: string; name: string; driver: string; model: string; }
 interface EnvGroup { id: string; name: string; description: string | null; }
 
-const statusColor: Record<string, string> = {
-  running: "green", stopped: "red", error: "orange", creating: "blue",
+const statusColor: Record<string, "success" | "error" | "warning" | "primary" | "default"> = {
+  running: "success", stopped: "error", error: "warning", creating: "primary",
 };
 
 function relativeTime(d: string | null): string {
@@ -46,26 +62,26 @@ export default function WorkerListPage() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleWorker, setScheduleWorker] = useState<Worker | null>(null);
   const [schedEnabled, setSchedEnabled] = useState(false);
-  const [schedStart, setSchedStart] = useState<string | undefined>();
-  const [schedStop, setSchedStop] = useState<string | undefined>();
-  const [schedDays, setSchedDays] = useState<string>("0,1,2,3,4");
+  const [schedStart, setSchedStart] = useState("");
+  const [schedStop, setSchedStop] = useState("");
+  const [schedDays, setSchedDays] = useState("0,1,2,3,4");
   const [promptOpen, setPromptOpen] = useState(false);
   const [promptTitle, setPromptTitle] = useState("");
   const [promptValue, setPromptValue] = useState("");
   const [promptAction, setPromptAction] = useState<(() => void) | null>(null);
   const [logsLoading, setLogsLoading] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<{ el: HTMLElement; worker: Worker } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const { success, error } = useToast();
 
   async function fetchAll() {
     setLoading(true);
     try {
       const [wRes, cRes, eRes, sRes, rRes] = await Promise.all([
-        api.get("/containers/workers"),
-        api.get("/users/me/agent-configs"),
-        api.get("/env/groups"),
-        api.get("/skills/groups"),
-        api.get("/repo/list"),
+        api.get("/containers/workers"), api.get("/users/me/agent-configs"),
+        api.get("/env/groups"), api.get("/skills/groups"), api.get("/repo/list"),
       ]);
       setWorkers(wRes.data.data?.workers || []);
       setConfigs(cRes.data.data?.configs || []);
@@ -81,69 +97,47 @@ export default function WorkerListPage() {
   async function handleCreate() {
     try {
       await api.post("/containers/workers", {
-        name: newName,
-        agent_config_id: selectedConfig,
-        env_group: selectedEnv,
-        skill_group: selectedSkills,
-        repo_ids: selectedRepos,
+        name: newName, agent_config_id: selectedConfig, env_group: selectedEnv,
+        skill_group: selectedSkills, repo_ids: selectedRepos,
       });
-      message.success("Worker created");
-      setOpen(false);
-      setNewName("default");
-      setSelectedConfig("default");
-      setSelectedEnv("default");
-      fetchAll();
-    } catch (e: any) {
-      message.error(e.response?.data?.detail || "Failed to create worker");
-    }
+      success("Worker created"); setOpen(false); setNewName("default");
+      setSelectedConfig("default"); setSelectedEnv("default"); fetchAll();
+    } catch (e: any) { error(e.response?.data?.detail || "Failed to create worker"); }
   }
 
-  async function handleStart(worker: Worker) {
-    try {
-      await api.post("/containers/start", null, { params: { worker_id: worker.id } });
-      message.success("Worker starting...");
-      fetchAll();
-    } catch { message.error("Failed to start"); }
+  async function handleStart(w: Worker) {
+    try { await api.post("/containers/start", null, { params: { worker_id: w.id } }); success("Worker starting..."); fetchAll(); }
+    catch { error("Failed to start"); }
   }
-
-  async function handleStop(worker: Worker) {
+  async function handleStop(w: Worker) {
+    try { await api.post("/containers/stop", null, { params: { worker_id: w.id } }); success("Worker stopped"); fetchAll(); }
+    catch { error("Failed to stop"); }
+  }
+  async function handleDelete(id: string) {
+    try { await api.delete(`/containers/workers/${id}`); success("Deleted"); fetchAll(); }
+    catch { error("Failed to delete"); }
+  }
+  async function handleBulk(op: string) {
     try {
-      await api.post("/containers/stop", null, { params: { worker_id: worker.id } });
-      message.success("Worker stopped");
-      fetchAll();
-    } catch { message.error("Failed to stop"); }
+      await api.post(`/containers/bulk/${op}`, { worker_ids: selectedRowKeys });
+      success(op.charAt(0).toUpperCase() + op.slice(1) + "d");
+      setSelectedRowKeys([]); fetchAll();
+    } catch { error("Failed"); }
   }
 
   function openPrompt(title: string, value: string, action: () => void) {
-    setPromptTitle(title);
-    setPromptValue(value);
-    setPromptOpen(true);
-    setPromptAction(() => action);
+    setPromptTitle(title); setPromptValue(value); setPromptOpen(true); setPromptAction(() => action);
   }
 
-  async function handleClone(worker: Worker) {
-    const cloneName = `${worker.name}-clone`;
-    openPrompt("Clone Worker", cloneName, async () => {
+  function handleClone(worker: Worker) {
+    openPrompt("Clone Worker", `${worker.name}-clone`, async () => {
       try {
         await api.post("/containers/workers", {
-          name: promptValue || cloneName,
-          agent_config_id: selectedConfig, env_group: selectedEnv,
-          skill_group: selectedSkills, repo_ids: selectedRepos,
+          name: promptValue || `${worker.name}-clone`, agent_config_id: selectedConfig,
+          env_group: selectedEnv, skill_group: selectedSkills, repo_ids: selectedRepos,
         });
-        message.success(`Worker created`);
-        fetchAll();
-      } catch (e: any) { message.error(e.response?.data?.detail || "Failed to clone"); }
-    });
-  }
-
-  async function handleRename(worker: Worker) {
-    openPrompt("Rename Worker", worker.name, async () => {
-      if (!promptValue || promptValue === worker.name) return;
-      try {
-        await api.put(`/containers/workers/${worker.id}/rename`, { name: promptValue });
-        message.success(`Renamed`);
-        fetchAll();
-      } catch (e: any) { message.error(e.response?.data?.detail || "Rename failed"); }
+        success("Worker created"); fetchAll();
+      } catch (e: any) { error(e.response?.data?.detail || "Failed"); }
     });
   }
 
@@ -152,32 +146,24 @@ export default function WorkerListPage() {
       const { data } = await api.get(`/containers/workers/${worker.id}/export`);
       const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = `worker-${worker.name}.json`;
-      a.click(); URL.revokeObjectURL(url);
-      message.success("Config exported");
-    } catch { message.error("Export failed"); }
+      const a = document.createElement("a"); a.href = url; a.download = `worker-${worker.name}.json`;
+      a.click(); URL.revokeObjectURL(url); success("Config exported");
+    } catch { error("Export failed"); }
   }
 
   async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const file = e.target.files?.[0]; if (!file) return;
     try {
       const text = await file.text();
       const template = JSON.parse(text);
-      const name = template.template?.name || "imported";
-      await api.post("/containers/workers", { name });
-      message.success(`Worker "${name}" created from template`);
-      fetchAll();
-    } catch { message.error("Invalid template file"); }
+      await api.post("/containers/workers", { name: template.template?.name || "imported" });
+      success("Worker created from template"); fetchAll();
+    } catch { error("Invalid template file"); }
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleShowLogs(worker: Worker) {
-    setLogsWorker(worker.name);
-    setLogsContent("");
-    setLogsOpen(true);
-    setLogsLoading(true);
+    setLogsWorker(worker.name); setLogsContent(""); setLogsOpen(true); setLogsLoading(true);
     try {
       const { data } = await api.get("/containers/logs", { params: { worker_id: worker.id, lines: 200 } });
       setLogsContent(data.data?.logs || "(no logs)");
@@ -185,249 +171,228 @@ export default function WorkerListPage() {
     finally { setLogsLoading(false); }
   }
 
-  function handleSchedule(worker: Worker) {
-    setScheduleWorker(worker);
-    setSchedEnabled(!!(worker as any).schedule_enabled);
-    setSchedStart((worker as any).schedule_start || undefined);
-    setSchedStop((worker as any).schedule_stop || undefined);
-    setSchedDays((worker as any).schedule_days || "0,1,2,3,4");
-    setScheduleOpen(true);
-  }
-
   async function handleSaveSchedule() {
     if (!scheduleWorker) return;
     try {
       await api.put(`/containers/workers/${scheduleWorker.id}/schedule`, {
-        enabled: schedEnabled,
-        start_time: schedStart || null,
-        stop_time: schedStop || null,
-        days: schedDays,
+        enabled: schedEnabled, start_time: schedStart || null,
+        stop_time: schedStop || null, days: schedDays,
       });
-      message.success("Schedule saved");
-      setScheduleOpen(false);
-      fetchAll();
-    } catch { message.error("Failed to save schedule"); }
-  }
-
-  async function handleDelete(worker: Worker) {
-    try {
-      await api.delete(`/containers/workers/${worker.id}`);
-      message.success("Worker deleted");
-      fetchAll();
-    } catch { message.error("Failed to delete"); }
+      success("Schedule saved"); setScheduleOpen(false); fetchAll();
+    } catch { error("Failed to save schedule"); }
   }
 
   return (
-    <>
-      <Space style={{ marginBottom: 16 }}>
-        <input type="file" ref={fileInputRef} hidden accept=".json"
-          onChange={handleImportFile} />
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>Create Worker</Button>
-        <Button icon={<ImportOutlined />} onClick={() => fileInputRef.current?.click()}>Import</Button>
-        <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchAll}>Refresh</Button>
+    <Box>
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap">
+        <input type="file" ref={fileInputRef} hidden accept=".json" onChange={handleImportFile} />
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>Create Worker</Button>
+        <Button startIcon={<InputIcon />} onClick={() => fileInputRef.current?.click()}>Import</Button>
+        <Button startIcon={<RefreshIcon />} loading={loading} onClick={fetchAll}>Refresh</Button>
         {selectedRowKeys.length > 0 && (
-          <>
-            <Popconfirm title={`Start ${selectedRowKeys.length} workers?`} onConfirm={async () => {
-              try {
-                await api.post("/containers/bulk/start", { worker_ids: selectedRowKeys });
-                message.success("Started");
-                setSelectedRowKeys([]);
-                fetchAll();
-              } catch { message.error("Failed"); }
-            }}>
-              <Button size="small" icon={<PlayCircleOutlined />}>Start</Button>
-            </Popconfirm>
-            <Popconfirm title={`Stop ${selectedRowKeys.length} workers?`} onConfirm={async () => {
-              try {
-                await api.post("/containers/bulk/stop", { worker_ids: selectedRowKeys });
-                message.success("Stopped");
-                setSelectedRowKeys([]);
-                fetchAll();
-              } catch { message.error("Failed"); }
-            }}>
-              <Button size="small" icon={<PauseCircleOutlined />}>Stop</Button>
-            </Popconfirm>
-            <Popconfirm title={`Delete ${selectedRowKeys.length} workers?`} onConfirm={async () => {
-              try {
-                await api.post("/containers/bulk/delete", { worker_ids: selectedRowKeys });
-                message.success("Deleted");
-                setSelectedRowKeys([]);
-                fetchAll();
-              } catch { message.error("Failed"); }
-            }}>
-              <Button size="small" danger icon={<DeleteOutlined />}>Delete</Button>
-            </Popconfirm>
-          </>
+          <Stack direction="row" spacing={0.5}>
+            <Button size="small" startIcon={<PlayArrowIcon />} color="success"
+              onClick={() => handleBulk("start")}>Start ({selectedRowKeys.length})</Button>
+            <Button size="small" startIcon={<PauseIcon />} color="warning"
+              onClick={() => handleBulk("stop")}>Stop ({selectedRowKeys.length})</Button>
+            <Button size="small" startIcon={<DeleteIcon />} color="error"
+              onClick={() => setConfirmDelete(selectedRowKeys)}>Delete ({selectedRowKeys.length})</Button>
+          </Stack>
         )}
-      </Space>
-      <Table
-        dataSource={workers} rowKey="id" loading={loading} size="small"
-        scroll={{ x: 900 }}
-        rowSelection={{
-          selectedRowKeys,
-          onChange: (keys) => setSelectedRowKeys(keys as string[]),
-        }}
-        columns={[
-          { title: "Name", dataIndex: "name", key: "name",
-            render: (n: string, r: Worker) => (
-              <div>
-                <Space size={4}>
-                  {n}
-                  {r.created_at && (Date.now() - new Date(r.created_at).getTime()) < 3600000 && (
-                    <Tag color="blue" style={{ fontSize: 10, lineHeight: "16px", padding: "0 4px" }}>NEW</Tag>
-                  )}
-                </Space>
-                {r.description && <div style={{ fontSize: 10, color: "#999" }}>{r.description}</div>}
-              </div>
-            )},
-          { title: "Status", dataIndex: "status", key: "status",
-            render: (s: string, r: Worker) => (
-              <Tooltip title={r.uptime ? `Running since ${r.uptime}` : (r.last_active ? `Last active: ${new Date(r.last_active).toLocaleString()}` : "")}>
-                <Tag color={statusColor[s] || "default"}>{s}</Tag>
-              </Tooltip>
-            )},
-          { title: "Container", dataIndex: "container_id", key: "container",
-            render: (id: string | null) => id ? <code style={{ fontSize: 10 }}>{id.slice(0, 12)}</code> : "-" },
-          { title: "Port", dataIndex: "port", key: "port",
-            render: (p: number | null) => p || "-" },
-          { title: "Uptime", dataIndex: "uptime", key: "uptime",
-            render: (u: string | undefined) => u || "-" },
-          { title: "Last Active", dataIndex: "last_active", key: "last_active",
-            render: (d: string | undefined) => d ? new Date(d).toLocaleString() : "-" },
-          { title: "Created", dataIndex: "created_at", key: "created",
-            render: (d: string) => <span title={d ? new Date(d).toLocaleString() : ""}>{relativeTime(d)}</span> },
-          {
-            title: "Actions", key: "actions",
-            render: (_: unknown, record: Worker) => (
-              <Space size="small">
-                {record.status === "running" ? (<>
-                  <Button size="small" type="primary" icon={<ApiOutlined />}
-                    onClick={() => navigate(`/workers/${record.id}/workspace/qa`)}>Open</Button>
-                  <Popconfirm title="Stop?" onConfirm={() => handleStop(record)}>
-                    <Button size="small" icon={<PauseCircleOutlined />} />
-                  </Popconfirm>
-                </>) : record.status === "error" ? (
-                  <Popconfirm title="Delete and recreate this worker?" onConfirm={async () => {
-                    await handleDelete(record);
-                    await api.post("/containers/workers", { name: record.name });
-                    message.success("Worker recreated");
-                    fetchAll();
-                  }}>
-                    <Button size="small" icon={<ReloadOutlined />} danger>Recover</Button>
-                  </Popconfirm>
-                ) : (
-                  <Button size="small" icon={<PlayCircleOutlined />}
-                    onClick={() => handleStart(record)}>Start</Button>
-                )}
-                <Dropdown menu={{ items: [
-                  { key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => handleRename(record) },
-                  { key: "desc", icon: <EditOutlined />, label: "Set Description", onClick: () => {
-                    openPrompt("Description", record.description || "", async () => {
-                      try {
-                        await api.put(`/containers/workers/${record.id}/rename`, { name: record.name, description: promptValue });
-                        message.success("Description updated");
-                        fetchAll();
-                      } catch { message.error("Failed"); }
-                    });
-                  }},
-                  { key: "tpl", icon: <SaveOutlined />, label: "Save as Template", onClick: () => {
-                    openPrompt("Template Name", record.name, async () => {
-                      if (!promptValue) return;
-                      try {
-                        await api.post("/containers/templates", { worker_id: record.id, name: promptValue });
-                        message.success("Template saved");
-                      } catch { message.error("Failed to save template"); }
-                    });
-                  }},
-                  { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
-                  { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
-                  { key: "logs", icon: <FileTextOutlined />, label: "View Logs", onClick: () => handleShowLogs(record) },
-                  { key: "sched", icon: <EditOutlined />, label: "Schedule", onClick: () => handleSchedule(record) },
-                  { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {
-                    navigator.clipboard.writeText(`${window.location.origin}/workers/${record.id}/workspace/qa`);
-                    message.success("URL copied");
-                  }},
-                ] }}>
-                  <Button size="small" icon={<MoreOutlined />} />
-                </Dropdown>
-                <Popconfirm title="Delete?" onConfirm={() => handleDelete(record)}>
-                  <Button size="small" danger icon={<DeleteOutlined />} />
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]}
-        locale={{ emptyText: "No workers yet. Create one to get started." }}
-      />
-      <Modal title={`Schedule: ${scheduleWorker?.name || ""}`} open={scheduleOpen}
-        onCancel={() => setScheduleOpen(false)} onOk={handleSaveSchedule} width={400}>
-        <Space direction="vertical" style={{ width: "100%" }} size={12}>
-          <Checkbox checked={schedEnabled} onChange={(e) => setSchedEnabled(e.target.checked)}>
-            Enable Schedule
-          </Checkbox>
-          {schedEnabled && (<>
-            <div>
-              <label>Start Time</label>
-              <Input value={schedStart} onChange={(e) => setSchedStart(e.target.value)} placeholder="09:00 (HH:MM)" />
-            </div>
-            <div>
-              <label>Stop Time</label>
-              <Input value={schedStop} onChange={(e) => setSchedStop(e.target.value)} placeholder="18:00 (HH:MM)" />
-            </div>
-            <div>
-              <label>Days</label>
-              <Input placeholder="0,1,2,3,4 (Mon-Fri)" value={schedDays} onChange={(e) => setSchedDays(e.target.value)} />
-              <span style={{ fontSize: 10, color: "#999" }}>0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun</span>
-            </div>
-          </>)}
-        </Space>
-      </Modal>
-      <Modal title={`Logs: ${logsWorker}`} open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null} width={800}>
-        <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
-          {logsLoading ? "Loading..." : logsContent}
-        </pre>
-      </Modal>
-      <Modal title={promptTitle} open={promptOpen}
-        onCancel={() => setPromptOpen(false)}
-        onOk={() => { promptAction?.(); setPromptOpen(false); }}>
-        <Input value={promptValue} onChange={(e) => setPromptValue(e.target.value)}
-          onPressEnter={() => { promptAction?.(); setPromptOpen(false); }} autoFocus />
-      </Modal>
-      <Modal title="Create Worker" open={open} onCancel={() => setOpen(false)} onOk={handleCreate} width={440}>
-        <Space direction="vertical" style={{ width: "100%" }} size={12}>
-          <div>
-            <label>Worker Name</label>
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)}
-              placeholder="default" onPressEnter={handleCreate} />
-          </div>
-          <div>
-            <label>Agent Config</label>
-            <Select value={selectedConfig} onChange={setSelectedConfig} style={{ width: "100%" }}
-              options={configs.map((c) => ({ value: c.name, label: `${c.name} (${c.driver}/${c.model})` }))} />
-          </div>
-          <div>
-            <label>Env Group</label>
-            <Select value={selectedEnv} onChange={setSelectedEnv} style={{ width: "100%" }}
-              options={envGroups.map((g) => ({ value: g.name, label: g.name + (g.description ? ` — ${g.description}` : "") }))} />
-          </div>
-          <div>
-            <label>Skills Group</label>
-            <Select value={selectedSkills} onChange={setSelectedSkills} style={{ width: "100%" }}
-              options={skillGroups.map((g) => ({ value: g.name, label: `${g.name} (${g.skill_ids?.length || 0} skills)` }))} />
-          </div>
-          <div>
-            <label>Repos (clone to /work/&lt;repo&gt;)</label>
-            <Select mode="multiple" value={selectedRepos} onChange={setSelectedRepos} style={{ width: "100%" }}
-              placeholder="None"
-              options={repos.filter(r => r.status === "ok" || r.status === "readonly").map((r) => ({
-                value: r.id, label: `${r.name} (${r.status})`,
-              }))} />
-          </div>
-          <div style={{ fontSize: 11, color: "#999" }}>
-            Each worker is an isolated container. Config, env, skills are injected at startup. Repos are cloned to /work/.
-          </div>
-        </Space>
-      </Modal>
-    </>
+      </Stack>
+
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small" sx={{ minWidth: 900 }}>
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox indeterminate={selectedRowKeys.length > 0 && selectedRowKeys.length < workers.length}
+                  checked={selectedRowKeys.length === workers.length && workers.length > 0}
+                  onChange={(e) => setSelectedRowKeys(e.target.checked ? workers.map(w => w.id) : [])} />
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Container</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Port</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Uptime</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Last Active</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Created</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {workers.map((w) => (
+              <TableRow key={w.id} selected={selectedRowKeys.includes(w.id)}>
+                <TableCell padding="checkbox">
+                  <Checkbox checked={selectedRowKeys.includes(w.id)}
+                    onChange={() => setSelectedRowKeys(prev => prev.includes(w.id) ? prev.filter(k => k !== w.id) : [...prev, w.id])} />
+                </TableCell>
+                <TableCell>
+                  <Box>
+                    <Stack direction="row" spacing={0.5} alignItems="center">
+                      {w.name}
+                      {w.created_at && (Date.now() - new Date(w.created_at).getTime()) < 3600000 && (
+                        <Chip label="NEW" color="primary" size="small" sx={{ fontSize: 10 }} />
+                      )}
+                    </Stack>
+                    {w.description && <Typography variant="caption" color="text.disabled">{w.description}</Typography>}
+                  </Box>
+                </TableCell>
+                <TableCell>
+                  <Tooltip title={w.uptime ? `Running since ${w.uptime}` : (w.last_active ? `Last active: ${new Date(w.last_active).toLocaleString()}` : "")}>
+                    <Chip label={w.status} color={statusColor[w.status] || "default"} size="small" />
+                  </Tooltip>
+                </TableCell>
+                <TableCell>{w.container_id ? <code style={{ fontSize: 10 }}>{w.container_id.slice(0, 12)}</code> : "-"}</TableCell>
+                <TableCell>{w.port || "-"}</TableCell>
+                <TableCell>{w.uptime || "-"}</TableCell>
+                <TableCell>{w.last_active ? new Date(w.last_active).toLocaleString() : "-"}</TableCell>
+                <TableCell><span title={w.created_at ? new Date(w.created_at).toLocaleString() : ""}>{relativeTime(w.created_at)}</span></TableCell>
+                <TableCell>
+                  <Stack direction="row" gap={0.5}>
+                    {w.status === "running" ? (
+                      <Stack direction="row" gap={0.5}>
+                        <Button size="small" variant="contained" startIcon={<ApiIcon />}
+                          onClick={() => navigate(`/workers/${w.id}/workspace/qa`)}>Open</Button>
+                        <Button size="small" color="warning" startIcon={<PauseIcon />} onClick={() => handleStop(w)} />
+                      </Stack>
+                    ) : (
+                      <Button size="small" startIcon={<PlayArrowIcon />} onClick={() => handleStart(w)}>Start</Button>
+                    )}
+                    <IconButton size="small" onClick={(e) => setMenuAnchor({ el: e.currentTarget, worker: w })}><MoreVertIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" color="error" onClick={() => { setConfirmDelete([w.id]); }}><DeleteIcon fontSize="small" /></IconButton>
+                  </Stack>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {/* Worker actions menu */}
+      <Menu anchorEl={menuAnchor?.el} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+        <MenuItem onClick={() => {
+          const worker = menuAnchor!.worker;
+          openPrompt("Rename Worker", worker.name, async () => {
+            try { await api.put(`/containers/workers/${worker.id}/rename`, { name: promptValue }); success("Renamed"); fetchAll(); }
+            catch { error("Rename failed"); }
+          });
+          setMenuAnchor(null);
+        }}><EditIcon fontSize="small" sx={{ mr: 1 }} />Rename</MenuItem>
+        <MenuItem onClick={() => {
+          const worker = menuAnchor!.worker;
+          openPrompt("Description", worker.description || "", async () => {
+            try {
+              await api.put(`/containers/workers/${worker.id}/rename`, { name: worker.name, description: promptValue });
+              success("Description updated"); fetchAll();
+            } catch { error("Failed"); }
+          });
+          setMenuAnchor(null);
+        }}><EditIcon fontSize="small" sx={{ mr: 1 }} />Set Description</MenuItem>
+        <MenuItem onClick={() => {
+          const worker = menuAnchor!.worker;
+          openPrompt("Template Name", worker.name, async () => {
+            if (!promptValue) return;
+            try { await api.post("/containers/templates", { worker_id: worker.id, name: promptValue }); success("Template saved"); }
+            catch { error("Failed to save template"); }
+          });
+          setMenuAnchor(null);
+        }}><SaveIcon fontSize="small" sx={{ mr: 1 }} />Save as Template</MenuItem>
+        <MenuItem onClick={() => { handleClone(menuAnchor!.worker); setMenuAnchor(null); }}><ContentCopyIcon fontSize="small" sx={{ mr: 1 }} />Clone</MenuItem>
+        <MenuItem onClick={() => { handleExport(menuAnchor!.worker); setMenuAnchor(null); }}><DownloadIcon fontSize="small" sx={{ mr: 1 }} />Export JSON</MenuItem>
+        <MenuItem onClick={() => { handleShowLogs(menuAnchor!.worker); setMenuAnchor(null); }}><DescriptionIcon fontSize="small" sx={{ mr: 1 }} />View Logs</MenuItem>
+        <MenuItem onClick={() => {
+          const w = menuAnchor!.worker;
+          setScheduleWorker(w); setSchedEnabled(!!(w as any).schedule_enabled);
+          setSchedStart((w as any).schedule_start || ""); setSchedStop((w as any).schedule_stop || "");
+          setSchedDays((w as any).schedule_days || "0,1,2,3,4"); setScheduleOpen(true);
+          setMenuAnchor(null);
+        }}><EditIcon fontSize="small" sx={{ mr: 1 }} />Schedule</MenuItem>
+        <MenuItem onClick={() => {
+          const w = menuAnchor!.worker;
+          navigator.clipboard.writeText(`${window.location.origin}/workers/${w.id}/workspace/qa`);
+          success("URL copied"); setMenuAnchor(null);
+        }}><LinkIcon fontSize="small" sx={{ mr: 1 }} />Copy URL</MenuItem>
+      </Menu>
+
+      {/* Dialogs */}
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Create Worker</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField label="Worker Name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="default" size="small" fullWidth />
+            <FormControl size="small" fullWidth><InputLabel>Agent Config</InputLabel>
+              <Select value={selectedConfig} label="Agent Config" onChange={(e) => setSelectedConfig(e.target.value)}>
+                {configs.map((c) => <MenuItem key={c.name} value={c.name}>{c.name} ({c.driver}/{c.model})</MenuItem>)}
+              </Select></FormControl>
+            <FormControl size="small" fullWidth><InputLabel>Env Group</InputLabel>
+              <Select value={selectedEnv} label="Env Group" onChange={(e) => setSelectedEnv(e.target.value)}>
+                {envGroups.map((g) => <MenuItem key={g.name} value={g.name}>{g.name}{g.description ? ` — ${g.description}` : ""}</MenuItem>)}
+              </Select></FormControl>
+            <FormControl size="small" fullWidth><InputLabel>Skills Group</InputLabel>
+              <Select value={selectedSkills} label="Skills Group" onChange={(e) => setSelectedSkills(e.target.value)}>
+                {skillGroups.map((g) => <MenuItem key={g.name} value={g.name}>{g.name} ({g.skill_ids?.length || 0} skills)</MenuItem>)}
+              </Select></FormControl>
+            <FormControl size="small" fullWidth><InputLabel>Repos</InputLabel>
+              <Select multiple value={selectedRepos} label="Repos" onChange={(e) => setSelectedRepos(e.target.value as string[])}>
+                {repos.filter(r => r.status === "ok" || r.status === "readonly").map((r) => (
+                  <MenuItem key={r.id} value={r.id}>{r.name} ({r.status})</MenuItem>
+                ))}
+              </Select></FormControl>
+            <Typography variant="caption" color="text.disabled">Each worker is an isolated container. Config, env, skills are injected at startup. Repos are cloned to /work/.</Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" onClick={handleCreate}>Create</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={scheduleOpen} onClose={() => setScheduleOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Schedule: {scheduleWorker?.name || ""}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <FormControlLabel control={<Checkbox checked={schedEnabled} onChange={(e) => setSchedEnabled(e.target.checked)} />} label="Enable Schedule" />
+            {schedEnabled && <Stack spacing={2}>
+              <TextField label="Start Time" placeholder="09:00 (HH:MM)" value={schedStart} onChange={(e) => setSchedStart(e.target.value)} size="small" fullWidth />
+              <TextField label="Stop Time" placeholder="18:00 (HH:MM)" value={schedStop} onChange={(e) => setSchedStop(e.target.value)} size="small" fullWidth />
+              <TextField label="Days" placeholder="0,1,2,3,4 (Mon-Fri)" value={schedDays} onChange={(e) => setSchedDays(e.target.value)} size="small" fullWidth helperText="0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun" />
+            </Stack>}
+          </Stack>
+        </DialogContent>
+        <DialogActions><Button onClick={() => setScheduleOpen(false)}>Cancel</Button><Button variant="contained" onClick={handleSaveSchedule}>Save</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={logsOpen} onClose={() => setLogsOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Logs: {logsWorker}</DialogTitle>
+        <DialogContent>
+          <Box component="pre" sx={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1.5, borderRadius: 1, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            {logsLoading ? "Loading..." : logsContent}
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={promptOpen} onClose={() => setPromptOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>{promptTitle}</DialogTitle>
+        <DialogContent>
+          <TextField fullWidth autoFocus value={promptValue} onChange={(e) => setPromptValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { promptAction?.(); setPromptOpen(false); } }} size="small" />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPromptOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={() => { promptAction?.(); setPromptOpen(false); }}>OK</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
+        <DialogTitle>Delete {(confirmDelete?.length || 0)} worker(s)?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setConfirmDelete(null)}>Cancel</Button>
+          <Button color="error" onClick={async () => {
+            if (!confirmDelete) return;
+            for (const id of confirmDelete) await handleDelete(id);
+            setConfirmDelete(null);
+          }}>Delete</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }
+

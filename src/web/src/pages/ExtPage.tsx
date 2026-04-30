@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Tabs, message, Card, Empty, Input } from "antd";
-import { ReloadOutlined, ImportOutlined, CloudUploadOutlined } from "@ant-design/icons";
+import { Button, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Chip, Stack, Tabs, Tab, Card, CardContent, Typography, Box, TextField } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import InputIcon from "@mui/icons-material/Input";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 import { useAuthStore } from "../stores/authStore";
 
@@ -10,19 +13,19 @@ interface Published {
   title: string; description: string | null; created_at: string | null;
 }
 
-const typeColors: Record<string, string> = { skill: "green", agent_config: "blue", env: "orange" };
+const typeColors: Record<string, "success" | "primary" | "warning"> = { skill: "success", agent_config: "primary", env: "warning" };
 const typeLabels: Record<string, string> = { skill: "Skill", agent_config: "Agent Config", env: "Env Group" };
 
 export default function ExtPage() {
   const [items, setItems] = useState<Published[]>([]);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<string | undefined>(undefined);
+  const [tab, setTab] = useState("all");
   const [importing, setImporting] = useState<string | null>(null);
   const [myMode, setMyMode] = useState(false);
   const [search, setSearch] = useState("");
   const { user } = useAuthStore();
   const navigate = useNavigate();
-
+  const { success, error } = useToast();
   const abortRef = useRef<AbortController | null>(null);
 
   async function fetchItems() {
@@ -33,7 +36,7 @@ export default function ExtPage() {
     try {
       const url = myMode ? "/ext/my" : "/ext/list";
       const { data } = await api.get(url, {
-        params: tab ? { item_type: tab } : {},
+        params: tab !== "all" ? { item_type: tab } : {},
         signal: controller.signal,
       });
       if (!controller.signal.aborted) setItems(data.data?.items || []);
@@ -49,101 +52,111 @@ export default function ExtPage() {
     setImporting(pub.id);
     try {
       const { data } = await api.post("/ext/import", { published_id: pub.id });
-      message.success(`Imported as "${data.data.imported_as}"`);
+      success(`Imported as "${data.data.imported_as}"`);
     } catch (e: any) {
-      message.error(e.response?.data?.detail || "Import failed");
+      error(e.response?.data?.detail || "Import failed");
     } finally { setImporting(null); }
   }
 
   async function handleUnpublish(pub: Published) {
     try {
       await api.delete(`/ext/publish/${pub.id}`);
-      message.success("Unpublished");
+      success("Unpublished");
       fetchItems();
-    } catch { message.error("Failed"); }
+    } catch { error("Failed"); }
   }
 
+  const filtered = items.filter((i) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (i.title || "").toLowerCase().includes(q) ||
+           (i.description || "").toLowerCase().includes(q) ||
+           (i.username || "").toLowerCase().includes(q);
+  });
+
   return (
-    <div>
-      <Card size="small" style={{ marginBottom: 16 }}>
-        <Space style={{ width: "100%", justifyContent: "space-between" }}>
-          <span style={{ fontWeight: 600 }}>
-            <CloudUploadOutlined /> {myMode ? "My Publications" : "Community Extensions"}
-          </span>
-          <Space>
-            <Input.Search size="small" placeholder="Search..." value={search}
-              onChange={(e) => setSearch(e.target.value)} style={{ width: 180 }} allowClear />
-            <Button size="small" onClick={() => setMyMode(!myMode)}>
-              {myMode ? "Browse All" : "My Publications"}
-            </Button>
-            <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchItems}>Refresh</Button>
-          </Space>
-        </Space>
-        <div style={{ fontSize: 11, color: "#999", marginTop: 4 }}>
-          Browse and import skills, agent configs, and env groups shared by other users.
-          Sensitive data (tokens, keys, passwords) is automatically stripped before publishing.
-        </div>
+    <Box>
+      <Card sx={{ mb: 2 }}>
+        <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Typography variant="subtitle2"><CloudUploadIcon fontSize="small" sx={{ mr: 0.5 }} />{myMode ? "My Publications" : "Community Extensions"}</Typography>
+            <Stack direction="row" spacing={1}>
+              <TextField size="small" placeholder="Search..." value={search}
+                onChange={(e) => setSearch(e.target.value)} sx={{ width: 180 }} />
+              <Button size="small" onClick={() => setMyMode(!myMode)}>
+                {myMode ? "Browse All" : "My Publications"}
+              </Button>
+              <Button startIcon={<RefreshIcon />} loading={loading} onClick={fetchItems}>Refresh</Button>
+            </Stack>
+          </Stack>
+          <Typography variant="caption" color="text.disabled" sx={{ mt: 0.5, display: "block" }}>
+            Browse and import skills, agent configs, and env groups shared by other users.
+            Sensitive data (tokens, keys, passwords) is automatically stripped before publishing.
+          </Typography>
+        </CardContent>
       </Card>
 
-      <Tabs activeKey={tab || "all"} onChange={(k) => setTab(k === "all" ? undefined : k)}
-        items={[
-          { key: "all", label: "All" },
-          { key: "skill", label: "Skills" },
-          { key: "agent_config", label: "Agent Configs" },
-          { key: "env", label: "Env Groups" },
-        ]} />
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 1 }}>
+        <Tab value="all" label="All" />
+        <Tab value="skill" label="Skills" />
+        <Tab value="agent_config" label="Agent Configs" />
+        <Tab value="env" label="Env Groups" />
+      </Tabs>
 
-      <Table dataSource={items.filter((i) => {
-        if (!search) return true;
-        const q = search.toLowerCase();
-        return (i.title || "").toLowerCase().includes(q) ||
-               (i.description || "").toLowerCase().includes(q) ||
-               (i.username || "").toLowerCase().includes(q);
-      })} rowKey="id" loading={loading} size="small"
-        columns={[
-          { title: "Title", dataIndex: "title", key: "title" },
-          { title: "Type", dataIndex: "item_type", key: "type",
-            render: (t: string) => <Tag color={typeColors[t]}>{typeLabels[t] || t}</Tag> },
-          { title: "Author", dataIndex: "username", key: "author",
-            render: (name: string, r: Published) => (
-              <Space size={4}>{name}{r.user_id === user?.id && <Tag color="blue" style={{ fontSize: 10 }}>Yours</Tag>}</Space>
-            )},
-          { title: "Description", dataIndex: "description", key: "desc",
-            render: (d: string | null) => d || "-" },
-          { title: "Published", dataIndex: "created_at", key: "created",
-            render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
-          {
-            title: "", key: "actions",
-            render: (_: unknown, record: Published) => (
-              myMode ? (
-                <Button size="small" danger onClick={() => handleUnpublish(record)}>
-                  Unpublish
-                </Button>
-              ) : (
-                <Button size="small" icon={<ImportOutlined />}
-                  loading={importing === record.id}
-                  onClick={() => handleImport(record)}>
-                  Import
-                </Button>
-              )
-            ),
-          },
-        ]}
-        locale={{
-          emptyText: (
-            <Empty description="No extensions yet">
-              <Space>
-                <Button onClick={() => navigate("/skills")}>Go to Skills</Button>
-                <Button onClick={() => navigate("/env")}>Go to Env</Button>
-                <Button onClick={() => navigate("/agent-config")}>Agent Config</Button>
-              </Space>
-              <div style={{ fontSize: 11, color: "#999", marginTop: 8 }}>
-                Publish your skills, env groups, or agent configs to share with other users.
-              </div>
-            </Empty>
-          ),
-        }}
-      />
-    </div>
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 600 }}>Title</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Author</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Published</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                  <Typography color="text.disabled">No extensions yet</Typography>
+                  <Stack direction="row" spacing={1} justifyContent="center" sx={{ mt: 1 }}>
+                    <Button size="small" onClick={() => navigate("/skills")}>Go to Skills</Button>
+                    <Button size="small" onClick={() => navigate("/env")}>Go to Env</Button>
+                    <Button size="small" onClick={() => navigate("/agent-config")}>Agent Config</Button>
+                  </Stack>
+                  <Typography variant="caption" color="text.disabled" sx={{ mt: 1, display: "block" }}>
+                    Publish your skills, env groups, or agent configs to share with other users.
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>{p.title}</TableCell>
+                  <TableCell><Chip label={typeLabels[p.item_type] || p.item_type} color={typeColors[p.item_type]} size="small" /></TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={0.5} alignItems="center">
+                      {p.username}
+                      {p.user_id === user?.id && <Chip label="Yours" color="primary" size="small" sx={{ fontSize: 10 }} />}
+                    </Stack>
+                  </TableCell>
+                  <TableCell>{p.description || "-"}</TableCell>
+                  <TableCell>{p.created_at ? new Date(p.created_at).toLocaleDateString() : "-"}</TableCell>
+                  <TableCell>
+                    {myMode ? (
+                      <Button size="small" color="error" onClick={() => handleUnpublish(p)}>Unpublish</Button>
+                    ) : (
+                      <Button size="small" startIcon={<InputIcon />} loading={importing === p.id}
+                        onClick={() => handleImport(p)}>Import</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
   );
 }

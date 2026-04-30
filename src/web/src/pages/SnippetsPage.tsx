@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Table, Space, message, Popconfirm, Modal, Input } from "antd";
-import { PlusOutlined, DeleteOutlined, CopyOutlined } from "@ant-design/icons";
+import { Button, Table, TableBody, TableRow, TableCell, TableContainer, Paper, TableHead, Stack, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Typography, Box, IconButton } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
 interface Snippet {
@@ -13,6 +16,8 @@ export default function SnippetsPage() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [content, setContent] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const { success, error } = useToast();
 
   async function fetchAll() {
     setLoading(true);
@@ -29,63 +34,88 @@ export default function SnippetsPage() {
     if (!name.trim() || !content.trim()) return;
     try {
       await api.post("/snippets", { name: name.trim(), content });
-      message.success(`Snippet "${name}" saved`);
+      success(`Snippet "${name}" saved`);
       setOpen(false); setName(""); setContent("");
       fetchAll();
-    } catch { message.error("Failed to save"); }
+    } catch { error("Failed to save"); }
   }
 
   async function handleDelete(id: string) {
+    setDeleteConfirm(null);
     try {
       await api.delete(`/snippets/${id}`);
-      message.success("Deleted");
+      success("Deleted");
       fetchAll();
-    } catch { message.error("Delete failed"); }
+    } catch { error("Delete failed"); }
   }
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto" }}>
-      <Space style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setName(""); setContent(""); setOpen(true); }}>
+    <Box sx={{ maxWidth: 800, mx: "auto" }}>
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setName(""); setContent(""); setOpen(true); }}>
           New Snippet
         </Button>
         <Button onClick={fetchAll} loading={loading}>Refresh</Button>
-      </Space>
-      <Table
-        dataSource={snippets} rowKey="id" loading={loading} size="small"
-        pagination={{ pageSize: 20 }}
-        columns={[
-          { title: "Name", dataIndex: "name", key: "name", render: (n: string) => <strong>{n}</strong> },
-          { title: "Preview", dataIndex: "content", key: "preview",
-            render: (c: string) => <span style={{ color: "#666", fontSize: 12, maxWidth: 400, display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.slice(0, 80)}{c.length > 80 ? "..." : ""}</span> },
-          { title: "Created", dataIndex: "created_at", key: "created",
-            render: (d: string) => d ? new Date(d).toLocaleDateString() : "-" },
-          {
-            title: "Actions", key: "actions",
-            render: (_: unknown, r: Snippet) => (
-              <Space size="small">
-                <Button size="small" icon={<CopyOutlined />}
-                  onClick={() => { navigator.clipboard.writeText(r.content); message.success("Copied to clipboard"); }}>
-                  Copy
-                </Button>
-                <Popconfirm title="Delete?" onConfirm={() => handleDelete(r.id)}>
-                  <Button size="small" danger icon={<DeleteOutlined />} />
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]}
-      />
-      <Modal title="New Prompt Snippet" open={open} onCancel={() => setOpen(false)} onOk={handleCreate}>
-        <Space direction="vertical" style={{ width: "100%" }} size={12}>
-          <Input placeholder="Snippet name (e.g. Code Review)" value={name}
-            onChange={(e) => setName(e.target.value)} />
-          <Input.TextArea placeholder="Your prompt template..."
-            value={content} onChange={(e) => setContent(e.target.value)}
-            autoSize={{ minRows: 3, maxRows: 10 }}
-            onPressEnter={(e) => { if (e.ctrlKey || e.metaKey) handleCreate(); }} />
-        </Space>
-      </Modal>
-    </div>
+      </Stack>
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Preview</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Created</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {snippets.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell><strong>{s.name}</strong></TableCell>
+                <TableCell>
+                  <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {s.content.slice(0, 80)}{s.content.length > 80 ? "..." : ""}
+                  </Typography>
+                </TableCell>
+                <TableCell>{s.created_at ? new Date(s.created_at).toLocaleDateString() : "-"}</TableCell>
+                <TableCell>
+                  <Stack direction="row" gap={0.5}>
+                    <Button size="small" startIcon={<ContentCopyIcon />}
+                      onClick={() => { navigator.clipboard.writeText(s.content); success("Copied to clipboard"); }}>
+                      Copy
+                    </Button>
+                    <IconButton size="small" color="error" onClick={() => setDeleteConfirm(s.id)}><DeleteIcon fontSize="small" /></IconButton>
+                  </Stack>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>New Prompt Snippet</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField placeholder="Snippet name (e.g. Code Review)" value={name}
+              onChange={(e) => setName(e.target.value)} size="small" fullWidth />
+            <TextField placeholder="Your prompt template..." multiline minRows={3} maxRows={10}
+              value={content} onChange={(e) => setContent(e.target.value)} size="small" fullWidth
+              onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") handleCreate(); }} />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={handleCreate}>Save</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!deleteConfirm} onClose={() => setDeleteConfirm(null)}>
+        <DialogTitle>Delete?</DialogTitle>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirm(null)}>Cancel</Button>
+          <Button color="error" onClick={() => deleteConfirm && handleDelete(deleteConfirm)}>Delete</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

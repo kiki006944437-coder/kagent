@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Progress, Tooltip } from "antd";
+import { LinearProgress, Tooltip, Box } from "@mui/material";
 import api from "../api/client";
 
 interface Props {
@@ -16,7 +16,6 @@ export default function ContextBar({ threshold, onCompress }: Props) {
       try {
         const { data } = await api.get("/stats/tokens/summary");
         const today = data.data.today.total;
-        // Estimate context usage: ~100K tokens per 10% in a typical Claude session
         const estimated = Math.min(100, Math.round(today / 10000));
         setPercent(estimated);
       } catch { /* ignore */ }
@@ -40,14 +39,14 @@ export default function ContextBar({ threshold, onCompress }: Props) {
 
   return (
     <Tooltip title={`Est. context: ${percent.toFixed(0)}% (compress at ${threshold}%)`}>
-      <div style={{ padding: "4px 12px" }}>
-        <Progress
-          percent={percent}
-          strokeColor={color}
-          size="small"
-          format={(p) => `Context ~${p}%`}
+      <Box sx={{ px: 1.5, py: 0.5 }}>
+        <LinearProgress
+          variant="determinate"
+          value={percent}
+          sx={{ height: 8, borderRadius: 1, "& .MuiLinearProgress-bar": { bgcolor: color } }}
         />
-      </div>
+        <Box component="span" sx={{ fontSize: 11, color: "text.secondary" }}>Context ~{percent}%</Box>
+      </Box>
     </Tooltip>
   );
 }

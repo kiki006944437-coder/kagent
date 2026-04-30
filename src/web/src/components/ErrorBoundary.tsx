@@ -1,5 +1,6 @@
 import { Component } from "react";
-import { Button, Result } from "antd";
+import { Box, Button, Typography } from "@mui/material";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 
 interface Props { children: React.ReactNode }
 interface State { error: Error | null }
@@ -14,16 +15,16 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <Result
-          status="error"
-          title="Something went wrong"
-          subTitle={this.state.error.message}
-          extra={
-            <Button type="primary" onClick={() => { this.setState({ error: null }); window.location.reload(); }}>
-              Reload Page
-            </Button>
-          }
-        />
+        <Box sx={{ textAlign: "center", py: 10 }}>
+          <ErrorOutlineIcon sx={{ fontSize: 64, color: "error.main" }} />
+          <Typography variant="h4" sx={{ mt: 2 }}>Something went wrong</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 3 }}>
+            {this.state.error.message}
+          </Typography>
+          <Button variant="contained" onClick={() => { this.setState({ error: null }); window.location.reload(); }}>
+            Reload Page
+          </Button>
+        </Box>
       );
     }
     return this.props.children;

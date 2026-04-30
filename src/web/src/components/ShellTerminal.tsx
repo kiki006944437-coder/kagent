@@ -3,8 +3,13 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
-import { Tag, Button, Space, Tooltip } from "antd";
-import { ReloadOutlined, PlusOutlined, MinusOutlined, ClearOutlined, PauseCircleOutlined, ControlOutlined } from "@ant-design/icons";
+import { Chip, IconButton, Stack, Tooltip, Typography, Box } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import ClearAllIcon from "@mui/icons-material/ClearAll";
+import PauseCircleIcon from "@mui/icons-material/PauseCircle";
+import ControlCameraIcon from "@mui/icons-material/ControlCamera";
 import { getToken } from "../api/auth";
 
 function getFontSize(): number {
@@ -26,7 +31,6 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   const updateFontSize = useCallback((s: number) => {
     setFontSize(s);
     localStorage.setItem("termFontSize", String(s));
-    // Update font size without reconnecting
     if (term.current) {
       term.current.options.fontSize = s;
       fitAddon.current?.fit();
@@ -44,13 +48,9 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     if (!termRef.current) return;
 
     const t = new Terminal({
-      cursorBlink: true,
-      cursorStyle: "bar",
-      fontSize,
+      cursorBlink: true, cursorStyle: "bar", fontSize,
       fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace",
-      lineHeight: 1.2,
-      letterSpacing: 0,
-      allowTransparency: false,
+      lineHeight: 1.2, letterSpacing: 0, allowTransparency: false,
       theme: {
         background: "#1e1e1e", foreground: "#d4d4d4", cursor: "#d4d4d4",
         selectionBackground: "#264f78",
@@ -60,9 +60,7 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
         brightYellow: "#f5f543", brightBlue: "#3b8eea", brightMagenta: "#d670d6",
         brightCyan: "#29b8db", brightWhite: "#ffffff",
       },
-      allowProposedApi: true,
-      scrollback: 5000,
-      tabStopWidth: 4,
+      allowProposedApi: true, scrollback: 5000, tabStopWidth: 4,
     });
     term.current = t;
 
@@ -86,7 +84,6 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
       if (disposed) return;
       setStatus("connected");
       retries = 0;
-      // Keepalive ping every 30s to prevent proxy timeouts
       pingInterval = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: "ping" }));
@@ -106,7 +103,6 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     ws.onclose = (ev) => {
       if (disposed) return;
       setStatus("disconnected");
-      // Auto-retry on abnormal closure (server timeout, network drop)
       if (ev.code !== 1000 && retries < maxRetries) {
         retries++;
         setTimeout(() => { if (!disposed) doReconnect(); }, 1500 * retries);
@@ -124,15 +120,9 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
 
     t.onData((data: string) => {
       if (ws.readyState !== WebSocket.OPEN) return;
-      // If Ctrl is toggled, convert lowercase letters to their Ctrl equivalent
       if (ctrlRef.current && data.length === 1) {
         const code = data.charCodeAt(0);
-        // a-z (97-122) → Ctrl+a to Ctrl+z (1-26)
-        if (code >= 97 && code <= 122) {
-          ws.send(String.fromCharCode(code - 96));
-          return;
-        }
-        // @ (64) → Ctrl+@ (0)
+        if (code >= 97 && code <= 122) { ws.send(String.fromCharCode(code - 96)); return; }
         if (code === 64) { ws.send("\x00"); return; }
       }
       ws.send(data);
@@ -150,18 +140,13 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
     const observer = new ResizeObserver(() => fit.fit());
     if (termRef.current) observer.observe(termRef.current);
 
-    // Periodic width check: refit every 2s to handle layout changes
     const widthCheck = setInterval(() => fit.fit(), 2000);
 
-    // Prevent browser from intercepting terminal shortcuts (capture phase)
     const preventBrowserShortcuts = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.metaKey) return;
-      // Check if focus is inside this terminal
       if (!termRef.current?.contains(e.target as Node)) return;
       const blocked = ["d", "w", "t", "n", "h", "j", "k", "q", "r", "s", "p"];
-      if (blocked.includes(e.key.toLowerCase())) {
-        e.preventDefault();
-      }
+      if (blocked.includes(e.key.toLowerCase())) e.preventDefault();
     };
     window.addEventListener("keydown", preventBrowserShortcuts, true);
 
@@ -178,53 +163,51 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const statusTag = {
-    connecting: <Tag color="orange" style={{ margin: "2px 6px" }}>Connecting...</Tag>,
-    connected: <Tag color="green" style={{ margin: "2px 6px" }}>Connected</Tag>,
-    disconnected: <Tag color="red" style={{ margin: "2px 6px" }}>Disconnected</Tag>,
+  const statusChip = {
+    connecting: <Chip label="Connecting..." color="warning" size="small" sx={{ m: "2px 6px" }} />,
+    connected: <Chip label="Connected" color="success" size="small" sx={{ m: "2px 6px" }} />,
+    disconnected: <Chip label="Disconnected" color="error" size="small" sx={{ m: "2px 6px" }} />,
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#252526", borderBottom: "1px solid #333", flexShrink: 0 }}>
-        <Space size={4} style={{ margin: "2px 6px" }}>
-          {statusTag[status]}
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#252526", borderBottom: "1px solid #333", flexShrink: 0 }}>
+        <Stack direction="row" spacing={0.5} sx={{ m: "2px 6px" }} alignItems="center">
+          {statusChip[status]}
           {status === "disconnected" && (
             <Tooltip title="Reconnect">
-              <Button size="small" icon={<ReloadOutlined />} onClick={doReconnect} />
+              <IconButton size="small" onClick={doReconnect}><RefreshIcon fontSize="small" /></IconButton>
             </Tooltip>
           )}
-        </Space>
-        <Space size={4} style={{ margin: "2px 6px" }}>
+        </Stack>
+        <Stack direction="row" spacing={0.5} sx={{ m: "2px 6px" }} alignItems="center">
           <Tooltip title={ctrlActive ? "Ctrl ON — click to release" : "Ctrl OFF — click to activate"}>
-            <Button size="small" type={ctrlActive ? "primary" : "text"}
-              icon={<ControlOutlined />}
-              onClick={() => setCtrlActive((c) => !c)}
-              style={{ fontWeight: ctrlActive ? "bold" : "normal" }}>
-              Ctrl
-            </Button>
+            <IconButton size="small" color={ctrlActive ? "primary" : "default"}
+              onClick={() => setCtrlActive((c) => !c)}>
+              <ControlCameraIcon fontSize="small" />
+            </IconButton>
           </Tooltip>
           <Tooltip title="Decrease font">
-            <Button size="small" icon={<MinusOutlined />} onClick={() => updateFontSize(Math.max(10, fontSize - 1))} />
+            <IconButton size="small" onClick={() => updateFontSize(Math.max(10, fontSize - 1))}><RemoveIcon fontSize="small" /></IconButton>
           </Tooltip>
-          <span style={{ fontSize: 12, color: "#ccc", minWidth: 32, textAlign: "center" }}>{fontSize}px</span>
+          <Typography variant="caption" sx={{ color: "#ccc", minWidth: 32, textAlign: "center" }}>{fontSize}px</Typography>
           <Tooltip title="Increase font">
-            <Button size="small" icon={<PlusOutlined />} onClick={() => updateFontSize(Math.min(24, fontSize + 1))} />
+            <IconButton size="small" onClick={() => updateFontSize(Math.min(24, fontSize + 1))}><AddIcon fontSize="small" /></IconButton>
           </Tooltip>
           <Tooltip title="Clear terminal">
-            <Button size="small" icon={<ClearOutlined />} onClick={() => {
+            <IconButton size="small" onClick={() => {
               term.current?.clear();
               if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x0c");
-            }} />
+            }}><ClearAllIcon fontSize="small" /></IconButton>
           </Tooltip>
           <Tooltip title="Ctrl+C (interrupt)">
-            <Button size="small" icon={<PauseCircleOutlined />} onClick={() => {
+            <IconButton size="small" onClick={() => {
               if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send("\x03");
-            }} />
+            }}><PauseCircleIcon fontSize="small" /></IconButton>
           </Tooltip>
-        </Space>
-      </div>
-      <div ref={termRef} style={{ width: "100%", height: fullscreen ? "calc(100vh - 50px)" : "100%", background: "#1e1e1e", flex: 1 }} />
-    </div>
+        </Stack>
+      </Box>
+      <Box ref={termRef} sx={{ width: "100%", height: fullscreen ? "calc(100vh - 50px)" : "100%", bgcolor: "#1e1e1e", flex: 1 }} />
+    </Box>
   );
 }

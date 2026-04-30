@@ -1,25 +1,27 @@
 import { useEffect, useState, useMemo } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, Button, Spin, Alert, Dropdown, Space, Badge, Select, Tooltip } from "antd";
 import {
-  BellOutlined,
-  DashboardOutlined,
-  SettingOutlined,
-  LogoutOutlined,
-  ApiOutlined,
-  UserOutlined,
-  MonitorOutlined,
-  BarChartOutlined,
-  ProfileOutlined,
-  BulbOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  HistoryOutlined,
-  ToolOutlined,
-  CloudServerOutlined,
-  GlobalOutlined,
-  CodeOutlined,
-} from "@ant-design/icons";
+  Box, AppBar, Toolbar, Drawer, List, ListItemButton, ListItemIcon, ListItemText,
+  Button, IconButton, CircularProgress, Alert, Menu, MenuItem, Stack, Badge,
+  Autocomplete, TextField, Tooltip, Typography, Divider,
+} from "@mui/material";
+import NotificationsIcon from "@mui/icons-material/NotificationsNone";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import SettingsIcon from "@mui/icons-material/Settings";
+import LogoutIcon from "@mui/icons-material/Logout";
+import ApiIcon from "@mui/icons-material/Api";
+import PersonIcon from "@mui/icons-material/Person";
+import MonitorIcon from "@mui/icons-material/Monitor";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import LightbulbIcon from "@mui/icons-material/Lightbulb";
+import MenuOpenIcon from "@mui/icons-material/MenuOpen";
+import MenuIcon from "@mui/icons-material/Menu";
+import HistoryIcon from "@mui/icons-material/History";
+import BuildIcon from "@mui/icons-material/Build";
+import CloudIcon from "@mui/icons-material/Cloud";
+import LanguageIcon from "@mui/icons-material/Language";
+import CodeIcon from "@mui/icons-material/Code";
 import { useAuthStore } from "../stores/authStore";
 import { useThemeStore } from "../stores/themeStore";
 import { logout } from "../api/auth";
@@ -28,16 +30,29 @@ import { useNotifications } from "../hooks/useNotifications";
 import HelpModal from "./HelpModal";
 import WelcomeModal from "./WelcomeModal";
 
-const { Sider, Header, Content } = Layout;
+const DRAWER_WIDTH = 240;
+
+function SidebarItem({ icon, label, selected, onClick, collapsed }: {
+  icon: React.ReactNode; label: React.ReactNode; selected: boolean; onClick: () => void; collapsed: boolean;
+}) {
+  return (
+    <Tooltip title={collapsed ? label : ""} placement="right">
+      <ListItemButton selected={selected} onClick={onClick} sx={{ borderRadius: 1, mx: 0.5, my: 0.25 }}>
+        <ListItemIcon sx={{ minWidth: collapsed ? 0 : 40 }}>{icon}</ListItemIcon>
+        {!collapsed && <ListItemText primary={label} slotProps={{ primary: { fontSize: 14 } }} />}
+      </ListItemButton>
+    </Tooltip>
+  );
+}
 
 export default function AppLayout() {
   const { user, loading, fetchUser } = useAuthStore();
-  const { mode } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
   const { lang, t, setLang } = useTranslation();
   const manualCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
   const [collapsed, setCollapsed] = useState(window.innerWidth < 768 || manualCollapsed);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [runningWorkers, setRunningWorkers] = useState(0);
   const [workerList, setWorkerList] = useState<{ id: string; name: string; status: string }[]>([]);
@@ -47,12 +62,14 @@ export default function AppLayout() {
   const [backendOnline, setBackendOnline] = useState(true);
   const [announceDismissed, setAnnounceDismissed] = useState(false);
   const { notifications, unread, announcement, markAllRead } = useNotifications();
+  const [langAnchor, setLangAnchor] = useState<null | HTMLElement>(null);
+  const [notifAnchor, setNotifAnchor] = useState<null | HTMLElement>(null);
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
   const [version, setVersion] = useState("");
   const [idleWarning, setIdleWarning] = useState("");
   const [polledAnnouncement, setPolledAnnouncement] = useState("");
   const displayAnnouncement = announcement || polledAnnouncement;
-  // Auto-collapse sidebar on narrow screens
+
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
     const handler = (e: MediaQueryListEvent) => setIsNarrow(e.matches);
@@ -61,11 +78,7 @@ export default function AppLayout() {
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  // Sync antd locale via ConfigProvider in App.tsx — we use a simple approach:
-  // set a data attr on the root and let the theme store handle it
-  useEffect(() => {
-    document.documentElement.setAttribute("data-lang", lang);
-  }, [lang]);
+  useEffect(() => { document.documentElement.setAttribute("data-lang", lang); }, [lang]);
 
   useEffect(() => {
     const go = () => setOffline(true);
@@ -77,31 +90,20 @@ export default function AppLayout() {
 
   useEffect(() => { fetchUser(); }, []);
 
-  // Update page title based on route
   useEffect(() => {
     const titles: Record<string, string> = {
-      "/": "Dashboard",
-      "/workers": "Workers",
-      "/workspace": "Workspace",
-      "/agent-config": "Agent Config",
-      "/env": "Environment",
-      "/skills": "Skills",
-      "/ext": "Extensions",
-      "/repo": "Repositories",
-      "/profile": "Profile",
-      "/stats": "Token Stats",
-      "/admin/users": "Admin · Users",
-      "/admin/monitoring": "Admin · Monitoring",
-      "/admin/containers": "Admin · Containers",
-      "/admin/settings": "Admin · Settings",
-      "/activity": "Activity Feed",
+      "/": "Dashboard", "/workers": "Workers", "/workspace": "Workspace",
+      "/agent-config": "Agent Config", "/env": "Environment", "/skills": "Skills",
+      "/ext": "Extensions", "/repo": "Repositories", "/profile": "Profile",
+      "/stats": "Token Stats", "/admin/users": "Admin · Users",
+      "/admin/monitoring": "Admin · Monitoring", "/admin/containers": "Admin · Containers",
+      "/admin/settings": "Admin · Settings", "/activity": "Activity Feed",
     };
     const base = titles[location.pathname] || "K-Agent";
     const count = runningWorkers > 0 ? ` (${runningWorkers})` : "";
     document.title = `${base}${count} — K-Agent`;
   }, [location.pathname]);
 
-  // Keyboard shortcut: ? to open help
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "?" && !e.ctrlKey && !e.metaKey && !(e.target as HTMLElement)?.closest("input, textarea, [contenteditable]")) {
@@ -113,7 +115,6 @@ export default function AppLayout() {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  // Poll running worker count for sidebar badge
   useEffect(() => {
     const update = async () => {
       try {
@@ -123,21 +124,16 @@ export default function AppLayout() {
         const workers = data.data?.workers || [];
         setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
         setWorkerList(workers.map((w: { id: string; name: string; status: string }) => ({ id: w.id, name: w.name, status: w.status })));
-        // Fetch announcement from admin settings (only if no WebSocket announcement)
         try {
           const aRes = await api.get("/admin/settings");
           const settings = aRes.data?.data?.settings || aRes.data?.settings || {};
-          const polledAnnouncement = settings.announcement || "";
-          if (polledAnnouncement && !announcement) {
-            setPolledAnnouncement(polledAnnouncement);
-          }
+          const val = settings.announcement || "";
+          if (val && !announcement) setPolledAnnouncement(val);
         } catch { /* ignore */ }
-        // Fetch version from health endpoint
         try {
           const hRes = await api.get("/health");
           if (hRes.data?.version) setVersion(hRes.data.version);
         } catch { /* ignore */ }
-        // Check idle timeout for first running worker
         try {
           const iRes = await api.get("/containers/idle-timeout");
           const d = iRes.data?.data;
@@ -150,147 +146,173 @@ export default function AppLayout() {
     return () => clearInterval(interval);
   }, []);
 
-  if (loading) return <Spin size="large" style={{ display: "block", margin: "200px auto" }} />;
-  if (!user) { navigate("/login"); return null; }
-
   const menuItems = useMemo(() => [
-    { key: "/", icon: <DashboardOutlined />, label: t("dashboard") },
-    { key: "/workers", icon: <CloudServerOutlined />, label: (
+    { key: "/", icon: <DashboardIcon />, label: t("dashboard") },
+    { key: "/workers", icon: <CloudIcon />, label: (
       <Tooltip title={workerList.filter(w => w.status === "running").map(w => w.name).join(", ") || ""}>
-        <Space>{`Workers`}{runningWorkers > 0 && <Badge count={runningWorkers} size="small" style={{ backgroundColor: "#52c41a" }} />}</Space>
+        <Stack direction="row" alignItems="center" gap={1}>
+          Workers
+          {runningWorkers > 0 && <Badge badgeContent={runningWorkers} color="success" sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }} />}
+        </Stack>
       </Tooltip>
     )},
-    { key: "/workspace", icon: <ApiOutlined />, label: t("workspace") },
-    { key: "/agent-config", icon: <SettingOutlined />, label: t("agentConfig") },
-    { key: "/env", icon: <ToolOutlined />, label: "Env" },
-    { key: "/skills", icon: <CodeOutlined />, label: "Skills" },
-    { key: "/ext", icon: <GlobalOutlined />, label: "Extensions" },
-    { key: "/repo", icon: <CloudServerOutlined />, label: "Repo" },
-    { key: "/profile", icon: <ProfileOutlined />, label: t("profile") },
-    { key: "/snippets", icon: <CodeOutlined />, label: "Snippets" },
-    { key: "/stats", icon: <BarChartOutlined />, label: t("tokenStats") },
-    { key: "/notifications", icon: <BellOutlined />, label: "Notifications" },
-    { key: "/activity", icon: <HistoryOutlined />, label: "Activity" },
-    ...(user.is_admin && viewAsAdmin
+    { key: "/workspace", icon: <ApiIcon />, label: t("workspace") },
+    { key: "/agent-config", icon: <SettingsIcon />, label: t("agentConfig") },
+    { key: "/env", icon: <BuildIcon />, label: "Env" },
+    { key: "/skills", icon: <CodeIcon />, label: "Skills" },
+    { key: "/ext", icon: <LanguageIcon />, label: "Extensions" },
+    { key: "/repo", icon: <CloudIcon />, label: "Repo" },
+    { key: "/profile", icon: <PersonOutlineIcon />, label: t("profile") },
+    { key: "/snippets", icon: <CodeIcon />, label: "Snippets" },
+    { key: "/stats", icon: <BarChartIcon />, label: t("tokenStats") },
+    { key: "/notifications", icon: <NotificationsIcon />, label: "Notifications" },
+    { key: "/activity", icon: <HistoryIcon />, label: "Activity" },
+    ...(user?.is_admin && viewAsAdmin
       ? [
-          { key: "/admin/users", icon: <UserOutlined />, label: t("users") },
-          { key: "/admin/monitoring", icon: <MonitorOutlined />, label: t("monitoring") },
-          { key: "/admin/audit-logs", icon: <HistoryOutlined />, label: t("auditLogs") },
-          { key: "/admin/containers", icon: <CloudServerOutlined />, label: t("containers") },
-          { key: "/admin/settings", icon: <ToolOutlined />, label: t("settings") },
+          { key: "/admin/users", icon: <PersonIcon />, label: t("users") },
+          { key: "/admin/monitoring", icon: <MonitorIcon />, label: t("monitoring") },
+          { key: "/admin/audit-logs", icon: <HistoryIcon />, label: t("auditLogs") },
+          { key: "/admin/containers", icon: <CloudIcon />, label: t("containers") },
+          { key: "/admin/settings", icon: <BuildIcon />, label: t("settings") },
         ]
       : []),
-  ], [runningWorkers, user.is_admin, viewAsAdmin, t, workerList]);
+  ], [runningWorkers, user?.is_admin, viewAsAdmin, t, workerList]);
 
-  const langItems = [
+  const langItems = useMemo(() => [
     { key: "en", label: "English" },
     { key: "zh", label: "中文" },
-  ];
+  ], []);
+
+  if (loading) return <Box sx={{ display: "flex", justifyContent: "center", mt: 25 }}><CircularProgress /></Box>;
+  if (!user) { navigate("/login"); return null; }
+
+  const drawerContent = (
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      <Box sx={{ height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>
+        {collapsed ? "KA" : "K-Agent"}
+      </Box>
+      <Divider />
+      <List sx={{ flex: 1, overflow: "auto", py: 0.5 }}>
+        {menuItems.map((item) => (
+          <SidebarItem
+            key={item.key}
+            icon={item.icon}
+            label={item.label}
+            selected={location.pathname === item.key}
+            onClick={() => { navigate(item.key); setMobileOpen(false); }}
+            collapsed={collapsed}
+          />
+        ))}
+      </List>
+      {!collapsed && (
+        <Typography variant="caption" color="text.disabled" textAlign="center" sx={{ p: 1, borderTop: 1, borderColor: "divider" }}>
+          K-Agent v{version || "0.9.2"}
+        </Typography>
+      )}
+    </Box>
+  );
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={(c) => { setCollapsed(c); localStorage.setItem("sidebarCollapsed", String(c)); }}
-        trigger={null}
-        style={{ background: mode === "dark" ? "#001529" : "#fff" }}
+    <Box sx={{ display: "flex", minHeight: "100vh" }}>
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        sx={{ "& .MuiDrawer-paper": { width: DRAWER_WIDTH } }}
       >
-        <div style={{ height: 48, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: mode === "dark" ? "#fff" : "#000" }}>
-          {collapsed ? "KA" : "K-Agent"}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-          <Menu
-            theme={mode === "dark" ? "dark" : "light"}
-            mode="inline"
-            selectedKeys={[location.pathname]}
-            items={menuItems}
-            onClick={({ key }) => navigate(key)}
-            style={{ flex: 1 }}
-          />
-          {!collapsed && (
-            <div style={{ padding: "8px 16px", fontSize: 11, color: "#999", borderTop: "1px solid #f0f0f0", textAlign: "center" }}>
-              K-Agent v{version || "0.9.2"}
-            </div>
-          )}
-        </div>
-      </Sider>
-      <Layout>
-        <Header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", background: mode === "dark" ? "#141414" : "#fff", borderBottom: "1px solid #f0f0f0" }}>
-          <Button type="text" icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsed(!collapsed)} />
-          {workerList.length > 0 && (
-            <Select
-              size="small"
-              placeholder="Jump to worker..."
-              style={{ width: 180 }}
-              options={workerList.map((w) => ({
-                value: w.id,
-                label: `${w.name} (${w.status})`,
-              }))}
-              onChange={(id) => navigate(`/workers/${id}/workspace/qa`)}
-              filterOption={(input, option) =>
-                (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
-              }
-              showSearch
-            />
-          )}
-          <Space size={8}>
-            <Dropdown
-              menu={{
-                items: langItems,
-                selectable: true,
-                defaultSelectedKeys: [lang],
-                onClick: ({ key }) => setLang(key as "en" | "zh"),
-              }}
-            >
-              <Button size="small" type="text" icon={<GlobalOutlined />}>
+        {drawerContent}
+      </Drawer>
+      <Drawer
+        variant="permanent"
+        open
+        sx={{
+          width: collapsed ? 64 : DRAWER_WIDTH,
+          flexShrink: 0,
+          "& .MuiDrawer-paper": {
+            width: collapsed ? 64 : DRAWER_WIDTH,
+            transition: "width 0.2s",
+            overflow: "hidden",
+          },
+        }}
+      >
+        {drawerContent}
+      </Drawer>
+      <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: "divider" }}>
+          <Toolbar variant="dense" sx={{ gap: 1 }}>
+            <IconButton onClick={() => { const next = !collapsed; setCollapsed(next); localStorage.setItem("sidebarCollapsed", String(next)); }}>
+              {collapsed ? <MenuIcon /> : <MenuOpenIcon />}
+            </IconButton>
+            <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }}>
+              <MenuIcon />
+            </IconButton>
+            {workerList.length > 0 && (
+              <Autocomplete
+                size="small"
+                options={workerList}
+                getOptionLabel={(w) => `${w.name} (${w.status})`}
+                onChange={(_, w) => w && navigate(`/workers/${w.id}/workspace/qa`)}
+                renderInput={(p) => <TextField {...p} placeholder="Jump to worker..." />}
+                sx={{ width: 180 }}
+                disableClearable
+              />
+            )}
+            <Box sx={{ flexGrow: 1 }} />
+            <Stack direction="row" alignItems="center" gap={0.5}>
+              <Button size="small" onClick={(e) => setLangAnchor(e.currentTarget)} startIcon={<LanguageIcon />}>
                 {lang === "en" ? "EN" : "中文"}
               </Button>
-            </Dropdown>
-            <Dropdown
-              menu={{
-                items: notifications.slice(0, 5).map((n, i) => ({
-                  key: String(i),
-                  label: <span style={{ fontSize: 12 }}><strong>{n.type}:</strong> {n.detail}</span>,
-                })),
-              }}
-              trigger={["click"]}
-              onOpenChange={(open) => open && markAllRead()}
-            >
-              <Badge count={unread} size="small" offset={[-2, 2]}>
-                <Button type="text" icon={<BellOutlined />} />
-              </Badge>
-            </Dropdown>
-            <Badge status={backendOnline ? "success" : "error"} /> <span>{user.username}</span>
-            {user.is_admin && (
-              <Button size="small" onClick={() => {
-                const next = !viewAsAdmin;
-                setViewAsAdmin(next);
-                localStorage.setItem("viewAsAdmin", String(next));
-              }}>{viewAsAdmin ? t("admin") : t("user")}</Button>
-            )}
-            <Button type="text" onClick={() => setHelpOpen(true)} title="Help (?)">?</Button>
-            <Button type="text" icon={<BulbOutlined />} onClick={() => useThemeStore.getState().toggle()} />
-            <Button type="text" icon={<LogoutOutlined />} onClick={logout}>{t("logout")}</Button>
-          </Space>
-        </Header>
+              <Menu anchorEl={langAnchor} open={Boolean(langAnchor)} onClose={() => setLangAnchor(null)}>
+                {langItems.map((li) => (
+                  <MenuItem key={li.key} selected={lang === li.key} onClick={() => { setLang(li.key as "en" | "zh"); setLangAnchor(null); }}>
+                    {li.label}
+                  </MenuItem>
+                ))}
+              </Menu>
+              <IconButton onClick={(e) => { setNotifAnchor(e.currentTarget); markAllRead(); }}>
+                <Badge badgeContent={unread} color="error">
+                  <NotificationsIcon />
+                </Badge>
+              </IconButton>
+              <Menu anchorEl={notifAnchor} open={Boolean(notifAnchor)} onClose={() => setNotifAnchor(null)}>
+                {notifications.slice(0, 5).map((n, i) => (
+                  <MenuItem key={i} dense>
+                    <Typography variant="caption"><strong>{n.type}:</strong> {n.detail}</Typography>
+                  </MenuItem>
+                ))}
+                {notifications.length === 0 && <MenuItem dense disabled><Typography variant="caption">No notifications</Typography></MenuItem>}
+              </Menu>
+              <Badge color={backendOnline ? "success" : "error"} variant="dot" sx={{ mr: 1 }} />
+              <Typography variant="body2">{user?.username}</Typography>
+              {user?.is_admin && (
+                <Button size="small" onClick={() => {
+                  const next = !viewAsAdmin;
+                  setViewAsAdmin(next);
+                  localStorage.setItem("viewAsAdmin", String(next));
+                }}>{viewAsAdmin ? t("admin") : t("user")}</Button>
+              )}
+              <IconButton onClick={() => setHelpOpen(true)} title="Help (?)" size="small">?</IconButton>
+              <IconButton onClick={() => useThemeStore.getState().toggle()}><LightbulbIcon /></IconButton>
+              <IconButton onClick={logout} title={t("logout")}><LogoutIcon /></IconButton>
+            </Stack>
+          </Toolbar>
+        </AppBar>
         {displayAnnouncement && !announceDismissed && (
-          <Alert type="info" message={displayAnnouncement} banner closable
-            onClose={() => setAnnounceDismissed(true)} />
+          <Alert severity="info" onClose={() => setAnnounceDismissed(true)} sx={{ borderRadius: 0 }}>{displayAnnouncement}</Alert>
         )}
-        {idleWarning && <Alert type="warning" message={idleWarning} banner closable
-          onClose={() => setIdleWarning("")} />}
-        {offline && <Alert type="error" message={t("networkDisconnected")} banner />}
-        <Content style={{ padding: isNarrow ? "4px 6px" : "8px 16px", overflow: "auto" }}>
+        {idleWarning && (
+          <Alert severity="warning" onClose={() => setIdleWarning("")} sx={{ borderRadius: 0 }}>{idleWarning}</Alert>
+        )}
+        {offline && <Alert severity="error" sx={{ borderRadius: 0 }}>{t("networkDisconnected")}</Alert>}
+        <Box component="main" sx={{ flexGrow: 1, p: isNarrow ? "4px 6px" : "8px 16px", overflow: "auto" }}>
           <Outlet />
-        </Content>
-      </Layout>
+        </Box>
+      </Box>
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
       <WelcomeModal open={welcomeOpen} onClose={() => {
         setWelcomeOpen(false);
         localStorage.setItem("welcomeDismissed", "1");
       }} />
-    </Layout>
+    </Box>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Tabs, Button, Space, Tooltip, Alert } from "antd";
-import { PlusOutlined, ExpandOutlined } from "@ant-design/icons";
+import { Tabs, Tab, Button, IconButton, Stack, Tooltip, Alert, AlertTitle, Box } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import ShellTerminal from "./ShellTerminal";
 
 interface TermTab {
@@ -39,59 +40,60 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
     });
     setActiveKey((prev) => {
       if (prev !== key) return prev;
-      // Find the next tab to switch to, excluding the removed one
       const remaining = terms.filter((x) => x.key !== key);
       return remaining[0]?.key || "term-1";
     });
   }
 
-  const terminalHeight = "100%";
   const activeSession = terms.find((t) => t.key === activeKey)?.uuid;
 
   return (
-    <div>
+    <Box>
       {showHelp && (
-        <Alert
-          type="info" showIcon closable
-          onClose={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}
-          message="Terminal Tips"
-          description="Use tmux to keep agents running in background: Ctrl+B then D to detach. Reattach with 'tmux attach'. Your session persists even if you close the browser tab."
-          style={{ margin: "4px 8px" }}
-        />
+        <Alert severity="info" onClose={() => { setShowHelp(false); localStorage.setItem("terminalHelpDismissed", "1"); }}
+          sx={{ m: "4px 8px" }}>
+          <AlertTitle>Terminal Tips</AlertTitle>
+          Use tmux to keep agents running in background: Ctrl+B then D to detach. Reattach with 'tmux attach'. Your session persists even if you close the browser tab.
+        </Alert>
       )}
       <Tabs
-        type="editable-card"
-        activeKey={activeKey}
-        onChange={setActiveKey}
-        onEdit={(key, action) => {
-          if (action === "add") addTerminal();
-          if (action === "remove" && typeof key === "string") removeTerminal(key);
-        }}
-        items={terms.map((t) => ({
-          key: t.key,
-          label: t.label,
-          children: (
-            <div style={{ display: activeKey === t.key ? "block" : "none", height: terminalHeight }}>
-              <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
-            </div>
-          ),
-          closable: terms.length > 1,
-        }))}
-        tabBarExtraContent={
-          <Space size={0}>
-            <Tooltip title="Open in fullscreen">
-              <Button size="small" type="text" icon={<ExpandOutlined />}
-                onClick={() => {
-                  const url = activeSession ? `/terminal/${activeSession}` : "/terminal";
-                  window.open(url, "_blank");
-                }} />
-            </Tooltip>
-            <Button size="small" type="text" icon={<PlusOutlined />} onClick={addTerminal}>
-              New Terminal
-            </Button>
-          </Space>
-        }
-      />
-    </div>
+        value={activeKey}
+        onChange={(_, v) => setActiveKey(v)}
+        variant="scrollable"
+        sx={{ borderBottom: 1, borderColor: "divider" }}
+      >
+        {terms.map((t) => (
+          <Tab
+            key={t.key}
+            value={t.key}
+            label={
+              <Stack direction="row" alignItems="center" gap={0.5}>
+                <span>{t.label}</span>
+                {terms.length > 1 && (
+                  <IconButton size="small" component="span"
+                    onClick={(e) => { e.stopPropagation(); removeTerminal(t.key); }}>
+                    ×
+                  </IconButton>
+                )}
+              </Stack>
+            }
+          />
+        ))}
+      </Tabs>
+      <Stack direction="row" spacing={0.5} sx={{ justifyContent: "flex-end", p: 0.5 }}>
+        <Tooltip title="Open in fullscreen">
+          <IconButton size="small" onClick={() => {
+            const url = activeSession ? `/terminal/${activeSession}` : "/terminal";
+            window.open(url, "_blank");
+          }}><OpenInFullIcon fontSize="small" /></IconButton>
+        </Tooltip>
+        <Button size="small" startIcon={<AddIcon />} onClick={addTerminal}>New Terminal</Button>
+      </Stack>
+      {terms.map((t) => (
+        <Box key={t.key} sx={{ display: activeKey === t.key ? "block" : "none", height: "100%" }}>
+          <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
+        </Box>
+      ))}
+    </Box>
   );
 }
