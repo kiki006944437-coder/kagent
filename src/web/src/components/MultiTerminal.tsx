@@ -33,11 +33,16 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
   }
 
   function removeTerminal(key: string) {
-    if (terms.length <= 1) return;
-    setTerms((t) => t.filter((x) => x.key !== key));
-    if (activeKey === key) {
-      setActiveKey(terms[0].key === key ? terms[1]?.key || "term-1" : terms[0].key);
-    }
+    setTerms((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((x) => x.key !== key);
+    });
+    setActiveKey((prev) => {
+      if (prev !== key) return prev;
+      // Find the next tab to switch to, excluding the removed one
+      const remaining = terms.filter((x) => x.key !== key);
+      return remaining[0]?.key || "term-1";
+    });
   }
 
   const terminalHeight = "100%";
@@ -65,9 +70,11 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
         items={terms.map((t) => ({
           key: t.key,
           label: t.label,
-          children: activeKey === t.key
-            ? <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
-            : <div style={{ height: terminalHeight, background: "#1e1e1e" }} />,
+          children: (
+            <div style={{ display: activeKey === t.key ? "block" : "none", height: terminalHeight }}>
+              <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} />
+            </div>
+          ),
           closable: terms.length > 1,
         }))}
         tabBarExtraContent={

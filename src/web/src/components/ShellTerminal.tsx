@@ -103,7 +103,15 @@ export default function ShellTerminal({ fullscreen, sessionId, workerId }: { ful
       }
     };
 
-    ws.onclose = () => { if (!disposed) setStatus("disconnected"); };
+    ws.onclose = (ev) => {
+      if (disposed) return;
+      setStatus("disconnected");
+      // Auto-retry on abnormal closure (server timeout, network drop)
+      if (ev.code !== 1000 && retries < maxRetries) {
+        retries++;
+        setTimeout(() => { if (!disposed) doReconnect(); }, 1500 * retries);
+      }
+    };
 
     ws.onerror = () => {
       if (disposed) return;
