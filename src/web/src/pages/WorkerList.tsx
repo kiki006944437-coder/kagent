@@ -15,6 +15,7 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditIcon from "@mui/icons-material/Edit";
 import SaveIcon from "@mui/icons-material/Save";
 import DescriptionIcon from "@mui/icons-material/Description";
+import CodeIcon from "@mui/icons-material/Code";
 import { useToast } from "../hooks/useToast";
 import api from "../api/client";
 
@@ -253,7 +254,9 @@ export default function WorkerListPage() {
                     {w.status === "running" ? (
                       <Stack direction="row" gap={0.5}>
                         <Button size="small" variant="contained" startIcon={<ApiIcon />}
-                          onClick={() => navigate(`/workers/${w.id}/workspace/qa`)}>Open</Button>
+                          onClick={() => navigate(`/workers/${w.id}/workspace/qa`)}>QA</Button>
+                        <Button size="small" startIcon={<CodeIcon />}
+                          onClick={() => navigate(`/workers/${w.id}/workspace/terminal`)}>Term</Button>
                         <Button size="small" color="warning" startIcon={<PauseIcon />} onClick={() => handleStop(w)} />
                       </Stack>
                     ) : (
