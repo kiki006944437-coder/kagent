@@ -94,10 +94,13 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 
 ### v0.9.5 规划
 
-- [ ] 命令面板 (Ctrl+K) — 全局搜索+导航+快捷操作
+- [x] 命令面板 (Ctrl+K) — 全局搜索+导航+快捷操作 ✅ v0.9.4
 - [ ] 对话自动命名 — 基于首条消息自动生成会话标题
-- [ ] Token 计数器 — 输入框实时显示估算 token 数
+- [x] Token 计数器 — 输入框实时显示估算 token 数 ✅ v0.9.4
 - [ ] Worker 列表增强 — 侧边栏显示 worker 状态，单击快速跳转 workspace
+- [ ] 代码块行号 + 语言标签 — Markdown 代码块显示行号和语言标签
+- [ ] 对话消息时间戳悬停详情 — 显示完整日期时间
+- [ ] 文件树拖拽上传目录 — 支持拖拽整个文件夹上传
 
 ---
 
@@ -129,7 +132,7 @@ v0.9.4 | 500+ commits | 80+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] **Terminal 长行换行堆叠** — 2 秒定时 fit() 导致尺寸抖动 + CSS padding 干扰 → 已修复：移除定时器，改用 ResizeObserver
 - [x] **Terminal 未置顶** — Tabs `flex: 1` 抢占空间 + 容器布局异常 → 已修复：Tabs 改为 flexShrink: 0
 - [x] **Terminal 全屏模式 bug** — 已验证修复：flex布局、ResizeObserver、字体加载等待、smoothScroll:0、reconnect消息、useReducer ctrl ✅
-- [ ] **Terminal 移动端适配** — xterm 在触屏设备上的输入体验需优化
+- [x] **Terminal 移动端适配** — xterm 在触屏设备上的输入体验需优化 ✅ v0.9.4
 - [x] **dev1 部署 + worker 启动** — 修复 USER_CONTAINER_IMAGE=stock-agent:latest + 数据路径 ✅
 - [x] **E2E dev1 验证** — 29/29 全部通过 (148s) ✅
 
