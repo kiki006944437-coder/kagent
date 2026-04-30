@@ -120,7 +120,7 @@ v0.9.7 | 500+ commits | 95+ releases | 55 unit tests | 29 e2e tests | TSC clean 
 - [x] Git 状态集成 — FileTree 显示彩色圆点 (M/modified, ??/untracked, staged) ✅ v0.9.7
 - [ ] Worker 快照备份 — 保存 worker 容器状态，恢复工作环境
 - [x] 代码搜索 — Workspace 侧边栏 grep 搜索文件内容 ✅ v0.9.7
-- [ ] 对话导出为 PDF — 支持 Markdown 渲染导出 PDF 文件
+- [x] 对话导出为 PDF — 浏览器 Print 按钮 → Save as PDF ✅ v0.9.7
 - [ ] Agent 配置模板市场 — 分享和导入 agent config 模板
 
 ---
