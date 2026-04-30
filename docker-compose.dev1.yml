@@ -7,44 +7,19 @@ services:
       - .:/app
       - /var/run/docker.sock:/var/run/docker.sock
       - ~/.store:/host-store:ro
-      - ./data:/data
-      - pdm_cache:/app/.venv
-      - node_modules:/app/src/web/node_modules
+      - ./data/dev1:/data
+      - pdm_cache_dev1:/app/.venv
+      - node_modules_dev1:/app/src/web/node_modules
     ports:
       - "8011:8000"
       - "5181:5173"
     environment:
-      - DATABASE_URL=sqlite:////ap./data/dev1/app.db
-      - ENCRYPTION_KEY_PATH=/ap./data/dev1/fernet.key
+      - DATABASE_URL=sqlite:////data/app.db
+      - ENCRYPTION_KEY_PATH=/data/fernet.key
       - PYTHONUNBUFFERED=1
+      - DATA_DIR=/data
+      - USER_CONTAINER_IMAGE=stock-agent:latest
     command: sleep infinity
-
-  dind:
-    image: docker:dind
-    privileged: true
-    volumes:
-      - ./data/dev1/dind:/var/lib/docker
-    profiles:
-      - e2e
-
-  production:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./data:/app/data
-    ports:
-      - "80:80"
-    environment:
-      - DATABASE_URL=sqlite:////ap./data/dev1/app.db
-      - ENCRYPTION_KEY_PATH=/ap./data/dev1/fernet.key
-      - DATA_DIR=/app/data
-      - PYTHONUNBUFFERED=1
-    restart: unless-stopped
-    profiles:
-      - production
-
 volumes:
-  pdm_cache:
-  node_modules:
+  pdm_cache_dev1:
+  node_modules_dev1:
