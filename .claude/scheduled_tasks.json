@@ -1,0 +1,14 @@
+{
+  "tasks": [
+    {
+      "id": "a02b2606",
+      "cron": "7,17,27,37,47,57 * * * *",
+      "prompt": "根据 doc/todos.md 中的自主开发循环执行：1. 根据项目目标思考能够优化用户体验的功能与需求，自主更新 doc/todos.md；2. review 代码，进行全局优化并记录 issue；3. 进行 e2e 验证，确保功能都正常；4. 每完成独立功能 commit 并 push；5. 每10次commit或所有新功能开发完成后进行部署和问题修复。版本从 dev_v0.9.2 继续迭代。当前平台状态：474 commits, 55 tests, 28/28 features complete, 0 todos。剩余可选：OAuth provider 真实测试、性能压测、文档完善。",
+      "createdAt": 1777531251176,
+      "recurring": true,
+      "createdBySessionId": "e4759c89-bad8-4795-8edc-47569a4dcf3a",
+      "createdByPid": 348990,
+      "createdByProcStart": "23295440"
+    }
+  ]
+}
