@@ -332,7 +332,27 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             <TextField size="small" fullWidth multiline minRows={1} maxRows={6} autoFocus
               value={input} onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); handleSend(); } }}
-              placeholder="Type a message... (Ctrl+Enter to send)"
+              onPaste={async (e: React.ClipboardEvent) => {
+                const items = e.clipboardData.items;
+                for (let i = 0; i < items.length; i++) {
+                  if (items[i].type.startsWith("image/")) {
+                    e.preventDefault();
+                    const file = items[i].getAsFile();
+                    if (!file) continue;
+                    const form = new FormData(); form.append("file", file);
+                    try {
+                      const { data } = await api.post("/containers/files/upload", form, { params: { path: "/" } });
+                      const fname = data.data?.name || file.name || "pasted-image.png";
+                      const path = "/" + fname;
+                      const imgRef = `![${fname}](${path})`;
+                      setInput((prev) => prev + (prev ? "\n" : "") + imgRef + "\n");
+                      success(`Image uploaded: ${fname}`);
+                    } catch { error("Image upload failed"); }
+                    break;
+                  }
+                }
+              }}
+              placeholder="Type a message... (Ctrl+Enter to send, paste images)"
               slotProps={{ htmlInput: { maxLength: 4000 } }} />
             <Typography variant="caption" color="text.disabled" sx={{ textAlign: "right", mt: 0.25 }}>
               ~{Math.round(input.length / 4)} tokens{input.length > 500 ? " · " + input.length + " chars" : ""}
