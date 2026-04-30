@@ -53,6 +53,9 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [useRegex, setUseRegex] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [codeSearch, setCodeSearch] = useState("");
+  const [codeResults, setCodeResults] = useState<{ file: string; line: number; content: string }[]>([]);
+  const [codeSearching, setCodeSearching] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedSessions, setSelectedSessions] = useState<Set<string>>(new Set());
   const [tagFilter, setTagFilter] = useState("");
@@ -268,6 +271,40 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
           ))}
         </List>
         <Divider />
+        <TextField size="small" placeholder="Search code (grep)..." fullWidth
+          value={codeSearch}
+          onChange={(e) => { setCodeSearch(e.target.value); setCodeResults([]); }}
+          onKeyDown={async (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === "Enter") {
+              const q = (e.target as HTMLInputElement).value.trim();
+              if (!q || q.length < 2) return;
+              setCodeSearching(true);
+              try {
+                const { data } = await api.get("/containers/grep", {
+                  params: { q, path: ".", worker_id: workerId || undefined },
+                });
+                setCodeResults(data.data?.results || []);
+              } catch { setCodeResults([]); }
+              finally { setCodeSearching(false); }
+            }
+          }}
+          slotProps={{ input: { sx: { fontSize: 11, "& input": { py: 0.25 } } } }}
+          sx={{ mx: 0.5, my: 0.25, width: "auto" }} />
+        {codeResults.length > 0 && (
+          <Box sx={{ borderBottom: 1, borderColor: "divider", maxHeight: 150, overflow: "auto" }}>
+            <Typography variant="caption" color="text.disabled" sx={{ px: 1.5, py: 0.25, display: "block" }}>
+              {codeResults.length} result{codeResults.length > 1 ? "s" : ""} for "{codeSearch}"
+            </Typography>
+            {codeResults.map((r, i) => (
+              <Box key={i} onClick={() => handleFileSelect(r.file, r.file.split("/").pop() || r.file)}
+                sx={{ cursor: "pointer", px: 1.5, py: 0.25, "&:hover": { bgcolor: "action.hover" } }}>
+                <Typography variant="caption" fontWeight={600} color="primary.main" noWrap>{r.file}:{r.line}</Typography>
+                <Typography variant="caption" noWrap display="block" color="text.secondary">{r.content}</Typography>
+              </Box>
+            ))}
+          </Box>
+        )}
+        {codeSearching && <CircularProgress size={12} sx={{ mx: "auto", my: 0.5 }} />}
         <Box sx={{ fontWeight: 600, px: 1.5, py: 0.5, fontSize: 12, bgcolor: "#f5f5f5" }}>Workspace Files</Box>
         <Box sx={{ flex: 1, overflow: "auto" }}>
           <FileTree refreshKey={fileRefresh} workerId={workerId} onFileSelect={handleFileSelect} onRefresh={() => setFileRefresh((k) => k + 1)} />

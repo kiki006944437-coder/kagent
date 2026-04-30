@@ -32,6 +32,7 @@ from ..services.container_service import (
 )
 from ..services.docker_async import (
     exec_create,
+    exec_run,
     exec_start,
     get_container,
     get_container_logs,
@@ -812,5 +813,38 @@ async def write_settings_json(
         )
         await exec_start(exec_result["Id"])
         return {"code": 0, "data": {"written": True, "env_count": len(env_vars)}}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/grep")
+async def grep_code(
+    q: str,
+    path: str = ".",
+    worker_id: str | None = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Search file contents inside the worker container using grep."""
+    c = await get_container_status(db, worker_id)
+    if c is None or c.user_id != user.id or c.status != "running" or not c.container_id:
+        raise HTTPException(status_code=400, detail="Worker container not running")
+
+    import shlex
+
+    safe_q = shlex.quote(q)
+    safe_path = shlex.quote(path)
+    cmd = f"grep -rnI --color=never -m 30 '{safe_q}' {safe_path} 2>/dev/null | head -50"
+    try:
+        output = await exec_run(["/bin/sh", "-c", cmd], c.container_id)
+        lines = []
+        for line in output.split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(":", 2)
+            if len(parts) >= 3:
+                lines.append({"file": parts[0], "line": int(parts[1]) if parts[1].isdigit() else parts[1], "content": parts[2].strip()[:200]})
+        return {"code": 0, "data": {"results": lines[:50], "query": q}}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

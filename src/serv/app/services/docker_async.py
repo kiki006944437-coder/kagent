@@ -87,3 +87,9 @@ async def exec_start(exec_id: str) -> str:
     return await asyncio.get_event_loop().run_in_executor(
         None, lambda: client.api.exec_start(exec_id)
     )
+
+
+async def exec_run(cmd: list[str], container_id: str) -> str:
+    """Create exec, start it, return output."""
+    ec = await exec_create(container_id, cmd)
+    return await exec_start(ec["Id"])
