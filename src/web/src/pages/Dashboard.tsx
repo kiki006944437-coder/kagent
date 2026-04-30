@@ -151,6 +151,12 @@ export default function DashboardPage() {
         </Stack>
       )}
 
+      {runningCount > 0 && Object.keys(workerStats).length > 0 && (
+        <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap">
+          <Chip label={`CPU: ${Object.values(workerStats).reduce((s, w) => s + w.cpu_percent, 0).toFixed(0)}%`} color="success" size="small" variant="outlined" />
+          <Chip label={`Mem: ${Object.values(workerStats).reduce((s, w) => s + w.mem_usage_mb, 0).toFixed(0)} MB`} color="primary" size="small" variant="outlined" />
+        </Stack>
+      )}
       {(!setupProgress.config || !setupProgress.worker) && (
         <Card sx={{ mb: 2, bgcolor: "#f6ffed" }}>
           <CardContent>
