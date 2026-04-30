@@ -40,6 +40,21 @@ from ..services.docker_async import (
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
 
+# ── In-memory resource history cache ──────────────────────────────────
+
+from collections import defaultdict
+import time as _time_mod
+
+_stats_history: dict[str, list[dict]] = defaultdict(list)
+_MAX_HISTORY = 30  # keep last 30 data points per worker
+
+
+def _record_stats(worker_id: str, cpu: float, mem: float):
+    entry = {"ts": int(_time_mod.time()), "cpu": cpu, "mem": mem}
+    _stats_history[worker_id].append(entry)
+    if len(_stats_history[worker_id]) > _MAX_HISTORY:
+        _stats_history[worker_id] = _stats_history[worker_id][-_MAX_HISTORY:]
+
 
 def _container_to_dict(c) -> dict | None:
     if c is None:
@@ -83,9 +98,24 @@ async def workers_stats(
             mem_usage = round(stats["memory_stats"].get("usage", 0) / 1024 / 1024, 1)
             mem_limit = round(stats["memory_stats"].get("limit", 1) / 1024 / 1024, 1)
             result[c.id] = {"cpu_percent": cpu_pct, "mem_usage_mb": mem_usage, "mem_limit_mb": mem_limit}
+            _record_stats(c.id, cpu_pct, mem_usage)
         except Exception:
             result[c.id] = {"cpu_percent": 0, "mem_usage_mb": 0, "mem_limit_mb": 0}
     return {"code": 0, "data": {"stats": result}}
+
+
+@router.get("/workers/{worker_id}/stats-history")
+async def worker_stats_history(
+    worker_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get recent CPU/Mem history for a specific worker."""
+    c = await get_container_by_id(db, worker_id)
+    if c is None or c.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    history = _stats_history.get(worker_id, [])
+    return {"code": 0, "data": {"history": history, "worker_id": worker_id}}
 
 
 @router.get("/workers")

@@ -21,6 +21,7 @@ export default function DashboardPage() {
   const [myTokens, setMyTokens] = useState<{ today: number; total: number }>({ today: 0, total: 0 });
   const [budget, setBudget] = useState<{ daily_pct: number; weekly_pct: number; weekly_cap: number }>({ daily_pct: 0, weekly_pct: 0, weekly_cap: 0 });
   const [workerStats, setWorkerStats] = useState<Record<string, { cpu_percent: number; mem_usage_mb: number }>>({});
+  const [workerHistory, setWorkerHistory] = useState<Record<string, { ts: number; cpu: number; mem: number }[]>>({});
   const [quickStarting, setQuickStarting] = useState(false);
   const [setupProgress, setSetupProgress] = useState({ config: false, env: false, skills: false, worker: false });
   const navigate = useNavigate();
@@ -75,6 +76,19 @@ export default function DashboardPage() {
     try {
       const { data } = await api.get("/containers/workers/stats");
       setWorkerStats(data.data?.stats || {});
+      // Also fetch history for running workers (refresh every other poll)
+      const workers = data.data?.stats || {};
+      const now = Date.now();
+      for (const wid of Object.keys(workers)) {
+        const existing = workerHistory[wid] || [];
+        const lastTs = existing.length > 0 ? existing[existing.length - 1].ts * 1000 : 0;
+        if (now - lastTs > 20000) {  // refresh every 20s
+          try {
+            const hRes = await api.get(`/containers/workers/${wid}/stats-history`);
+            setWorkerHistory((prev) => ({ ...prev, [wid]: hRes.data.data?.history || [] }));
+          } catch { /* ignore */ }
+        }
+      }
     } catch { /* ignore */ }
   }
 
@@ -263,7 +277,25 @@ export default function DashboardPage() {
                 render: (_: unknown, r: Worker) => {
                   const s = workerStats[r.id];
                   if (!s || r.status !== "running") return <span style={{ color: "#bbb" }}>-</span>;
-                  return <span style={{ fontSize: 11 }}>CPU {s.cpu_percent}% | Mem {s.mem_usage_mb}MB</span>;
+                  const history = workerHistory[r.id] || [];
+                  const maxCpu = Math.max(...history.map((h) => h.cpu), 1);
+                  return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 11 }}>CPU {s.cpu_percent}% | Mem {s.mem_usage_mb}MB</span>
+                      {history.length > 1 && (
+                        <svg width={60} height={16} style={{ flexShrink: 0 }}>
+                          {history.map((h, i) => {
+                            const barH = Math.max(1, (h.cpu / maxCpu) * 14);
+                            return (
+                              <rect key={i} x={i * 2} y={16 - barH} width={1.5} height={barH}
+                                fill={h.cpu > 80 ? "#ff4d4f" : h.cpu > 50 ? "#faad14" : "#52c41a"}
+                                rx={0.5} />
+                            );
+                          })}
+                        </svg>
+                      )}
+                    </div>
+                  );
                 },
               },
               {
