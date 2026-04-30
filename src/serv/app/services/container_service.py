@@ -9,8 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.container import Container
 from .docker_async import (
-
-logger = logging.getLogger("container_service")
     exec_create,
     exec_start,
     get_client,
@@ -23,6 +21,8 @@ logger = logging.getLogger("container_service")
     start_container as async_start,
     stop_container as async_stop,
 )
+
+logger = logging.getLogger("container_service")
 
 USER_IMAGE = os.environ.get("USER_CONTAINER_IMAGE", "k-agent-dev:latest")
 DATA_BASE = Path(os.environ.get("DATA_DIR", "./data"))
