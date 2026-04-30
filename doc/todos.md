@@ -40,7 +40,7 @@ v0.9.2 | 395 commits | 75 releases | 28 tests | TSC clean | Ruff clean | Build �
 ### 新功能
 
 - [x] 消息内搜索 — 对话内容全文搜索 ✅ v0.9.2
-- [ ] 工作区模板 — 预配置环境的新建向导
+- [x] 工作区模板 — 保存/复用 worker 配置 ✅ v0.9.2
 - [ ] 批量操作 — 多 worker 启停/删除
 
 ### 优化
