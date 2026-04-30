@@ -46,3 +46,21 @@ k_agent 把这些复杂度封装进容器，提供一个 **Web 端的隔离工�
 | P12 | ✅ | 文件操作：创建、编辑、删除工作区文件 |
 | P13 | ✅ | 用户自助注册 |
 | P14 | ✅ | 容器资源限制 + 空闲自动停止 |
+
+## 平台状态
+
+```
+v0.9.2 | 452 commits | 40 tests | TSC clean | Ruff clean | Build ✓ | Playwright E2E
+```
+
+P1-P14 全部完成后，v0.9.x 新增：
+
+| 类别 | 功能 |
+|------|------|
+| 协作 | 对话分享链接、系统广播公告 (WebSocket)、Prompt 片段库、工作区模板 |
+| 实时 | WebSocket 通知推送、用量配额告警 (80%阈值)、通知历史页面 |
+| 效率 | 全文消息搜索、批量操作 (worker/对话)、对话标签+固定、Worker 定时调度 |
+| 安全 | 命令注入修复、Repo 凭证加密、密码强度验证、注册限流、安全响应头 |
+| 性能 | Docker SDK 异步化、DB 索引优化、N+1 查询修复、get_summary 单查询聚合 |
+| 管理 | CSV 用量导出、Worker 日志查看器、GraphQL 风格的 Activity Feed、Dashboard 预算仪表盘 |
+| UX | Ctrl+Enter 发送、内联编辑替代 prompt()、会话重新生成、代码块 Apply to File、Sparkline 图表 |
