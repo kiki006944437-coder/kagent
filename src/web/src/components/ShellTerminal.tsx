@@ -100,8 +100,8 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
 
     const observer = new ResizeObserver(() => fit.fit());
     if (termRef.current) observer.observe(termRef.current);
-
-    const widthCheck = setInterval(() => fit.fit(), 2000);
+    // Single deferred fit after DOM layout settles
+    const fitTimeout = setTimeout(() => fit.fit(), 100);
 
     const preventBrowserShortcuts = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.metaKey) return;
@@ -114,7 +114,7 @@ export default function ShellTerminal({ sessionId, workerId }: { fullscreen?: bo
     return () => {
       window.removeEventListener("keydown", preventBrowserShortcuts, true);
       disposedRef.current = true;
-      clearInterval(widthCheck);
+      clearTimeout(fitTimeout);
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
       t.dispose();

@@ -32,8 +32,9 @@ export default function WorkspacePage() {
   const { success, error } = useToast();
 
   useEffect(() => {
+    let initial = true;
     const checkWorker = async () => {
-      setLoading(true);
+      if (initial) setLoading(true);
       try {
         if (workerId) {
           const { data } = await api.get("/containers/status", { params: { worker_id: workerId } });
@@ -48,7 +49,7 @@ export default function WorkspacePage() {
           } else { setWorker(null); }
         }
       } catch { setWorker(null); }
-      finally { setLoading(false); }
+      finally { if (initial) setLoading(false); initial = false; }
     };
     checkWorker();
     const interval = setInterval(checkWorker, 15000);
@@ -124,13 +125,13 @@ export default function WorkspacePage() {
           const base = workerId ? `/workers/${workerId}/workspace` : "/workspace";
           navigate(`${base}/${tabToRoute(key)}`, { replace: true });
         }}
-        sx={{ flex: 1, display: "flex", flexDirection: "column", "& .MuiTabs-flexContainer": { borderBottom: 1, borderColor: "divider" } }}
+        sx={{ flexShrink: 0, "& .MuiTabs-flexContainer": { borderBottom: 1, borderColor: "divider" } }}
       >
         <Tab value="qa" label={<><CommentIcon fontSize="small" sx={{ mr: 0.5 }} />Q&A</>} />
         <Tab value="document" label={<><DescriptionIcon fontSize="small" sx={{ mr: 0.5 }} />Dev Mode</>} />
         <Tab value="shell" label={<><CodeIcon fontSize="small" sx={{ mr: 0.5 }} />Terminal</>} />
       </Tabs>
-      <Box sx={{ flex: 1, overflow: "auto" }}>
+      <Box sx={{ flex: 1, overflow: "hidden", minHeight: 0 }}>
         {activeKey === "qa" && <QAMode workerId={worker.id} />}
         {activeKey === "document" && <DocumentMode workerId={worker.id} />}
         {activeKey === "shell" && <MultiTerminal workerId={worker.id} />}
