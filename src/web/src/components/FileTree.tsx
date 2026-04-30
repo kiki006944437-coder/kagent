@@ -177,18 +177,54 @@ export default function FileTree({ refreshKey, workerId, onFileSelect, onRefresh
   }
 
   return (
-    <Box onDrop={(e: React.DragEvent) => {
+    <Box onDrop={async (e: React.DragEvent) => {
       e.preventDefault();
-      const file = e.dataTransfer.files[0]; if (!file) return;
-      const form = new FormData(); form.append("file", file);
-      api.post("/containers/files/upload", form, { params: { path: selectedPath || "/" } })
-        .then(() => { success(`Uploaded: ${file.name}`); onRefresh?.(); })
-        .catch(() => error("Upload failed"));
+      const items = e.dataTransfer.items;
+      if (!items.length) return;
+      const basePath = selectedPath || "/";
+      let count = 0;
+
+      async function uploadEntry(entry: FileSystemEntry, parentPath: string) {
+        if (entry.isFile) {
+          const file = await new Promise<File>((resolve) => (entry as FileSystemFileEntry).file(resolve));
+          const form = new FormData(); form.append("file", file);
+          await api.post("/containers/files/upload", form, { params: { path: parentPath } });
+          count++;
+        } else if (entry.isDirectory) {
+          const dirPath = parentPath === "/" ? `/${entry.name}` : `${parentPath}/${entry.name}`;
+          const reader = (entry as FileSystemDirectoryEntry).createReader();
+          const readAll = (): Promise<FileSystemEntry[]> => new Promise((resolve) => {
+            const all: FileSystemEntry[] = [];
+            (function read() { reader.readEntries((entries) => { if (entries.length) { all.push(...entries); read(); } else resolve(all); }); })();
+          });
+          const children = await readAll();
+          for (const child of children) await uploadEntry(child, dirPath);
+        }
+      }
+
+      try {
+        for (let i = 0; i < items.length; i++) {
+          const entry = items[i].webkitGetAsEntry?.();
+          if (entry) await uploadEntry(entry, basePath);
+        }
+        if (count > 0) { success(`Uploaded ${count} file${count > 1 ? "s" : ""}`); onRefresh?.(); }
+        else {
+          // Fallback: single file drop
+          const file = e.dataTransfer.files[0];
+          if (file) {
+            const form = new FormData(); form.append("file", file);
+            await api.post("/containers/files/upload", form, { params: { path: basePath } });
+            success(`Uploaded: ${file.name}`); onRefresh?.();
+          }
+        }
+      } catch { error("Upload failed"); }
     }} onDragOver={(e) => e.preventDefault()}>
       <Box sx={{ px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
         <Stack direction="row" gap={0.5} flexWrap="wrap" alignItems="center">
           <input type="file" id="file-upload" hidden onChange={handleUpload} />
-          <IconButton size="small" onClick={() => document.getElementById("file-upload")?.click()} title="Upload"><UploadIcon fontSize="small" /></IconButton>
+          <input type="file" id="folder-upload" hidden {...{ webkitdirectory: "" } as any} onChange={handleUpload} />
+          <IconButton size="small" onClick={() => document.getElementById("file-upload")?.click()} title="Upload File"><UploadIcon fontSize="small" /></IconButton>
+          <IconButton size="small" onClick={() => document.getElementById("folder-upload")?.click()} title="Upload Folder"><CreateNewFolderIcon fontSize="small" /></IconButton>
           <IconButton size="small" onClick={() => { setNodes([]); loadDir("/").then(setNodes); }} title="Collapse all"><UnfoldLessIcon fontSize="small" /></IconButton>
           {!adding ? (<>
             <IconButton size="small" onClick={() => { setAdding(true); setAddingType("folder"); setNewFileDir(selectedPath || "/"); setNewName(""); }} title="New Folder">
