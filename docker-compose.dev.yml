@@ -1,0 +1,37 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ~/.store:/host-store:ro
+      - ./data/${DEV_NAME:-dev1}:/data
+      - pdm_cache_${DEV_NAME:-dev1}:/app/.venv
+      - node_modules_${DEV_NAME:-dev1}:/app/src/web/node_modules
+    ports:
+      - "${DEV_BACKEND_PORT:-8011}:8000"
+      - "${DEV_FRONTEND_PORT:-5181}:5173"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/app.db
+      - ENCRYPTION_KEY_PATH=/app/data/fernet.key
+      - PYTHONUNBUFFERED=1
+    command: >
+      bash -c "
+        cd /app &&
+        pdm install &&
+        pdm run uvicorn src.serv.app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+  dind:
+    image: docker:dind
+    privileged: true
+    volumes:
+      - ./data/dind:/var/lib/docker
+    profiles:
+      - e2e
+
+volumes:
+  pdm_cache_${DEV_NAME:-dev1}:
+  node_modules_${DEV_NAME:-dev1}:

@@ -1,0 +1,16 @@
+services:
+  stable:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/stable:/app/data
+    ports:
+      - "8002:80"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/app.db
+      - ENCRYPTION_KEY_PATH=/app/data/fernet.key
+      - DATA_DIR=/app/data
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped

@@ -1,0 +1,17 @@
+services:
+  kagent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /data/kagent:/app/data
+    ports:
+      - "80:80"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/app.db
+      - ENCRYPTION_KEY_PATH=/app/data/fernet.key
+      - DATA_DIR=/app/data
+      - PYTHONUNBUFFERED=1
+      - ENVIRONMENT=production
+    restart: unless-stopped
