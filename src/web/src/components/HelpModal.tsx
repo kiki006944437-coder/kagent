@@ -10,8 +10,8 @@ export default function HelpModal({ open, onClose }: Props) {
     { key: "Ctrl+1", action: "Switch to Q&A tab" },
     { key: "Ctrl+2", action: "Switch to Dev Mode tab" },
     { key: "Ctrl+3", action: "Switch to Terminal tab" },
-    { key: "Enter", action: "Send message (Q&A/Dev)" },
-    { key: "Shift+Enter", action: "New line in message" },
+    { key: "Ctrl+Enter", action: "Send message (Q&A/Dev)" },
+    { key: "Enter", action: "New line in message" },
     { key: "Ctrl+C", action: "Interrupt (Terminal)" },
     { key: "Ctrl+L", action: "Clear terminal screen" },
     { key: "?", action: "Show this help dialog" },
@@ -23,6 +23,9 @@ export default function HelpModal({ open, onClose }: Props) {
     "Create multiple workers for different projects with isolated environments.",
     "Publish your skills, env groups, or agent configs to share with your team.",
     "Use @filename in Dev Mode to include file contents in your prompt.",
+    "Click 📍 to pin important conversations to the top of your session list.",
+    "Save reusable prompts in Snippets — accessible from the sidebar.",
+    "Share conversations via the share button for team collaboration.",
     "Worker quotas are configured by admin in Settings.",
   ];
 
