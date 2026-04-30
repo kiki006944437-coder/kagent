@@ -70,6 +70,10 @@ def _container_to_dict(c) -> dict | None:
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "last_active": c.last_active_at.isoformat() if getattr(c, "last_active_at", None) else None,
         "working_dir": "/work",
+        "schedule_enabled": getattr(c, "schedule_enabled", False),
+        "schedule_start": getattr(c, "schedule_start", None),
+        "schedule_stop": getattr(c, "schedule_stop", None),
+        "schedule_days": getattr(c, "schedule_days", None),
     }
 
 
@@ -157,6 +161,36 @@ class CreateWorkerRequest(BaseModel):
     env_group: str = "default"
     skill_group: str = "default"
     repo_ids: list[str] | None = None
+
+
+class ScheduleRequest(BaseModel):
+    enabled: bool = False
+    start_time: str | None = None  # HH:MM
+    stop_time: str | None = None   # HH:MM
+    days: str | None = None        # comma-sep: 0=Mon..6=Sun
+
+
+@router.put("/workers/{worker_id}/schedule")
+async def set_worker_schedule(
+    worker_id: str,
+    req: ScheduleRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    c = await get_container_by_id(db, worker_id)
+    if c is None or c.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    c.schedule_enabled = req.enabled
+    c.schedule_start = req.start_time
+    c.schedule_stop = req.stop_time
+    c.schedule_days = req.days
+    await db.commit()
+    return {"code": 0, "data": {
+        "schedule_enabled": c.schedule_enabled,
+        "schedule_start": c.schedule_start,
+        "schedule_stop": c.schedule_stop,
+        "schedule_days": c.schedule_days,
+    }}
 
 
 @router.put("/workers/{worker_id}/rename")

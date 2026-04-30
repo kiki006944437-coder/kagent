@@ -24,10 +24,51 @@ from .init_db import init_db
 from .middleware.rate_limit import RateLimitMiddleware
 
 
+async def _scheduler_loop():
+    """Background task: check worker schedules every 60s and start/stop as needed."""
+    import asyncio as _asyncio
+    while True:
+        await _asyncio.sleep(60)
+        try:
+            from datetime import datetime as _dt
+            from sqlalchemy import select as _sel
+
+            from .database import _get_sessionmaker
+            from .models.container import Container
+            from .services.container_service import start_container, stop_container
+
+            now = _dt.now()
+            current_time = now.strftime("%H:%M")
+            current_day = str(now.weekday())  # 0=Mon..6=Sun
+
+            sm = _get_sessionmaker()
+            async with sm() as db:
+                result = await db.execute(
+                    _sel(Container).where(Container.schedule_enabled == True)
+                )
+                for c in result.scalars().all():
+                    # Check if today is a scheduled day
+                    if c.schedule_days and current_day not in (c.schedule_days or "").split(","):
+                        continue
+
+                    try:
+                        if c.schedule_start == current_time and c.status == "stopped":
+                            await start_container(db, c.id)
+                        elif c.schedule_stop == current_time and c.status == "running":
+                            await stop_container(db, c.id)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    import asyncio as _asyncio
+    task = _asyncio.create_task(_scheduler_loop())
     yield
+    task.cancel()
 
 
 app = FastAPI(

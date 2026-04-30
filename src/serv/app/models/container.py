@@ -19,3 +19,7 @@ class Container(Base, UUIDMixin, TimestampMixin):
     image_tag: Mapped[str | None] = mapped_column(String(128), nullable=True)
     description: Mapped[str | None] = mapped_column(String(256), nullable=True)
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    schedule_enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
+    schedule_start: Mapped[str | None] = mapped_column(String(5), nullable=True)  # HH:MM
+    schedule_stop: Mapped[str | None] = mapped_column(String(5), nullable=True)   # HH:MM
+    schedule_days: Mapped[str | None] = mapped_column(String(32), nullable=True)  # comma-sep: 0=Mon..6=Sun

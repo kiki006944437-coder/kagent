@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip } from "antd";
+import { Button, Table, Tag, Space, Modal, Input, Select, message, Popconfirm, Dropdown, Tooltip, TimePicker, Checkbox } from "antd";
 import { PlusOutlined, PlayCircleOutlined, PauseCircleOutlined, ApiOutlined, DeleteOutlined, ReloadOutlined, CopyOutlined, DownloadOutlined, ImportOutlined, LinkOutlined, MoreOutlined, EditOutlined, SaveOutlined, FileTextOutlined } from "@ant-design/icons";
 import api from "../api/client";
 
@@ -43,6 +43,12 @@ export default function WorkerListPage() {
   const [logsOpen, setLogsOpen] = useState(false);
   const [logsWorker, setLogsWorker] = useState("");
   const [logsContent, setLogsContent] = useState("");
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleWorker, setScheduleWorker] = useState<Worker | null>(null);
+  const [schedEnabled, setSchedEnabled] = useState(false);
+  const [schedStart, setSchedStart] = useState<string | undefined>();
+  const [schedStop, setSchedStop] = useState<string | undefined>();
+  const [schedDays, setSchedDays] = useState<string>("0,1,2,3,4");
   const [logsLoading, setLogsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -166,6 +172,30 @@ export default function WorkerListPage() {
       setLogsContent(data.data?.logs || "(no logs)");
     } catch { setLogsContent("Failed to fetch logs"); }
     finally { setLogsLoading(false); }
+  }
+
+  function handleSchedule(worker: Worker) {
+    setScheduleWorker(worker);
+    setSchedEnabled(!!(worker as any).schedule_enabled);
+    setSchedStart((worker as any).schedule_start || undefined);
+    setSchedStop((worker as any).schedule_stop || undefined);
+    setSchedDays((worker as any).schedule_days || "0,1,2,3,4");
+    setScheduleOpen(true);
+  }
+
+  async function handleSaveSchedule() {
+    if (!scheduleWorker) return;
+    try {
+      await api.put(`/containers/workers/${scheduleWorker.id}/schedule`, {
+        enabled: schedEnabled,
+        start_time: schedStart || null,
+        stop_time: schedStop || null,
+        days: schedDays,
+      });
+      message.success("Schedule saved");
+      setScheduleOpen(false);
+      fetchAll();
+    } catch { message.error("Failed to save schedule"); }
   }
 
   async function handleDelete(worker: Worker) {
@@ -300,6 +330,7 @@ export default function WorkerListPage() {
                   { key: "clone", icon: <CopyOutlined />, label: "Clone", onClick: () => handleClone(record) },
                   { key: "export", icon: <DownloadOutlined />, label: "Export JSON", onClick: () => handleExport(record) },
                   { key: "logs", icon: <FileTextOutlined />, label: "View Logs", onClick: () => handleShowLogs(record) },
+                  { key: "sched", icon: <EditOutlined />, label: "Schedule", onClick: () => handleSchedule(record) },
                   { key: "url", icon: <LinkOutlined />, label: "Copy URL", onClick: () => {
                     navigator.clipboard.writeText(`${window.location.origin}/workers/${record.id}/workspace/qa`);
                     message.success("URL copied");
@@ -316,6 +347,29 @@ export default function WorkerListPage() {
         ]}
         locale={{ emptyText: "No workers yet. Create one to get started." }}
       />
+      <Modal title={`Schedule: ${scheduleWorker?.name || ""}`} open={scheduleOpen}
+        onCancel={() => setScheduleOpen(false)} onOk={handleSaveSchedule} width={400}>
+        <Space direction="vertical" style={{ width: "100%" }} size={12}>
+          <Checkbox checked={schedEnabled} onChange={(e) => setSchedEnabled(e.target.checked)}>
+            Enable Schedule
+          </Checkbox>
+          {schedEnabled && (<>
+            <div>
+              <label>Start Time</label>
+              <Input value={schedStart} onChange={(e) => setSchedStart(e.target.value)} placeholder="09:00 (HH:MM)" />
+            </div>
+            <div>
+              <label>Stop Time</label>
+              <Input value={schedStop} onChange={(e) => setSchedStop(e.target.value)} placeholder="18:00 (HH:MM)" />
+            </div>
+            <div>
+              <label>Days</label>
+              <Input placeholder="0,1,2,3,4 (Mon-Fri)" value={schedDays} onChange={(e) => setSchedDays(e.target.value)} />
+              <span style={{ fontSize: 10, color: "#999" }}>0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun</span>
+            </div>
+          </>)}
+        </Space>
+      </Modal>
       <Modal title={`Logs: ${logsWorker}`} open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null} width={800}>
         <pre style={{ maxHeight: "60vh", overflow: "auto", fontSize: 11, background: "#1e1e1e", color: "#d4d4d4", padding: 12, borderRadius: 4, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
           {logsLoading ? "Loading..." : logsContent}
