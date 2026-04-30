@@ -63,13 +63,35 @@ async def _scheduler_loop():
             pass
 
 
+async def _rate_limit_cleanup():
+    """Periodically clean old rate limit entries to prevent table bloat."""
+    import asyncio as _asyncio
+    import time as _tm
+    while True:
+        await _asyncio.sleep(300)
+        try:
+            from sqlalchemy import text
+            from .database import _get_sessionmaker
+            sm = _get_sessionmaker()
+            async with sm() as db:
+                await db.execute(
+                    text("DELETE FROM rate_limits WHERE timestamp < :cutoff"),
+                    {"cutoff": _tm.time() - 600},
+                )
+                await db.commit()
+        except Exception:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     import asyncio as _asyncio
     task = _asyncio.create_task(_scheduler_loop())
+    cleanup_task = _asyncio.create_task(_rate_limit_cleanup())
     yield
     task.cancel()
+    cleanup_task.cancel()
 
 
 app = FastAPI(
