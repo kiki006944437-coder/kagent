@@ -39,6 +39,8 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSearch, setSessionSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<{ conversation_id: string; conversation_title: string; role: string; snippet: string }[]>([]);
+  const [searching, setSearching] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -171,7 +173,21 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
       <Sider width={220} style={{ background: "#fafafa", borderRight: "1px solid #f0f0f0", overflow: "auto" }}>
         <div style={{ padding: "8px 12px", borderBottom: "1px solid #f0f0f0" }}>
           <Space style={{ width: "100%", justifyContent: "space-between" }}>
-          <Input size="small" placeholder="Search..." value={sessionSearch} onChange={(e) => setSessionSearch(e.target.value)} allowClear style={{ marginBottom: 6 }} />
+          <Input size="small" placeholder="Search sessions..."
+            value={sessionSearch}
+            onChange={(e) => { setSessionSearch(e.target.value); setSearchResults([]); }}
+            onPressEnter={async (e: any) => {
+              const q = e.target.value.trim();
+              if (!q || q.length < 2) return;
+              setSearching(true);
+              try {
+                const { data } = await api.get("/conversation/search", { params: { q, limit: 10 } });
+                setSearchResults(data.data?.results || []);
+              } catch { setSearchResults([]); }
+              finally { setSearching(false); }
+            }}
+            allowClear
+            style={{ marginBottom: 6 }} />
             <span style={{ fontWeight: 600, fontSize: 13 }}>Sessions ({sessions.length})</span>
             <Space size={4}>
               <Button size="small" type="text" icon={<PlusOutlined />} onClick={handleNewSession} />
@@ -191,6 +207,27 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             </Space>
           </Space>
         </div>
+        {searchResults.length > 0 && (
+          <div style={{ borderBottom: "1px solid #f0f0f0", padding: "4px 12px" }}>
+            <div style={{ fontSize: 10, color: "#999", marginBottom: 4 }}>
+              Message search ({searchResults.length} results)
+            </div>
+            {searchResults.map((r, i) => (
+              <div key={i}
+                onClick={() => { handleSelectSession(r.conversation_id); setSearchResults([]); setSessionSearch(""); }}
+                style={{ cursor: "pointer", padding: "4px 0", borderBottom: "1px solid #f5f5f5" }}>
+                <div style={{ fontSize: 11, fontWeight: 600 }}>{r.conversation_title}</div>
+                <div style={{ fontSize: 10, color: "#666", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <Tag color={r.role === "user" ? "blue" : "green"} style={{ fontSize: 9, lineHeight: "14px", padding: "0 2px" }}>
+                    {r.role}
+                  </Tag>
+                  {r.snippet}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <Spin spinning={searching} size="small">
         <List
           size="small"
           dataSource={sessions.filter((s) => (s.title || "").toLowerCase().includes(sessionSearch.toLowerCase()))}
@@ -214,6 +251,7 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
             </List.Item>
           )}
         />
+        </Spin>
         <div style={{ padding: "8px 12px", fontWeight: 600, borderBottom: "1px solid #f0f0f0", borderTop: "1px solid #f0f0f0", marginTop: 8 }}>
           Workspace Files
         </div>

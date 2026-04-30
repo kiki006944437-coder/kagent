@@ -16,6 +16,49 @@ from ..services.stats_service import record_usage
 router = APIRouter(prefix="/api/conversation", tags=["conversation"])
 
 
+@router.get("/search")
+async def search_messages(
+    q: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    limit: int = 20,
+):
+    """Search across all message content in user's conversations."""
+    if not q.strip():
+        return {"code": 0, "data": {"results": []}}
+
+    # Find messages matching the query
+    result = await db.execute(
+        select(Message, Conversation.title)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.user_id == user.id,
+            Message.content.ilike(f"%{q}%"),
+        )
+        .order_by(Message.created_at.desc())
+        .limit(limit)
+    )
+    results = []
+    for msg, conv_title in result.all():
+        # Extract a snippet around the match
+        content = msg.content or ""
+        lower_content = content.lower()
+        q_lower = q.lower()
+        idx = lower_content.find(q_lower)
+        start = max(0, idx - 40)
+        end = min(len(content), idx + len(q) + 40)
+        snippet = ("..." if start > 0 else "") + content[start:end] + ("..." if end < len(content) else "")
+
+        results.append({
+            "conversation_id": msg.conversation_id,
+            "conversation_title": conv_title,
+            "role": msg.role,
+            "snippet": snippet,
+            "created_at": msg.created_at.isoformat() if msg.created_at else None,
+        })
+    return {"code": 0, "data": {"results": results, "query": q, "count": len(results)}}
+
+
 class SendMessageRequest(BaseModel):
     prompt: str
     history: list[dict] | None = None
