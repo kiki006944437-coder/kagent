@@ -45,20 +45,13 @@ export default function AppLayout() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(!localStorage.getItem("welcomeDismissed"));
   const [backendOnline, setBackendOnline] = useState(true);
-  const [announcement, setAnnouncement] = useState("");
   const [announceDismissed, setAnnounceDismissed] = useState(false);
-  const { notifications, unread, announcement: wsAnnouncement, markAllRead } = useNotifications();
+  const { notifications, unread, announcement, markAllRead } = useNotifications();
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 768);
   const [version, setVersion] = useState("");
-
-  // Merge WebSocket announcements with polled announcements
-  useEffect(() => {
-    if (wsAnnouncement) {
-      setAnnouncement(wsAnnouncement);
-      setAnnounceDismissed(false);
-    }
-  }, [wsAnnouncement]);
   const [idleWarning, setIdleWarning] = useState("");
+  const [polledAnnouncement, setPolledAnnouncement] = useState("");
+  const displayAnnouncement = announcement || polledAnnouncement;
   // Auto-collapse sidebar on narrow screens
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
@@ -130,11 +123,14 @@ export default function AppLayout() {
         const workers = data.data?.workers || [];
         setRunningWorkers(workers.filter((w: { status: string }) => w.status === "running").length);
         setWorkerList(workers.map((w: { id: string; name: string; status: string }) => ({ id: w.id, name: w.name, status: w.status })));
-        // Fetch announcement
+        // Fetch announcement from admin settings (only if no WebSocket announcement)
         try {
           const aRes = await api.get("/admin/settings");
           const settings = aRes.data?.data?.settings || aRes.data?.settings || {};
-          setAnnouncement(settings.announcement || "");
+          const polledAnnouncement = settings.announcement || "";
+          if (polledAnnouncement && !announcement) {
+            setPolledAnnouncement(polledAnnouncement);
+          }
         } catch { /* ignore */ }
         // Fetch version from health endpoint
         try {
@@ -279,8 +275,8 @@ export default function AppLayout() {
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>{t("logout")}</Button>
           </Space>
         </Header>
-        {announcement && !announceDismissed && (
-          <Alert type="info" message={announcement} banner closable
+        {displayAnnouncement && !announceDismissed && (
+          <Alert type="info" message={displayAnnouncement} banner closable
             onClose={() => setAnnounceDismissed(true)} />
         )}
         {idleWarning && <Alert type="warning" message={idleWarning} banner closable
