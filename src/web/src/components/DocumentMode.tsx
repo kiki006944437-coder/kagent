@@ -312,15 +312,22 @@ export default function DocumentMode({ workerId }: { workerId?: string }) {
               {(s.message_count ?? 0) > 0 && (
                 <span style={{ fontSize: 10, color: "#999" }}>{s.message_count}</span>
               )}
-              <Button size="small" type="text" style={{ fontSize: 9, padding: "0 2px" }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const tags = prompt("Tags (comma-separated):", s.tags || "");
-                  if (tags === null) return;
-                  api.put(`/conversation/sessions/${s.id}/tags`, null, { params: { tags } })
-                    .then(() => loadSessions())
-                    .catch(() => message.error("Failed to set tags"));
-                }}>🏷</Button>
+              {tagEditId === s.id ? (
+                <Input size="small" value={tagEditValue} autoFocus
+                  onChange={(e) => setTagEditValue(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleTagSave(); if (e.key === "Escape") setTagEditId(null); }}
+                  onBlur={handleTagSave}
+                  placeholder="tag1, tag2"
+                  style={{ width: 80, fontSize: 10, height: 18 }}
+                  onClick={(e) => e.stopPropagation()} />
+              ) : (
+                <Button size="small" type="text" style={{ fontSize: 9, padding: "0 2px" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTagEditId(s.id);
+                    setTagEditValue(s.tags || "");
+                  }}>🏷</Button>
+              )}
               <Button size="small" type="text" danger icon={<DeleteOutlined />}
                 onClick={(e) => { e.stopPropagation(); handleDeleteSession(s.id); }} />
             </List.Item>

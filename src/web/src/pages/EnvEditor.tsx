@@ -74,7 +74,7 @@ export default function EnvEditorPage() {
   }
 
   async function handleCopy(group: EnvGroup) {
-    const targetName = prompt("Target group name:", group.name + "-copy");
+    const targetName = group.name + "-copy";
     if (!targetName) return;
     try {
       await api.post("/env/groups/copy", { source_name: group.name, target_name: targetName });
@@ -87,7 +87,7 @@ export default function EnvEditorPage() {
     try {
       const { data } = await api.post("/ext/publish", {
         item_type: "env", name: group.name,
-        title: prompt("Publication title:", group.name) || group.name,
+        title: group.name,
         description: group.description,
       });
       message.success(data.data?.message || "Published to Extensions");

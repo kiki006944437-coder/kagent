@@ -55,7 +55,7 @@ export default function AgentConfigPage() {
             try {
               const { data } = await api.post("/ext/publish", {
                 item_type: "agent_config", name: "default",
-                title: prompt("Title:", "Claude API Config") || "Claude API Config",
+                title: "Claude API Config",
               });
               message.success(data.data?.message || "Published");
             } catch (e: any) { message.error(e.response?.data?.detail || "Failed"); }
