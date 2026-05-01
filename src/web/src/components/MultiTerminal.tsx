@@ -49,7 +49,7 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
   const activeSession = terms.find((t) => t.key === activeKey)?.uuid;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       {showHelp && (
         <Box sx={{
           bgcolor: "#1e3a5f", color: "#90caf9", fontSize: 11, px: 1, py: 0.25,
@@ -102,9 +102,14 @@ export default function MultiTerminal({ workerId }: { workerId?: string }) {
           </Tooltip>
         </Stack>
       </Box>
-      <Box sx={{ flex: 1, overflow: "hidden" }}>
+      <Box sx={{ flex: 1, minHeight: 0, position: "relative" }}>
         {terms.map((t) => (
-          <Box key={t.key} sx={{ display: activeKey === t.key ? "flex" : "none", height: "100%", flexDirection: "column" }}>
+          <Box key={t.key} sx={{
+            display: "flex", flexDirection: "column",
+            ...(activeKey === t.key
+              ? { flex: 1, position: "relative", visibility: "visible" }
+              : { position: "absolute", inset: 0, visibility: "hidden" }),
+          }}>
             <ShellTerminal key={t.key} sessionId={t.uuid} workerId={workerId} active={activeKey === t.key} />
           </Box>
         ))}
